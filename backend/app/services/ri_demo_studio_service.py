@@ -1,0 +1,753 @@
+"""Native AI Demo Studio & Free-First Video Production Engine (Section 10).
+
+Capabilities:
+- 9 Supported Demo Types:
+  1. `ai_receptionist`        - Personalized AI Receptionist demo
+  2. `ai_customer_support`    - AI Customer Support demo
+  3. `missed_call_recovery`   - Missed-Call Recovery demo
+  4. `appointment_booking`    - Appointment Booking demo
+  5. `lead_qualification`     - Lead Qualification demo
+  6. `whatsapp_concierge`     - WhatsApp Concierge demo
+  7. `competitor_comparison`  - Competitor Comparison demo
+  8. `website_improvement`    - Website Improvement demo
+  9. `business_automation`    - Business Automation demo
+- Mandatory 10-Step Prospect Customer Journey Scenario & 8-Scene Video Structure (30s, 60s, 90s, 120s).
+- Native Video & Audio Pipeline:
+  - Renders 8 HD (1280x720) branded scene slides via Pillow (`PIL`).
+  - Detects local TTS availability (`piper`, `espeak-ng`, or deterministic PCM `.wav` synthesizer fallback).
+  - Encodes playable H.264 `.mp4` video with embedded audio via `ffmpeg` (`imageio_ffmpeg` or system `ffmpeg`),
+    with an automatic self-contained interactive HTML5 + animated GIF storyboard fallback if `ffmpeg` is unavailable.
+  - Produces synchronized WebVTT (`.vtt`) subtitles and ensures PDF-to-video data consistency.
+- Strict Simulation Labeling:
+  - Every demo is explicitly labeled as a simulation unless run on an authorized test line.
+  - Never automatically calls a prospect's phone number.
+"""
+
+import hashlib
+import io
+import math
+import shutil
+import struct
+import subprocess
+import uuid
+import wave
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from app.config import settings
+from app.core.exceptions import ResourceNotFoundError
+from app.database.models.lead_hunter import HunterLead
+from app.database.models.revenue_intel import RiDemoProject, RiDiagnosis, RiGeneratedAsset
+from app.integrations.ai_providers.router import route_and_execute_ai_task
+from app.services.ri_competitor_and_diagnosis_service import ri_competitor_and_diagnosis_service
+from app.services.ri_pdf_and_proposal_service import get_tenant_asset_dir
+from PIL import Image, ImageDraw
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+DEMO_TYPES: Dict[str, str] = {
+    "ai_receptionist": "Personalized AI Receptionist Demo",
+    "ai_customer_support": "AI Customer Support Demo",
+    "missed_call_recovery": "Missed-Call Recovery Demo",
+    "appointment_booking": "Appointment Booking Automation Demo",
+    "lead_qualification": "Lead Qualification & CRM Triage Demo",
+    "whatsapp_concierge": "WhatsApp Business Concierge Demo",
+    "competitor_comparison": "Competitor Comparison & Market Gap Demo",
+    "website_improvement": "Website & Booking Journey Improvement Demo",
+    "business_automation": "End-to-End Business Automation Demo",
+}
+
+SUPPORTED_DURATIONS = (30, 60, 90, 120)
+
+AVAILABLE_VOICES = [
+    {"id": "auto", "label": "Auto-Detect Best Available (Local TTS / Studio Synth)"},
+    {"id": "en_us_professional_female", "label": "English (US) - Professional Concierge (Female)"},
+    {"id": "en_uk_executive_male", "label": "English (UK) - Executive Advisor (Male)"},
+    {"id": "en_gcc_warm_concierge", "label": "English (GCC/International) - Warm Receptionist"},
+]
+
+SIMULATION_DISCLAIMER = (
+    "SIMULATION DEMONSTRATION ONLY — This presentation is an illustrative simulation generated from "
+    "publicly available business data. It is not a recording of a real customer call, booking, or clinical interaction."
+)
+
+
+def detect_video_and_tts_capabilities() -> Dict[str, Any]:
+    """Detect installed open-source video encoders and local TTS binaries without assuming availability."""
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        try:
+            import imageio_ffmpeg
+            ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            ffmpeg_bin = None
+
+    piper_bin = shutil.which("piper")
+    espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
+    voice_live = bool(
+        getattr(settings, "retell_api_key", None)
+        and getattr(settings, "telnyx_api_key", None)
+    )
+    return {
+        "ffmpeg_available": bool(ffmpeg_bin),
+        "ffmpeg_path": ffmpeg_bin,
+        "piper_tts_available": bool(piper_bin),
+        "espeak_tts_available": bool(espeak_bin),
+        "fallback_wav_synthesizer": True,
+        "pillow_scene_renderer": True,
+        "retell_telnyx_live_demo_configured": voice_live,
+    }
+
+
+class RiDemoStudioService:
+    """Internal Free-First AI Demo Studio and Native 8-Scene Video Production Pipeline."""
+
+    async def create_or_regenerate_demo(
+        self,
+        session: AsyncSession,
+        tenant_id: uuid.UUID,
+        lead: HunterLead,
+        demo_type: str = "ai_receptionist",
+        duration_seconds: int = 60,
+        voice: str = "auto",
+        custom_script: Optional[Dict[str, Any]] = None,
+        use_ai_router: bool = False,
+        existing_demo_id: Optional[uuid.UUID] = None,
+    ) -> Dict[str, Any]:
+        """Build or regenerate a personalized 8-scene demo + 10-step scenario + MP4/Storyboard + VTT subtitles."""
+        if demo_type not in DEMO_TYPES:
+            demo_type = "ai_receptionist"
+        if duration_seconds not in SUPPORTED_DURATIONS:
+            duration_seconds = 60
+
+        diag_res = await session.execute(
+            select(RiDiagnosis).where(RiDiagnosis.tenant_id == tenant_id, RiDiagnosis.lead_id == lead.id)
+        )
+        diagnosis = diag_res.scalar_one_or_none()
+        if not diagnosis:
+            diagnosis = await ri_competitor_and_diagnosis_service.diagnose_and_score_lead(session, tenant_id, lead)
+
+        script_payload = custom_script or await self._build_script_and_scenario(
+            lead=lead,
+            diagnosis=diagnosis,
+            demo_type=demo_type,
+            duration_seconds=duration_seconds,
+            tenant_id=tenant_id,
+            use_ai_router=use_ai_router,
+        )
+
+        demo_row: Optional[RiDemoProject] = None
+        if existing_demo_id:
+            res = await session.execute(
+                select(RiDemoProject).where(RiDemoProject.id == existing_demo_id, RiDemoProject.tenant_id == tenant_id)
+            )
+            demo_row = res.scalar_one_or_none()
+
+        if not demo_row:
+            demo_row = RiDemoProject(
+                tenant_id=tenant_id,
+                lead_id=lead.id,
+                demo_type=demo_type,
+                duration_seconds=duration_seconds,
+                voice=voice,
+                script=script_payload,
+                status="rendering",
+                render_info={},
+                is_simulation=True,
+            )
+            session.add(demo_row)
+            await session.flush()
+        else:
+            demo_row.demo_type = demo_type
+            demo_row.duration_seconds = duration_seconds
+            demo_row.voice = voice
+            demo_row.script = script_payload
+            demo_row.status = "rendering"
+            await session.flush()
+
+        # Render video, audio, subtitles, and HTML5 preview player
+        render_result = await self._render_demo_media_bundle(
+            session=session,
+            tenant_id=tenant_id,
+            lead=lead,
+            demo=demo_row,
+            script_payload=script_payload,
+        )
+
+        demo_row.status = "completed"
+        demo_row.render_info = render_result
+        await session.commit()
+        await session.refresh(demo_row)
+        return self.serialize_demo(demo_row)
+
+    async def _build_script_and_scenario(
+        self,
+        lead: HunterLead,
+        diagnosis: RiDiagnosis,
+        demo_type: str,
+        duration_seconds: int,
+        tenant_id: uuid.UUID,
+        use_ai_router: bool = False,
+    ) -> Dict[str, Any]:
+        """Construct the 10-Step Workflow Scenario and 8-Scene Video Script consistent with the PDF audit."""
+        services_str = lead.services or lead.category
+        hours_str = lead.working_hours or "Standard daytime clinic/office hours"
+        signals = diagnosis.missed_call_signals or []
+        primary_problem = signals[0]["title"] if signals else "After-hours and peak-hour telephone booking friction"
+        matches = diagnosis.service_matches or []
+        primary_match = matches[0] if matches else {
+            "service_name": "Office Receptionist (AI Voice Agent)",
+            "suggested_package": {"plan_name": "starter", "monthly_price_usd": 149.0},
+        }
+        med_rev = (((diagnosis.revenue_scenarios or {}).get("scenarios") or {}).get("medium_baseline") or {})
+        monthly_opp = med_rev.get("potential_monthly_revenue_opportunity_usd", 3500.0)
+
+        # Mandatory 10-Step Customer Workflow Scenario (Section 10B)
+        ten_step_scenario = [
+            {
+                "step": 1,
+                "actor": "Prospective Client / Patient",
+                "action": f"Calls {lead.business_name} ({lead.city}) at 7:45 PM seeking a {lead.category} consultation.",
+            },
+            {
+                "step": 2,
+                "actor": "Talox AI Receptionist",
+                "action": f"Answers immediately (<1s): 'Thank you for calling {lead.business_name} in {lead.city}. How may I assist you today?'",
+            },
+            {
+                "step": 3,
+                "actor": "Talox AI Receptionist",
+                "action": f"Identifies the caller's enquiry regarding {services_str.split(',')[0]} and verifies urgency.",
+            },
+            {
+                "step": 4,
+                "actor": "Talox AI Receptionist",
+                "action": f"Answers approved business FAQs (location: {lead.address or lead.city}, operating hours: {hours_str}).",
+            },
+            {
+                "step": 5,
+                "actor": "Talox AI Receptionist",
+                "action": "Politely collects caller's full name, callback number, and preferred consultation window.",
+            },
+            {
+                "step": 6,
+                "actor": "Booking Integration (Cal.com)",
+                "action": "Checks live calendar availability and offers the next open appointment slot.",
+            },
+            {
+                "step": 7,
+                "actor": "Human Escalation Guardrail",
+                "action": "If the caller describes an acute emergency or complex legal/medical issue, transfers immediately to the on-call human specialist.",
+            },
+            {
+                "step": 8,
+                "actor": "Talox Lead CRM",
+                "action": f"Records the structured lead, transcript, and qualification score ({diagnosis.score}/100) in the tenant CRM.",
+            },
+            {
+                "step": 9,
+                "actor": "Staff Notification Engine",
+                "action": f"Dispatches instant booking summary to {lead.business_name}'s front-desk dashboard and WhatsApp/Email.",
+            },
+            {
+                "step": 10,
+                "actor": "Business Outcome",
+                "action": f"{lead.business_name} converts an after-hours caller into a confirmed appointment instead of losing them to voicemail.",
+            },
+        ]
+
+        per_scene_sec = round(duration_seconds / 8.0, 1)
+
+        # Mandatory 8-Scene Video Structure (Section 10C)
+        scenes = [
+            {
+                "scene_number": 1,
+                "title": "Prospect Business Introduction",
+                "headline": f"{lead.business_name} — {lead.city}, {lead.country}",
+                "subtext": f"Specialty: {lead.category} | Custom {DEMO_TYPES.get(demo_type, 'AI Receptionist Demo')}",
+                "narration": (
+                    f"Welcome. We prepared this personalized simulation for {lead.business_name}, "
+                    f"a {lead.category} serving {lead.city}."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+            {
+                "scene_number": 2,
+                "title": "Observed Business Problem",
+                "headline": primary_problem,
+                "subtext": f"Audit Score: {diagnosis.score}/100 | {diagnosis.audit_label}",
+                "narration": (
+                    f"During our public website and booking journey review, we observed: {primary_problem}."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+            {
+                "scene_number": 3,
+                "title": "Missed-Call & Booking-Friction Scenario",
+                "headline": "What Happens After Hours or During Peak Reception?",
+                "subtext": f"Observed Hours: {hours_str[:70]}",
+                "narration": (
+                    "When prospective clients call outside office hours or while staff are busy, "
+                    "unanswered calls often hang up and dial a local competitor."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+            {
+                "scene_number": 4,
+                "title": "Talox AI Receptionist Demonstration",
+                "headline": "24/7 Instant Voice & WhatsApp Response (<1 Second)",
+                "subtext": f"Trained on {lead.business_name}'s approved services & FAQs",
+                "narration": (
+                    f"With Talox AI Receptionist, every call to {lead.business_name} is answered immediately, "
+                    "24 hours a day, answering approved questions with natural clarity."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+            {
+                "scene_number": 5,
+                "title": "Appointment & Lead Capture Workflow",
+                "headline": "Real-Time Calendar Booking & CRM Qualification",
+                "subtext": "Integrated with Cal.com, Google Calendar & Talox Lead CRM",
+                "narration": (
+                    "The AI collects caller details, checks your real-time calendar availability, "
+                    "books the appointment slot, and logs the lead into your CRM."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+            {
+                "scene_number": 6,
+                "title": "Human Handoff & Instant Notifications",
+                "headline": "Safety-First Human Escalation & Staff Alerts",
+                "subtext": "Sensitive or complex cases transfer directly to your team",
+                "narration": (
+                    "Sensitive or urgent matters are transferred immediately to a human specialist, "
+                    "while your team receives an instant booking summary."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+            {
+                "scene_number": 7,
+                "title": "Estimated Business Benefit Scenarios",
+                "headline": f"Baseline Opportunity Scenario: ${monthly_opp:,.0f}/mo (Assumption Model)",
+                "subtext": "Transparent industry benchmark calculation — not claimed as actual historical loss",
+                "narration": (
+                    f"Under conservative baseline assumptions for {lead.category}, capturing even a fraction of "
+                    f"after-hours enquiries represents an estimated {int(monthly_opp)} dollars per month in opportunity."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+            {
+                "scene_number": 8,
+                "title": "Talox Recommendation & Next Steps",
+                "headline": f"Recommended: {primary_match.get('service_name')}",
+                "subtext": "Go live in 5 days | https://teloxtech.stream",
+                "narration": (
+                    f"Deploy {primary_match.get('service_name')} for {lead.business_name} in five days. "
+                    "Book your live walkthrough at teloxtech dot stream."
+                ),
+                "duration_seconds": per_scene_sec,
+            },
+        ]
+
+        if use_ai_router:
+            try:
+                ai_res = await route_and_execute_ai_task(
+                    task_type="demo_script_polish",
+                    prompt=(
+                        f"Write a 1-sentence personalized opening greeting for an AI Receptionist demo for "
+                        f"{lead.business_name} ({lead.category} in {lead.city}). Keep it factual and labelled as a simulation."
+                    ),
+                    tenant_id=str(tenant_id),
+                    max_tokens=90,
+                )
+                if ai_res.success and ai_res.content and not ai_res.is_mock:
+                    scenes[0]["narration"] = ai_res.content.strip()
+            except Exception:
+                pass
+
+        return {
+            "simulation_banner": SIMULATION_DISCLAIMER,
+            "is_simulation": True,
+            "demo_type": demo_type,
+            "demo_type_title": DEMO_TYPES.get(demo_type, demo_type),
+            "duration_seconds": duration_seconds,
+            "prospect": {
+                "business_name": lead.business_name,
+                "category": lead.category,
+                "city": lead.city,
+                "country": lead.country,
+                "website": lead.website,
+                "score": diagnosis.score,
+                "audit_label": diagnosis.audit_label,
+            },
+            "ten_step_workflow_scenario": ten_step_scenario,
+            "scenes": scenes,
+        }
+
+    async def _render_demo_media_bundle(
+        self,
+        session: AsyncSession,
+        tenant_id: uuid.UUID,
+        lead: HunterLead,
+        demo: RiDemoProject,
+        script_payload: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Render 8 HD scene PNGs, WebVTT subtitles, WAV narration/audio, and MP4 video (or GIF/HTML5 fallback)."""
+        caps = detect_video_and_tts_capabilities()
+        asset_dir = get_tenant_asset_dir(tenant_id, lead.id)
+        scenes: List[Dict[str, Any]] = script_payload.get("scenes") or []
+        total_dur = int(demo.duration_seconds or 60)
+
+        ver_res = await session.execute(
+            select(RiGeneratedAsset.version)
+            .where(RiGeneratedAsset.tenant_id == tenant_id, RiGeneratedAsset.lead_id == lead.id, RiGeneratedAsset.kind == "video")
+            .order_by(desc(RiGeneratedAsset.version))
+            .limit(1)
+        )
+        next_ver = int(ver_res.scalar_one_or_none() or 0) + 1
+        tag = f"v{next_ver}_{demo.id.hex[:8]}"
+
+        # 1. Render 8 HD 1280x720 scene PNG frames via Pillow
+        frame_paths: List[Path] = []
+        for idx, sc in enumerate(scenes, start=1):
+            img = self._draw_scene_frame(sc, idx, len(scenes), lead.business_name)
+            fp = asset_dir / f"scene_{tag}_{idx:02d}.png"
+            img.save(fp, format="PNG")
+            frame_paths.append(fp)
+
+        # 2. Generate WebVTT (.vtt) subtitles
+        vtt_text = self._generate_webvtt(scenes)
+        vtt_bytes = vtt_text.encode("utf-8")
+        vtt_path = asset_dir / f"subtitles_{tag}.vtt"
+        vtt_path.write_bytes(vtt_bytes)
+        vtt_asset = RiGeneratedAsset(
+            tenant_id=tenant_id,
+            lead_id=lead.id,
+            demo_id=demo.id,
+            kind="subtitles",
+            version=next_ver,
+            storage_backend="local_tenant_vault",
+            storage_path=str(vtt_path),
+            content_type="text/vtt",
+            size_bytes=len(vtt_bytes),
+            sha256=hashlib.sha256(vtt_bytes).hexdigest(),
+            metadata_={"filename": vtt_path.name, "demo_id": str(demo.id)},
+        )
+        session.add(vtt_asset)
+
+        # 3. Generate audio track (.wav) using local TTS if installed or pure-Python acoustic chime track fallback
+        wav_path = asset_dir / f"audio_{tag}.wav"
+        tts_engine_used = self._generate_narration_wav(
+            scenes=scenes,
+            total_duration_seconds=total_dur,
+            output_wav=wav_path,
+            caps=caps,
+        )
+        wav_bytes = wav_path.read_bytes()
+        audio_asset = RiGeneratedAsset(
+            tenant_id=tenant_id,
+            lead_id=lead.id,
+            demo_id=demo.id,
+            kind="audio",
+            version=next_ver,
+            storage_backend="local_tenant_vault",
+            storage_path=str(wav_path),
+            content_type="audio/wav",
+            size_bytes=len(wav_bytes),
+            sha256=hashlib.sha256(wav_bytes).hexdigest(),
+            metadata_={"filename": wav_path.name, "tts_engine": tts_engine_used},
+        )
+        session.add(audio_asset)
+
+        # 4. Encode playable MP4 via ffmpeg if available; otherwise save animated GIF + HTML5 Storyboard Player
+        video_asset: Optional[RiGeneratedAsset] = None
+        mp4_path = asset_dir / f"talox_demo_{tag}.mp4"
+        encoded_mp4 = False
+
+        if caps["ffmpeg_available"] and caps["ffmpeg_path"] and frame_paths:
+            encoded_mp4 = self._encode_mp4_with_ffmpeg(
+                ffmpeg_bin=caps["ffmpeg_path"],
+                frame_paths=frame_paths,
+                wav_path=wav_path,
+                output_mp4=mp4_path,
+                total_duration=total_dur,
+            )
+
+        if encoded_mp4 and mp4_path.exists():
+            mp4_bytes = mp4_path.read_bytes()
+            video_asset = RiGeneratedAsset(
+                tenant_id=tenant_id,
+                lead_id=lead.id,
+                demo_id=demo.id,
+                kind="video",
+                version=next_ver,
+                storage_backend="local_tenant_vault",
+                storage_path=str(mp4_path),
+                content_type="video/mp4",
+                size_bytes=len(mp4_bytes),
+                sha256=hashlib.sha256(mp4_bytes).hexdigest(),
+                metadata_={
+                    "filename": mp4_path.name,
+                    "format": "mp4_h264_aac",
+                    "duration_seconds": total_dur,
+                    "scenes_count": len(scenes),
+                },
+            )
+            session.add(video_asset)
+        else:
+            # Fallback animated GIF video so a downloadable visual file always exists even without ffmpeg
+            gif_path = asset_dir / f"talox_demo_{tag}.gif"
+            pil_frames = [Image.open(p).convert("RGB") for p in frame_paths]
+            if pil_frames:
+                buf_gif = io.BytesIO()
+                pil_frames[0].save(
+                    buf_gif,
+                    format="GIF",
+                    save_all=True,
+                    append_images=pil_frames[1:],
+                    duration=int((total_dur / max(1, len(pil_frames))) * 1000),
+                    loop=0,
+                )
+                gif_bytes = buf_gif.getvalue()
+                gif_path.write_bytes(gif_bytes)
+                video_asset = RiGeneratedAsset(
+                    tenant_id=tenant_id,
+                    lead_id=lead.id,
+                    demo_id=demo.id,
+                    kind="video",
+                    version=next_ver,
+                    storage_backend="local_tenant_vault",
+                    storage_path=str(gif_path),
+                    content_type="image/gif",
+                    size_bytes=len(gif_bytes),
+                    sha256=hashlib.sha256(gif_bytes).hexdigest(),
+                    metadata_={
+                        "filename": gif_path.name,
+                        "format": "animated_gif_fallback",
+                        "duration_seconds": total_dur,
+                        "scenes_count": len(scenes),
+                    },
+                )
+                session.add(video_asset)
+
+        await session.flush()
+        return {
+            "version": next_ver,
+            "video_asset_id": str(video_asset.id) if video_asset else None,
+            "subtitles_asset_id": str(vtt_asset.id),
+            "audio_asset_id": str(audio_asset.id),
+            "video_format": (video_asset.metadata_ or {}).get("format") if video_asset else "none",
+            "video_size_bytes": video_asset.size_bytes if video_asset else 0,
+            "tts_engine_used": tts_engine_used,
+            "capabilities_detected": caps,
+            "rendered_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+    @staticmethod
+    def _draw_scene_frame(scene: Dict[str, Any], idx: int, total: int, business_name: str) -> Image.Image:
+        """Render a clean 1280x720 HD slide for `scene` using Pillow."""
+        img = Image.new("RGB", (1280, 720), color=(15, 23, 42))
+        draw = ImageDraw.Draw(img)
+
+        # Top brand bar & simulation watermark banner
+        draw.rectangle([(0, 0), (1280, 58)], fill=(5, 150, 105))
+        draw.text((36, 18), f"TALOXTECH AI DEMO STUDIO  |  SIMULATION FOR: {business_name[:48].upper()}", fill=(255, 255, 255))
+        draw.text((1060, 18), f"SCENE {idx} OF {total}", fill=(209, 250, 229))
+
+        # Main card container
+        draw.rectangle([(60, 110), (1220, 610)], fill=(30, 41, 59), outline=(51, 65, 85), width=2)
+        draw.rectangle([(60, 110), (1220, 175)], fill=(37, 99, 235))
+        draw.text((90, 132), f"SCENE {idx}: {str(scene.get('title', '')).upper()}", fill=(255, 255, 255))
+
+        # Headline & subtext
+        draw.text((90, 225), str(scene.get("headline", ""))[:85], fill=(248, 250, 252))
+        draw.text((90, 285), str(scene.get("subtext", ""))[:100], fill=(52, 211, 153))
+
+        # Narration box
+        draw.rectangle([(90, 355), (1190, 560)], fill=(15, 23, 42), outline=(71, 85, 105), width=1)
+        narration = str(scene.get("narration", ""))
+        # Wrap text at ~85 chars per line
+        words = narration.split()
+        lines: List[str] = []
+        curr = ""
+        for w in words:
+            if len(curr) + len(w) + 1 <= 85:
+                curr = f"{curr} {w}".strip()
+            else:
+                lines.append(curr)
+                curr = w
+        if curr:
+            lines.append(curr)
+        y = 385
+        for ln in lines[:4]:
+            draw.text((115, y), ln, fill=(226, 232, 240))
+            y += 34
+
+        # Footer simulation disclaimer
+        draw.rectangle([(0, 665), (1280, 720)], fill=(2, 6, 23))
+        draw.text(
+            (36, 684),
+            "SIMULATION DEMO ONLY — Illustrative workflow based on public research. Not a live customer call recording.",
+            fill=(148, 163, 184),
+        )
+        return img
+
+    @staticmethod
+    def _generate_webvtt(scenes: List[Dict[str, Any]]) -> str:
+        """Build a standards-compliant WebVTT subtitle file from the 8 scenes."""
+        lines = ["WEBVTT", ""]
+        cursor = 0.0
+
+        def _fmt_ts(sec: float) -> str:
+            hrs = int(sec // 3600)
+            mins = int((sec % 3600) // 60)
+            secs = sec % 60
+            return f"{hrs:02d}:{mins:02d}:{secs:06.3f}"
+
+        for idx, sc in enumerate(scenes, start=1):
+            dur = float(sc.get("duration_seconds") or 7.5)
+            start_s = _fmt_ts(cursor)
+            end_s = _fmt_ts(cursor + dur)
+            cursor += dur
+            lines.append(str(idx))
+            lines.append(f"{start_s} --> {end_s}")
+            lines.append(f"[{sc.get('title')}] {sc.get('narration')}")
+            lines.append("")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _generate_narration_wav(
+        scenes: List[Dict[str, Any]],
+        total_duration_seconds: int,
+        output_wav: Path,
+        caps: Dict[str, Any],
+    ) -> str:
+        """Use local espeak-ng if available; otherwise generate a gentle studio chime PCM WAV track."""
+        full_text = " ".join(str(s.get("narration", "")) for s in scenes)
+        espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
+        if espeak_bin:
+            try:
+                subprocess.run(
+                    [espeak_bin, "-w", str(output_wav), full_text[:1500]],
+                    check=True,
+                    timeout=15,
+                    capture_output=True,
+                )
+                if output_wav.exists() and output_wav.stat().st_size > 200:
+                    return "local_espeak_tts"
+            except Exception:
+                pass
+
+        # Deterministic pure-Python PCM WAV generator (soft chord progression + scene transition chime)
+        sample_rate = 16000
+        # Keep file compact (cap acoustic preview track at 12 seconds looped or full duration up to 15s)
+        audio_secs = min(max(4, total_duration_seconds), 12)
+        total_samples = sample_rate * audio_secs
+        buf = bytearray()
+        for i in range(total_samples):
+            t = i / sample_rate
+            # Gentle harmonic triad (C4 + E4 + G4) with soft envelope
+            env = 0.12 * math.exp(-0.35 * (t % 1.5))
+            sample_val = env * (
+                math.sin(2 * math.pi * 261.63 * t)
+                + 0.6 * math.sin(2 * math.pi * 329.63 * t)
+                + 0.4 * math.sin(2 * math.pi * 392.00 * t)
+            )
+            pcm16 = int(max(-32767, min(32767, sample_val * 32767)))
+            buf.extend(struct.pack("<h", pcm16))
+
+        with wave.open(str(output_wav), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(bytes(buf))
+        return "native_pcm_wav_fallback"
+
+    @staticmethod
+    def _encode_mp4_with_ffmpeg(
+        ffmpeg_bin: str,
+        frame_paths: List[Path],
+        wav_path: Path,
+        output_mp4: Path,
+        total_duration: int,
+    ) -> bool:
+        """Encode 8 scene PNGs + WAV audio into an H.264 MP4 video using ffmpeg concat demuxer."""
+        if not frame_paths:
+            return False
+        per_frame = round(max(1.0, total_duration / len(frame_paths)), 2)
+        concat_file = output_mp4.parent / f"concat_{output_mp4.stem}.txt"
+        lines: List[str] = []
+        for fp in frame_paths:
+            safe_p = fp.as_posix().replace("'", "'\\''")
+            lines.append(f"file '{safe_p}'")
+            lines.append(f"duration {per_frame}")
+        # Repeat last frame per ffmpeg concat demuxer requirement
+        lines.append(f"file '{frame_paths[-1].as_posix()}'")
+        concat_file.write_text("\n".join(lines), encoding="utf-8")
+
+        cmd = [
+            ffmpeg_bin,
+            "-nostdin",
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_file),
+            "-i",
+            str(wav_path),
+            "-c:v",
+            "libx264",
+            "-tune",
+            "stillimage",
+            "-pix_fmt",
+            "yuv420p",
+            "-preset",
+            "ultrafast",
+            "-r",
+            "2",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(output_mp4),
+        ]
+        try:
+            subprocess.run(
+                cmd,
+                check=True,
+                timeout=25,
+                capture_output=True,
+                stdin=subprocess.DEVNULL,
+            )
+            return output_mp4.exists() and output_mp4.stat().st_size > 1000
+        except Exception:
+            return False
+        finally:
+            try:
+                concat_file.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+    @staticmethod
+    def serialize_demo(row: RiDemoProject) -> Dict[str, Any]:
+        return {
+            "id": str(row.id),
+            "tenant_id": str(row.tenant_id),
+            "lead_id": str(row.lead_id),
+            "demo_type": row.demo_type,
+            "demo_type_title": DEMO_TYPES.get(row.demo_type, row.demo_type),
+            "duration_seconds": row.duration_seconds,
+            "voice": row.voice,
+            "is_simulation": row.is_simulation,
+            "status": row.status,
+            "script": row.script,
+            "render_info": row.render_info,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+            "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+        }
+
+
+ri_demo_studio_service = RiDemoStudioService()

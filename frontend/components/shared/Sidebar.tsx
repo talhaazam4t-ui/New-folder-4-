@@ -134,6 +134,7 @@ export function Sidebar({
     },
     { label: "Growth Upsells", href: "/growth-tools", icon: Zap, visible: true },
     { label: "Lead Hunter (Intl)", href: "/lead-hunter", icon: Target, visible: true },
+    { label: "Revenue Intelligence", href: "/revenue-intelligence", icon: Sparkles, visible: true },
     { label: "Integrations & Security", href: "/settings", icon: Settings, visible: true },
   ];
 

@@ -58,6 +58,21 @@ from app.database.models.receptionist import (
     ReceptionistCallLog,
     ReceptionistConfig,
 )
+from app.database.models.revenue_intel import (
+    RiAgentLog,
+    RiCompetitorProfile,
+    RiDemoProject,
+    RiDiagnosis,
+    RiDiscoverySource,
+    RiEvidence,
+    RiGeneratedAsset,
+    RiOutreachItem,
+    RiProposal,
+    RiResearchJob,
+    RiSecretShopperTest,
+    RiSuppression,
+    RiTenantSettings,
+)
 from app.database.models.service import Service, ServiceSubscription
 from app.database.models.tenant import GUID, Profile, Tenant, TenantMember
 from app.database.models.upsells import (
@@ -129,4 +144,17 @@ __all__ = [
     "TenantWhitelabelConfig",
     "TenantApiKey",
     "WebsiteAudit",
+    "RiDiscoverySource",
+    "RiResearchJob",
+    "RiAgentLog",
+    "RiEvidence",
+    "RiCompetitorProfile",
+    "RiDiagnosis",
+    "RiSecretShopperTest",
+    "RiGeneratedAsset",
+    "RiDemoProject",
+    "RiProposal",
+    "RiOutreachItem",
+    "RiSuppression",
+    "RiTenantSettings",
 ]

@@ -21,6 +21,7 @@ from app.api.v1.marketing import router as marketing_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.payments import router as payments_router
 from app.api.v1.receptionist import router as receptionist_router
+from app.api.v1.revenue_intelligence import router as revenue_intelligence_router
 from app.api.v1.services import router as services_router
 from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.support import router as support_router
@@ -56,6 +57,7 @@ api_v1_router.include_router(knowledge_router)
 api_v1_router.include_router(growth_upsells_router)
 api_v1_router.include_router(audits_router)
 api_v1_router.include_router(lead_hunter_router)
+api_v1_router.include_router(revenue_intelligence_router)
 api_v1_router.include_router(enterprise_router)
 api_v1_router.include_router(whitelabel_api_router)
 api_v1_router.include_router(internal_router)
