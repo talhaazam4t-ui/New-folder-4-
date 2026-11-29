@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { AdminNavbar } from "@/components/admin/AdminNavbar";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { Navbar } from "@/components/shared/Navbar";
 import { Sidebar } from "@/components/shared/Sidebar";
 import { apiRequest } from "@/lib/api";
-import { getActiveTenant, getAuthToken } from "@/lib/auth";
+import { getActiveTenant, getAuthToken, isSuperAdminUser, setActiveTenant } from "@/lib/auth";
 import {
   Activity,
   AlertTriangle,
@@ -41,6 +43,9 @@ type RiTab =
 
 export default function RevenueIntelligencePage() {
   const [activeTab, setActiveTab] = useState<RiTab>("overview");
+  const [isAdminView, setIsAdminView] = useState(false);
+  const [tenants, setTenants] = useState<any[]>([]);
+  const [activeTenantId, setActiveTenantId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -84,11 +89,44 @@ export default function RevenueIntelligencePage() {
 
   const loadCoreData = useCallback(async () => {
     const token = getAuthToken();
-    const tenant = getActiveTenant();
-    if (!token || !tenant) {
+    if (!token) {
+      window.location.href = "/login";
+      return;
+    }
+    const adminMode = isSuperAdminUser();
+    setIsAdminView(adminMode);
+
+    let tenant = getActiveTenant();
+    if (adminMode) {
+      try {
+        const tRes = await apiRequest<any>("/api/v1/admin/tenants");
+        const list = Array.isArray(tRes?.data) ? tRes.data : [];
+        setTenants(list);
+        if ((!tenant?.id || !list.some((x: any) => x.id === tenant?.id)) && list.length > 0) {
+          tenant = list[0];
+          setActiveTenant(list[0], false);
+        }
+      } catch {
+        // Fallback to existing active tenant if admin tenants call fails
+      }
+    } else if (!tenant?.id) {
+      try {
+        const tRes = await apiRequest<any>("/api/v1/tenants");
+        const list = Array.isArray(tRes) ? tRes : Array.isArray(tRes?.data) ? tRes.data : [];
+        if (list.length > 0) {
+          tenant = list[0];
+          setActiveTenant(list[0], true);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
+    if (!tenant?.id) {
       setLoading(false);
       return;
     }
+    setActiveTenantId(tenant.id);
     setLoading(true);
     try {
       const [ovRes, srcRes, leadsRes, appRes, jobRes, logRes, assetRes, demoRes, setRes, supRes] =
@@ -318,9 +356,9 @@ export default function RevenueIntelligencePage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      <Navbar />
+      {isAdminView ? <AdminNavbar /> : <Navbar />}
       <div className="flex flex-1">
-        <Sidebar />
+        {isAdminView ? <AdminSidebar currentPath="/revenue-intelligence" /> : <Sidebar currentPath="/revenue-intelligence" />}
         <main className="flex-1 p-6 max-w-7xl mx-auto w-full space-y-6">
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
@@ -333,7 +371,28 @@ export default function RevenueIntelligencePage() {
                 15-Agent Client Hunter, Competitor SWOT, Missed-Call Scoring &amp; PDF/Video Demo Studio
               </h1>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdminView && tenants.length > 0 && (
+                <select
+                  value={activeTenantId}
+                  onChange={(e) => {
+                    const picked = tenants.find((t) => t.id === e.target.value);
+                    if (picked) {
+                      setActiveTenant(picked, false);
+                      setActiveTenantId(picked.id);
+                      setSelectedLeadId("");
+                      loadCoreData();
+                    }
+                  }}
+                  className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-white"
+                >
+                  {tenants.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Workspace: {t.name} ({t.industry || "General"})
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 onClick={handleExportJson}
                 className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5"

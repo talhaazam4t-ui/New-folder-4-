@@ -14,6 +14,8 @@ import {
   LogOut,
   Users,
   Terminal,
+  Sparkles,
+  Target,
   X,
 } from "lucide-react";
 import { clearSession, getCurrentUser, UserSession } from "@/lib/auth";
@@ -137,7 +139,46 @@ export function AdminSidebar({
               );
             })}
 
-            <div className="pt-2 mt-2 border-t border-slate-800/80">
+            <div className="pt-2 mt-2 border-t border-slate-800/80 space-y-1">
+              <a
+                href="/revenue-intelligence"
+                onClick={() => {
+                  if (isMobile) closeDrawer();
+                }}
+                className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                  currentPath === "/revenue-intelligence"
+                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/40"
+                    : "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 hover:text-white"
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Sparkles className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Revenue Intel &amp; Demos</span>
+                </span>
+                <span className="rounded bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-950">
+                  15 Agents
+                </span>
+              </a>
+
+              <a
+                href="/lead-hunter"
+                onClick={() => {
+                  if (isMobile) closeDrawer();
+                }}
+                className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  currentPath === "/lead-hunter"
+                    ? "bg-slate-800 text-white font-semibold border-l-2 border-emerald-500"
+                    : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                }`}
+              >
+                <Target
+                  className={`h-4 w-4 ${
+                    currentPath === "/lead-hunter" ? "text-emerald-400" : "text-slate-500"
+                  }`}
+                />
+                <span>Lead Hunter (Intl)</span>
+              </a>
+
               <a
                 href="/agents"
                 onClick={() => {

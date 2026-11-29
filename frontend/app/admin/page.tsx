@@ -793,6 +793,14 @@ export default function AdminDashboardPage() {
                 </div>
               )}
 
+              <a
+                href="/revenue-intelligence"
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500 shadow-md shadow-emerald-900/30 transition"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Revenue Intelligence &amp; Demo Studio</span>
+              </a>
+
               <button
                 onClick={fetchOperationsData}
                 className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
@@ -888,6 +896,13 @@ export default function AdminDashboardPage() {
                 </button>
               );
             })}
+            <a
+              href="/revenue-intelligence"
+              className="flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600 hover:text-white transition"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>7. Revenue Intel, Competitor SWOT &amp; PDF/Video Demo Studio &rarr;</span>
+            </a>
           </div>
 
           {/* TAB 1: PLATFORM & CLIENTS MANAGEMENT */}
