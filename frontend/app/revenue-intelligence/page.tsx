@@ -1245,6 +1245,7 @@ export default function RevenueIntelligencePage() {
                     {videoPreviewByDemo[d.id] && (
                       <div className="rounded-lg overflow-hidden border border-slate-700 bg-black flex justify-center">
                         {videoPreviewByDemo[d.id].contentType.startsWith("image/") ? (
+                          // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={videoPreviewByDemo[d.id].url}
                             alt={`${d.script?.prospect?.business_name || "Prospect"} 8-Scene Demo`}
