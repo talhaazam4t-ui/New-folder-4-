@@ -87,6 +87,18 @@ export default function RevenueIntelligencePage() {
   const [calcConv, setCalcConv] = useState(0.25);
   const [calcValue, setCalcValue] = useState(950);
 
+  // Secret Shopper Authorized Test Call Form
+  const [shopperPhone, setShopperPhone] = useState("");
+  const [shopperBasis, setShopperBasis] = useState("sandbox_test_line");
+  const [shopperOutcome, setShopperOutcome] = useState("voicemail");
+  const [shopperNotes, setShopperNotes] = useState("");
+
+  // Authenticated Asset Preview (Inline MP4 Player + Draft Editor)
+  const [videoPreviewByDemo, setVideoPreviewByDemo] = useState<Record<string, string>>({});
+  const [editingApprovalId, setEditingApprovalId] = useState<string | null>(null);
+  const [editSubject, setEditSubject] = useState("");
+  const [editBody, setEditBody] = useState("");
+
   const loadCoreData = useCallback(async () => {
     const token = getAuthToken();
     if (!token) {
@@ -323,6 +335,110 @@ export default function RevenueIntelligencePage() {
       setCalcResult(res?.data || null);
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Calculator failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const fetchAuthenticatedBlobUrl = async (assetId: string): Promise<string | null> => {
+    const token = getAuthToken();
+    const tid = activeTenantId || getActiveTenant()?.id;
+    if (!token || !tid) return null;
+    const resp = await fetch(`/api/v1/revenue-intelligence/assets/${assetId}/download`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "X-Tenant-ID": tid,
+      },
+    });
+    if (!resp.ok) {
+      throw new Error(`Failed to fetch asset (${resp.status})`);
+    }
+    const blob = await resp.blob();
+    return URL.createObjectURL(blob);
+  };
+
+  const handleDownloadOrOpenAsset = async (assetId: string, filename?: string, openInNewTab = true) => {
+    setBusy(`asset_${assetId}`);
+    try {
+      const blobUrl = await fetchAuthenticatedBlobUrl(assetId);
+      if (!blobUrl) return;
+      if (openInNewTab) {
+        window.open(blobUrl, "_blank", "noopener,noreferrer");
+      } else {
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename || `talox_asset_${assetId.slice(0, 8)}`;
+        a.click();
+      }
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Asset download failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleLoadInlineVideo = async (demoId: string, videoAssetId: string) => {
+    setBusy(`vid_${demoId}`);
+    try {
+      const blobUrl = await fetchAuthenticatedBlobUrl(videoAssetId);
+      if (blobUrl) {
+        setVideoPreviewByDemo((prev) => ({ ...prev, [demoId]: blobUrl }));
+      }
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Failed to load video preview" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleLogSecretShopper = async () => {
+    if (!selectedLeadId || !shopperPhone.trim()) {
+      setBanner({ type: "err", text: "Select a prospect and enter an authorized test phone number." });
+      return;
+    }
+    setBusy("shopper");
+    try {
+      await apiRequest<any>(`/api/v1/revenue-intelligence/leads/${selectedLeadId}/secret-shopper`, {
+        method: "POST",
+        body: JSON.stringify({
+          tested_number: shopperPhone.trim(),
+          authorization_basis: shopperBasis,
+          scenario: "After-hours new patient/client appointment inquiry",
+          outcome: shopperOutcome,
+          after_hours: true,
+          notes: shopperNotes,
+        }),
+      });
+      setBanner({
+        type: "ok",
+        text: "Authorized Secret Shopper call audit recorded! Re-running diagnosis to update Verified Call Audit label...",
+      });
+      setShopperPhone("");
+      setShopperNotes("");
+      await handleDiagnoseLead(selectedLeadId);
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Failed to record Secret Shopper test" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleSaveEditedApproval = async (itemId: string) => {
+    setBusy(`edit_${itemId}`);
+    try {
+      await apiRequest<any>(`/api/v1/revenue-intelligence/approvals/${itemId}/decide`, {
+        method: "POST",
+        body: JSON.stringify({
+          decision: "edit",
+          edited_subject: editSubject,
+          edited_body: editBody,
+        }),
+      });
+      setEditingApprovalId(null);
+      setBanner({ type: "ok", text: "Outreach draft updated cleanly." });
+      await loadCoreData();
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Failed to save edited draft" });
     } finally {
       setBusy(null);
     }
@@ -810,6 +926,62 @@ export default function RevenueIntelligencePage() {
                 </div>
               )}
 
+              {/* Authorized Secret Shopper Call Audit Form */}
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+                <h3 className="text-base font-bold text-white">
+                  Authorized Secret Shopper Call Audit (Never Auto-Calls Prospects)
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Log results from a tenant-owned, sandbox, or explicitly authorized test line to upgrade the prospect&apos;s report from &ldquo;Public Website Audit&rdquo; to &ldquo;Verified Call Test&rdquo;.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-xs text-slate-400">Authorized Line (E.164)</label>
+                    <input
+                      value={shopperPhone}
+                      onChange={(e) => setShopperPhone(e.target.value)}
+                      placeholder="+1 212-555-0199"
+                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400">Authorization Basis</label>
+                    <select
+                      value={shopperBasis}
+                      onChange={(e) => setShopperBasis(e.target.value)}
+                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                    >
+                      <option value="sandbox_test_line">Sandbox Test Line</option>
+                      <option value="tenant_owned_number">Tenant-Owned Number</option>
+                      <option value="written_client_authorization">Written Client Authorization</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400">Call Outcome</label>
+                    <select
+                      value={shopperOutcome}
+                      onChange={(e) => setShopperOutcome(e.target.value)}
+                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                    >
+                      <option value="voicemail">Went to Voicemail</option>
+                      <option value="no_answer">No Answer / Rang Out</option>
+                      <option value="busy">Line Busy</option>
+                      <option value="answered">Answered Live</option>
+                      <option value="human_handoff">Human Handoff Verified</option>
+                    </select>
+                  </div>
+                  <div className="flex items-end">
+                    <button
+                      disabled={!selectedLeadId || busy !== null}
+                      onClick={handleLogSecretShopper}
+                      className="w-full bg-amber-600 hover:bg-amber-500 disabled:opacity-50 rounded-lg px-3 py-2 text-xs font-bold text-white"
+                    >
+                      Record Authorized Call Audit
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               {/* Transparent Revenue-Loss Scenario Calculator */}
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
                 <h3 className="text-base font-bold text-white">
@@ -910,13 +1082,27 @@ export default function RevenueIntelligencePage() {
                 {assets
                   .filter((a) => a.kind === "audit_pdf" || a.kind === "proposal_pdf")
                   .map((a) => (
-                    <div key={a.id} className="py-3 flex items-center justify-between text-xs">
+                    <div key={a.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div>
                         <span className="font-bold text-white uppercase mr-2">{a.kind}</span>
                         <span className="text-emerald-400">v{a.version}</span> —{" "}
                         <span className="text-slate-300">{a.metadata?.filename}</span> ({Math.round(a.size_bytes / 1024)} KB)
                       </div>
-                      <span className="text-slate-400 font-mono">SHA256: {a.sha256?.slice(0, 12)}...</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-slate-500 font-mono hidden sm:inline">SHA256: {a.sha256?.slice(0, 10)}</span>
+                        <button
+                          onClick={() => handleDownloadOrOpenAsset(a.id, a.metadata?.filename, true)}
+                          className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"
+                        >
+                          Preview PDF
+                        </button>
+                        <button
+                          onClick={() => handleDownloadOrOpenAsset(a.id, a.metadata?.filename, false)}
+                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center gap-1"
+                        >
+                          <Download className="w-3 h-3" /> Download
+                        </button>
+                      </div>
                     </div>
                   ))}
               </div>
@@ -992,17 +1178,65 @@ export default function RevenueIntelligencePage() {
               <div className="space-y-4">
                 {demos.map((d) => (
                   <div key={d.id} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-xs font-bold text-purple-400 uppercase">{d.demo_type_title}</span>
                         <h3 className="text-sm font-bold text-white">
                           {d.script?.prospect?.business_name} — {d.duration_seconds}s ({d.render_info?.video_format})
                         </h3>
                       </div>
-                      <span className="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700">
-                        SIMULATION VERIFIED
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {d.render_info?.video_asset_id && (
+                          <button
+                            onClick={() => handleLoadInlineVideo(d.id, d.render_info.video_asset_id)}
+                            className="px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white flex items-center gap-1"
+                          >
+                            <Play className="w-3 h-3" /> Play Video
+                          </button>
+                        )}
+                        {d.render_info?.video_asset_id && (
+                          <button
+                            onClick={() =>
+                              handleDownloadOrOpenAsset(
+                                d.render_info.video_asset_id,
+                                `talox_demo_${d.id.slice(0, 8)}.mp4`,
+                                false
+                              )
+                            }
+                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1"
+                          >
+                            <Download className="w-3 h-3" /> Download MP4
+                          </button>
+                        )}
+                        {d.render_info?.subtitles_asset_id && (
+                          <button
+                            onClick={() =>
+                              handleDownloadOrOpenAsset(
+                                d.render_info.subtitles_asset_id,
+                                `subtitles_${d.id.slice(0, 8)}.vtt`,
+                                false
+                              )
+                            }
+                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
+                          >
+                            Subtitles (.vtt)
+                          </button>
+                        )}
+                        <span className="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700">
+                          SIMULATION VERIFIED
+                        </span>
+                      </div>
                     </div>
+                    {videoPreviewByDemo[d.id] && (
+                      <div className="rounded-lg overflow-hidden border border-slate-700 bg-black">
+                        <video
+                          src={videoPreviewByDemo[d.id]}
+                          controls
+                          autoPlay
+                          className="w-full max-h-[380px]"
+                        />
+                      </div>
+                    )}
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                       {(d.script?.scenes || []).map((sc: any) => (
                         <div key={sc.scene_number} className="p-2.5 rounded bg-slate-950 border border-slate-800 text-xs">
@@ -1048,17 +1282,58 @@ export default function RevenueIntelligencePage() {
                             {card.status}
                           </span>
                         </div>
-                        <div className="text-xs bg-slate-900 p-3 rounded border border-slate-800 whitespace-pre-wrap text-slate-300">
-                          <b>Subject:</b> {card.subject}
-                          {"\n\n"}
-                          {card.body}
-                        </div>
+                        {editingApprovalId === card.id ? (
+                          <div className="space-y-2 bg-slate-900 p-3 rounded border border-slate-700">
+                            <input
+                              value={editSubject}
+                              onChange={(e) => setEditSubject(e.target.value)}
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white"
+                              placeholder="Email Subject"
+                            />
+                            <textarea
+                              rows={6}
+                              value={editBody}
+                              onChange={(e) => setEditBody(e.target.value)}
+                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200"
+                            />
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleSaveEditedApproval(card.id)}
+                                className="px-3 py-1 rounded bg-emerald-600 text-xs font-bold text-white"
+                              >
+                                Save Changes
+                              </button>
+                              <button
+                                onClick={() => setEditingApprovalId(null)}
+                                className="px-3 py-1 rounded bg-slate-800 text-xs text-slate-300"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-xs bg-slate-900 p-3 rounded border border-slate-800 whitespace-pre-wrap text-slate-300">
+                            <b>Subject:</b> {card.subject}
+                            {"\n\n"}
+                            {card.body}
+                          </div>
+                        )}
                         <div className="flex flex-wrap gap-2">
                           <button
                             onClick={() => handleApprovalDecision(card.id, "approve")}
                             className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold flex items-center gap-1"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingApprovalId(card.id);
+                              setEditSubject(card.subject || "");
+                              setEditBody(card.body || "");
+                            }}
+                            className="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-xs font-bold"
+                          >
+                            Edit Draft
                           </button>
                           <button
                             onClick={() => handleApprovalDecision(card.id, "reject")}
@@ -1072,6 +1347,22 @@ export default function RevenueIntelligencePage() {
                           >
                             Blacklist / Suppress
                           </button>
+                          {card.pdf_report_asset_id && (
+                            <button
+                              onClick={() => handleDownloadOrOpenAsset(card.pdf_report_asset_id, undefined, true)}
+                              className="px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-600 text-xs font-semibold"
+                            >
+                              Preview PDF
+                            </button>
+                          )}
+                          {card.video_demo_asset_id && (
+                            <button
+                              onClick={() => handleDownloadOrOpenAsset(card.video_demo_asset_id, undefined, true)}
+                              className="px-3 py-1.5 rounded bg-purple-700 hover:bg-purple-600 text-xs font-semibold"
+                            >
+                              Preview Video
+                            </button>
+                          )}
                           {card.status === "approved" && (
                             <button
                               onClick={() => handleSendApproved(card.id)}

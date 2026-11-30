@@ -215,6 +215,7 @@ export default function AgentsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [isAdminView, setIsAdminView] = useState(false);
+  const [activeAgentTab, setActiveAgentTab] = useState<"orchestrator" | "autopilot" | "telemetry">("orchestrator");
 
   // Phase 2 Dynamic Skills, Episodic Memories & QC Self-Reflection state
   const [dynamicSkills, setDynamicSkills] = useState<any[]>([]);
@@ -841,7 +842,39 @@ export default function AgentsPage() {
             </div>
           )}
 
+          {/* Clean 3-Tab Operational Switcher */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+            {[
+              { id: "orchestrator", label: "1. Master AI Orchestrator & Approvals" },
+              { id: "autopilot", label: "2. Daily Global Outreach Autopilot" },
+              { id: "telemetry", label: "3. Agent Registry & Execution Telemetry" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveAgentTab(tab.id as "orchestrator" | "autopilot" | "telemetry")}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
+                  activeAgentTab === tab.id
+                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/30"
+                    : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+            {isAdminView && (
+              <a
+                href="/revenue-intelligence"
+                className="ml-auto px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600 hover:text-white transition flex items-center gap-1.5"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Open 15-Agent Revenue Intelligence &amp; Demo Studio &rarr;</span>
+              </a>
+            )}
+          </div>
+
           {/* Daily Global Niche Lead-Finder & Gmail Draft Autopilot */}
+          {activeAgentTab === "autopilot" && (
           <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 sm:p-6 space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-5">
               <div className="space-y-1">
@@ -1572,8 +1605,10 @@ export default function AgentsPage() {
               )}
             </div>
           </section>
+          )}
 
           {/* Interactive Orchestrator Console + Pending Approvals */}
+          {activeAgentTab === "orchestrator" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -1780,8 +1815,11 @@ export default function AgentsPage() {
               )}
             </div>
           </div>
+          )}
 
           {/* Registered Agents Matrix */}
+          {activeAgentTab === "telemetry" && (
+          <div className="space-y-6">
           <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
             <div className="p-5 border-b border-slate-800">
               <h2 className="text-lg font-semibold text-white">Bounded Agent Registry & Tool Permissions</h2>
@@ -1877,6 +1915,8 @@ export default function AgentsPage() {
               </table>
             </div>
           </div>
+          </div>
+          )}
         </main>
       </div>
     </div>

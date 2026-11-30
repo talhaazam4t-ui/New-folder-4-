@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import {
   getActiveTenant,
+  isSuperAdminUser,
   SUPPORT_WHATSAPP_NUMBER,
   SUPPORT_WHATSAPP_LINK,
 } from "@/lib/auth";
@@ -94,48 +95,78 @@ export function Sidebar({
       ? enabledModules
       : cachedModules || [];
 
+  const isAdmin = typeof window !== "undefined" ? isSuperAdminUser() : false;
+
+  // Strictly package-gated check: unpaid / unactivated clients only see Core Workspace items
   const hasAny = (keys: string[]) =>
-    activeModules.length === 0 || keys.some((k) => activeModules.includes(k));
+    isAdmin || (activeModules.length > 0 && keys.some((k) => activeModules.includes(k)));
 
   // Industry- & Package-Filtered Managed Service Navigation
   const allClientNavItems = [
-    { label: "Performance Overview", href: "/dashboard", icon: LayoutDashboard, visible: true },
-    { label: "Onboarding & Setup", href: "/onboarding", icon: Sparkles, visible: true },
-    { label: "Services & Packages", href: "/billing", icon: CreditCard, visible: true },
-    {
-      label: "Financial Results",
-      href: "/finance",
-      icon: TrendingUp,
-      visible: hasAny(["financial_ledger", "executive_analytics_compliance", "revenue_reports"]),
-    },
-    {
-      label: "Marketing & Leads",
-      href: "/marketing",
-      icon: Megaphone,
-      visible: hasAny(["marketing_growth", "lead_crm", "lead_funnel", "outreach_campaigns"]),
-    },
+    // Always visible Core 4 Workspace Items
+    { label: "Overview", href: "/dashboard", icon: LayoutDashboard, visible: true, group: "core" },
+    { label: "Setup & Onboarding", href: "/onboarding", icon: Sparkles, visible: true, group: "core" },
+    { label: "Billing & Packages", href: "/billing", icon: CreditCard, visible: true, group: "core" },
+    // Strictly Package-Gated Operational Modules
     {
       label: "Office Receptionist",
       href: "/receptionist",
       icon: PhoneCall,
-      visible: hasAny(["office_receptionist", "whatsapp_concierge", "appointments"]),
+      visible: hasAny(["office_receptionist", "appointments"]),
+      group: "services",
     },
     {
       label: "Live CRM Inbox",
       href: "/inbox",
       icon: MessageSquare,
       visible: hasAny(["whatsapp_concierge", "office_receptionist", "lead_crm", "multi_agent_orchestration"]),
+      group: "services",
     },
     {
-      label: "Outreach & Approvals",
+      label: "Financial Results",
+      href: "/finance",
+      icon: TrendingUp,
+      visible: hasAny(["financial_ledger", "executive_analytics_compliance", "revenue_reports"]),
+      group: "services",
+    },
+    {
+      label: "Marketing & Leads",
+      href: "/marketing",
+      icon: Megaphone,
+      visible: hasAny(["marketing_growth", "lead_crm", "lead_funnel", "outreach_campaigns"]),
+      group: "services",
+    },
+    {
+      label: "AI Agents & Approvals",
       href: "/agents",
       icon: Bot,
       visible: hasAny(["multi_agent_orchestration", "lead_crm", "marketing_growth", "lead_funnel"]),
+      group: "services",
     },
-    { label: "Growth Upsells", href: "/growth-tools", icon: Zap, visible: true },
-    { label: "Lead Hunter (Intl)", href: "/lead-hunter", icon: Target, visible: true },
-    { label: "Revenue Intelligence", href: "/revenue-intelligence", icon: Sparkles, visible: true },
-    { label: "Integrations & Security", href: "/settings", icon: Settings, visible: true },
+    {
+      label: "Growth & Reviews",
+      href: "/growth-tools",
+      icon: Zap,
+      visible: hasAny(["whatsapp_concierge", "marketing_growth", "office_receptionist", "growth_upsells"]),
+      group: "services",
+    },
+    // Agency / Enterprise-Only Acquisition Tools (Hidden from normal clients by default)
+    {
+      label: "Lead Hunter (Intl)",
+      href: "/lead-hunter",
+      icon: Target,
+      visible: isAdmin || activeModules.includes("lead_hunter_intl"),
+      group: "agency",
+    },
+    {
+      label: "Revenue Intelligence",
+      href: "/revenue-intelligence",
+      icon: Sparkles,
+      visible: isAdmin || activeModules.includes("revenue_intelligence"),
+      group: "agency",
+    },
+    // Always visible Account Settings
+    { label: "Settings & Integrations", href: "/settings", icon: Settings, visible: true, group: "core" },
   ];
 
   const clientNavItems = allClientNavItems.filter((item) => item.visible);

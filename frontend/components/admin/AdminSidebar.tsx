@@ -68,19 +68,50 @@ export function AdminSidebar({
   }, [onMobileClose]);
 
   const effectiveTab =
-    activeTab !== undefined ? activeTab : currentPath === "/agents" ? "" : "platform";
-  const adminItems = [
+    activeTab !== undefined ? activeTab : currentPath === "/admin" ? "platform" : "";
+
+  const platformItems = [
     { id: "platform", label: "Global Overview", icon: ShieldAlert },
     { id: "tenants", label: "Tenant Directory", icon: Building2 },
     { id: "services", label: "Service Catalog", icon: Layers },
+    { id: "governance", label: "Enterprise & Quotas", icon: Terminal },
+  ];
+
+  const operationsItems = [
     { id: "agents", label: "Agent Controls", icon: Cpu },
     { id: "leads", label: "Lead Gen & Outreach", icon: Megaphone },
     { id: "integrations", label: "Integrations & OAuth", icon: Link2 },
     { id: "voice_settings", label: "Voice AI Settings", icon: PhoneCall },
     { id: "approvals", label: "Approval Center", icon: CheckCheck },
     { id: "monitoring", label: "System Health & Logs", icon: Activity },
-    { id: "governance", label: "Enterprise & Quotas", icon: Terminal },
   ];
+
+  const renderAdminTabButton = (item: { id: string; label: string; icon: any }, isMobile: boolean) => {
+    const Icon = item.icon;
+    const isActive = currentPath === "/admin" && effectiveTab === item.id;
+    return (
+      <button
+        key={item.id}
+        onClick={() => {
+          if (isMobile) closeDrawer();
+          if (onTabChange) {
+            onTabChange(item.id);
+          } else {
+            window.location.href = item.id === "platform" ? "/admin" : `/admin?tab=${item.id}`;
+          }
+        }}
+        type="button"
+        className={`w-full text-left flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+          isActive
+            ? "bg-slate-800 text-white font-semibold border-l-2 border-emerald-500"
+            : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+        }`}
+      >
+        <Icon className={`h-4 w-4 ${isActive ? "text-emerald-400" : "text-slate-500"}`} />
+        <span>{item.label}</span>
+      </button>
+    );
+  };
 
   const handleAdminLogout = () => {
     clearSession();
@@ -108,38 +139,20 @@ export function AdminSidebar({
             )}
           </div>
 
-          <nav className="space-y-1 mt-4">
-            {adminItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentPath === "/admin" && effectiveTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    if (isMobile) closeDrawer();
-                    if (onTabChange) {
-                      onTabChange(item.id);
-                    } else {
-                      window.location.href =
-                        item.id === "platform" ? "/admin" : `/admin?tab=${item.id}`;
-                    }
-                  }}
-                  type="button"
-                  className={`w-full text-left flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-slate-800 text-white font-semibold border-l-2 border-emerald-500"
-                      : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 ${isActive ? "text-emerald-400" : "text-slate-500"}`}
-                  />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
+          <nav className="space-y-4 mt-4">
+            {/* Section 1: Platform Management */}
+            <div className="space-y-1">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                1. Platform Management
+              </p>
+              {platformItems.map((item) => renderAdminTabButton(item, isMobile))}
+            </div>
 
-            <div className="pt-2 mt-2 border-t border-slate-800/80 space-y-1">
+            {/* Section 2: Agency Client Acquisition */}
+            <div className="pt-2 border-t border-slate-800/80 space-y-1">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-emerald-500">
+                2. Agency Acquisition Engine
+              </p>
               <a
                 href="/revenue-intelligence"
                 onClick={() => {
@@ -197,6 +210,14 @@ export function AdminSidebar({
                 />
                 <span>Agent Orchestrator</span>
               </a>
+            </div>
+
+            {/* Section 3: Operations & Voice */}
+            <div className="pt-2 border-t border-slate-800/80 space-y-1">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                3. Operations &amp; Voice
+              </p>
+              {operationsItems.map((item) => renderAdminTabButton(item, isMobile))}
             </div>
           </nav>
         </div>
