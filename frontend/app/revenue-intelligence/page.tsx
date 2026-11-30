@@ -81,8 +81,8 @@ export default function RevenueIntelligencePage() {
   const [demoDuration, setDemoDuration] = useState(60);
   const [demoVoice, setDemoVoice] = useState("auto");
 
-  // Revenue Calculator Form
-  const [calcCalls, setCalcCalls] = useState(25);
+  // Revenue Calculator Form (synced with Dental Clinic baseline benchmark: 28 calls/day)
+  const [calcCalls, setCalcCalls] = useState(28);
   const [calcUnans, setCalcUnans] = useState(0.22);
   const [calcConv, setCalcConv] = useState(0.25);
   const [calcValue, setCalcValue] = useState(950);
@@ -93,8 +93,10 @@ export default function RevenueIntelligencePage() {
   const [shopperOutcome, setShopperOutcome] = useState("voicemail");
   const [shopperNotes, setShopperNotes] = useState("");
 
-  // Authenticated Asset Preview (Inline MP4 Player + Draft Editor)
-  const [videoPreviewByDemo, setVideoPreviewByDemo] = useState<Record<string, string>>({});
+  // Authenticated Asset Preview (Inline MP4/GIF Player + Draft Editor)
+  const [videoPreviewByDemo, setVideoPreviewByDemo] = useState<
+    Record<string, { url: string; contentType: string }>
+  >({});
   const [editingApprovalId, setEditingApprovalId] = useState<string | null>(null);
   const [editSubject, setEditSubject] = useState("");
   const [editBody, setEditBody] = useState("");
@@ -350,7 +352,9 @@ export default function RevenueIntelligencePage() {
     }
   };
 
-  const fetchAuthenticatedBlobUrl = async (assetId: string): Promise<string | null> => {
+  const fetchAuthenticatedBlob = async (
+    assetId: string
+  ): Promise<{ url: string; contentType: string } | null> => {
     const token = getAuthToken();
     const tid = activeTenantId || getActiveTenant()?.id;
     if (!token || !tid) return null;
@@ -363,20 +367,21 @@ export default function RevenueIntelligencePage() {
     if (!resp.ok) {
       throw new Error(`Failed to fetch asset (${resp.status})`);
     }
+    const contentType = resp.headers.get("content-type") || "application/octet-stream";
     const blob = await resp.blob();
-    return URL.createObjectURL(blob);
+    return { url: URL.createObjectURL(blob), contentType };
   };
 
   const handleDownloadOrOpenAsset = async (assetId: string, filename?: string, openInNewTab = true) => {
     setBusy(`asset_${assetId}`);
     try {
-      const blobUrl = await fetchAuthenticatedBlobUrl(assetId);
-      if (!blobUrl) return;
+      const res = await fetchAuthenticatedBlob(assetId);
+      if (!res) return;
       if (openInNewTab) {
-        window.open(blobUrl, "_blank", "noopener,noreferrer");
+        window.open(res.url, "_blank", "noopener,noreferrer");
       } else {
         const a = document.createElement("a");
-        a.href = blobUrl;
+        a.href = res.url;
         a.download = filename || `talox_asset_${assetId.slice(0, 8)}`;
         a.click();
       }
@@ -390,9 +395,9 @@ export default function RevenueIntelligencePage() {
   const handleLoadInlineVideo = async (demoId: string, videoAssetId: string) => {
     setBusy(`vid_${demoId}`);
     try {
-      const blobUrl = await fetchAuthenticatedBlobUrl(videoAssetId);
-      if (blobUrl) {
-        setVideoPreviewByDemo((prev) => ({ ...prev, [demoId]: blobUrl }));
+      const res = await fetchAuthenticatedBlob(videoAssetId);
+      if (res) {
+        setVideoPreviewByDemo((prev) => ({ ...prev, [demoId]: res }));
       }
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Failed to load video preview" });
@@ -1238,13 +1243,21 @@ export default function RevenueIntelligencePage() {
                       </div>
                     </div>
                     {videoPreviewByDemo[d.id] && (
-                      <div className="rounded-lg overflow-hidden border border-slate-700 bg-black">
-                        <video
-                          src={videoPreviewByDemo[d.id]}
-                          controls
-                          autoPlay
-                          className="w-full max-h-[380px]"
-                        />
+                      <div className="rounded-lg overflow-hidden border border-slate-700 bg-black flex justify-center">
+                        {videoPreviewByDemo[d.id].contentType.startsWith("image/") ? (
+                          <img
+                            src={videoPreviewByDemo[d.id].url}
+                            alt={`${d.script?.prospect?.business_name || "Prospect"} 8-Scene Demo`}
+                            className="w-full max-h-[380px] object-contain"
+                          />
+                        ) : (
+                          <video
+                            src={videoPreviewByDemo[d.id].url}
+                            controls
+                            autoPlay
+                            className="w-full max-h-[380px]"
+                          />
+                        )}
                       </div>
                     )}
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-2">

@@ -441,13 +441,18 @@ class RiCompetitorAndDiagnosisService:
 
         # 1. Phone-first booking / absence of self-service calendar
         if not has_online_booking:
+            booking_detail = (
+                "Crawled website pages do not expose a self-service calendar (Calendly, Cal.com, Zocdoc, NexHealth, etc.); visitors are funneled to telephone or manual inquiry."
+                if lead.website
+                else "No public website listed in official directory/registry — prospective clients rely solely on telephone intake."
+            )
             signals.append(
                 {
                     "code": "phone_only_booking_friction",
                     "severity": "high",
                     "kind": "observation",
-                    "title": "No Self-Service Online Booking Widget Detected",
-                    "detail": "Crawled website pages do not expose a self-service calendar (Calendly, Cal.com, Zocdoc, NexHealth, etc.); visitors are funneled to telephone or manual inquiry.",
+                    "title": "No Self-Service Online Booking Widget Detected" if lead.website else "Telephone-Only Intake (No Public Website Listed)",
+                    "detail": booking_detail,
                     "evidence_url": lead.website or "directory_listing",
                 }
             )

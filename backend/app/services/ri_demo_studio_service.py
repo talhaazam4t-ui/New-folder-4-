@@ -23,6 +23,7 @@ Capabilities:
   - Never automatically calls a prospect's phone number.
 """
 
+import base64
 import hashlib
 import io
 import math
@@ -428,12 +429,16 @@ class RiDemoStudioService:
             demo_id=demo.id,
             kind="subtitles",
             version=next_ver,
-            storage_backend="local_tenant_vault",
+            storage_backend="db_backed_tenant_vault",
             storage_path=str(vtt_path),
             content_type="text/vtt",
             size_bytes=len(vtt_bytes),
             sha256=hashlib.sha256(vtt_bytes).hexdigest(),
-            metadata_={"filename": vtt_path.name, "demo_id": str(demo.id)},
+            metadata_={
+                "filename": vtt_path.name,
+                "demo_id": str(demo.id),
+                "inline_b64": base64.b64encode(vtt_bytes).decode("ascii"),
+            },
         )
         session.add(vtt_asset)
 
@@ -452,12 +457,16 @@ class RiDemoStudioService:
             demo_id=demo.id,
             kind="audio",
             version=next_ver,
-            storage_backend="local_tenant_vault",
+            storage_backend="db_backed_tenant_vault",
             storage_path=str(wav_path),
             content_type="audio/wav",
             size_bytes=len(wav_bytes),
             sha256=hashlib.sha256(wav_bytes).hexdigest(),
-            metadata_={"filename": wav_path.name, "tts_engine": tts_engine_used},
+            metadata_={
+                "filename": wav_path.name,
+                "tts_engine": tts_engine_used,
+                "inline_b64": base64.b64encode(wav_bytes).decode("ascii") if len(wav_bytes) <= 1_200_000 else None,
+            },
         )
         session.add(audio_asset)
 
@@ -483,7 +492,7 @@ class RiDemoStudioService:
                 demo_id=demo.id,
                 kind="video",
                 version=next_ver,
-                storage_backend="local_tenant_vault",
+                storage_backend="db_backed_tenant_vault",
                 storage_path=str(mp4_path),
                 content_type="video/mp4",
                 size_bytes=len(mp4_bytes),
@@ -493,6 +502,7 @@ class RiDemoStudioService:
                     "format": "mp4_h264_aac",
                     "duration_seconds": total_dur,
                     "scenes_count": len(scenes),
+                    "inline_b64": base64.b64encode(mp4_bytes).decode("ascii") if len(mp4_bytes) <= 1_200_000 else None,
                 },
             )
             session.add(video_asset)
@@ -518,7 +528,7 @@ class RiDemoStudioService:
                     demo_id=demo.id,
                     kind="video",
                     version=next_ver,
-                    storage_backend="local_tenant_vault",
+                    storage_backend="db_backed_tenant_vault",
                     storage_path=str(gif_path),
                     content_type="image/gif",
                     size_bytes=len(gif_bytes),
@@ -528,6 +538,7 @@ class RiDemoStudioService:
                         "format": "animated_gif_fallback",
                         "duration_seconds": total_dur,
                         "scenes_count": len(scenes),
+                        "inline_b64": base64.b64encode(gif_bytes).decode("ascii") if len(gif_bytes) <= 1_200_000 else None,
                     },
                 )
                 session.add(video_asset)

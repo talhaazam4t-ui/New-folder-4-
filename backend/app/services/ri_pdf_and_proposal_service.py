@@ -28,6 +28,7 @@ Features:
    - Uses existing Talox AI Router when requested, with 100% deterministic template fallback.
 """
 
+import base64
 import hashlib
 import io
 import os
@@ -142,7 +143,7 @@ class RiPdfAndProposalService:
             lead_id=lead.id,
             kind="audit_pdf",
             version=next_version,
-            storage_backend="local_tenant_vault",
+            storage_backend="db_backed_tenant_vault",
             storage_path=str(file_path),
             content_type="application/pdf",
             size_bytes=len(pdf_bytes),
@@ -153,6 +154,7 @@ class RiPdfAndProposalService:
                 "score": diagnosis.score,
                 "audit_label": diagnosis.audit_label,
                 "sections_count": 18,
+                "inline_b64": base64.b64encode(pdf_bytes).decode("ascii") if len(pdf_bytes) <= 800_000 else None,
             },
         )
         session.add(asset)
@@ -695,12 +697,16 @@ class RiPdfAndProposalService:
             lead_id=lead.id,
             kind="proposal_pdf",
             version=1,
-            storage_backend="local_tenant_vault",
+            storage_backend="db_backed_tenant_vault",
             storage_path=str(file_path),
             content_type="application/pdf",
             size_bytes=len(prop_pdf_bytes),
             sha256=sha,
-            metadata_={"filename": filename, "proposal_id": str(prop_row.id)},
+            metadata_={
+                "filename": filename,
+                "proposal_id": str(prop_row.id),
+                "inline_b64": base64.b64encode(prop_pdf_bytes).decode("ascii") if len(prop_pdf_bytes) <= 800_000 else None,
+            },
         )
         session.add(asset)
         await session.commit()
@@ -759,7 +765,7 @@ class RiPdfAndProposalService:
         tenant_id: uuid.UUID,
         asset_id: uuid.UUID,
     ) -> Tuple[RiGeneratedAsset, bytes]:
-        """Tenant-isolated file retrieval with strict path confinement validation."""
+        """Tenant-isolated file retrieval with strict path confinement and ephemeral-disk DB fallback."""
         res = await session.execute(
             select(RiGeneratedAsset).where(RiGeneratedAsset.id == asset_id, RiGeneratedAsset.tenant_id == tenant_id)
         )
@@ -768,11 +774,22 @@ class RiPdfAndProposalService:
             raise ResourceNotFoundError("RiGeneratedAsset", str(asset_id))
         base = ASSET_STORAGE_ROOT.resolve()
         target = Path(asset.storage_path).resolve()
-        if not str(target).startswith(str(base)) or str(tenant_id) not in str(target):
-            raise PermissionDeniedError("Cross-tenant asset access denied")
-        if not target.exists():
-            raise ResourceNotFoundError("AssetFile", asset.storage_path)
-        return asset, target.read_bytes()
+        if str(target).startswith(str(base)) and str(tenant_id) in str(target) and target.exists():
+            return asset, target.read_bytes()
+
+        # Ephemeral-disk resilience (Render restarts/deploys): restore from DB-backed base64 payload
+        inline_b64 = (asset.metadata_ or {}).get("inline_b64")
+        if inline_b64:
+            raw = base64.b64decode(inline_b64)
+            try:
+                asset_dir = get_tenant_asset_dir(tenant_id, asset.lead_id)
+                restored_path = asset_dir / Path(asset.storage_path).name
+                restored_path.write_bytes(raw)
+            except Exception:
+                pass
+            return asset, raw
+
+        raise ResourceNotFoundError("AssetFile", asset.storage_path)
 
 
 ri_pdf_and_proposal_service = RiPdfAndProposalService()

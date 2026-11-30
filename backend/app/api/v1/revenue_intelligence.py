@@ -563,7 +563,7 @@ async def list_generated_assets(
                 "content_type": r.content_type,
                 "size_bytes": r.size_bytes,
                 "sha256": r.sha256,
-                "metadata": r.metadata_,
+                "metadata": {k: v for k, v in (r.metadata_ or {}).items() if k != "inline_b64"},
                 "download_url": f"/api/v1/revenue-intelligence/assets/{r.id}/download",
                 "created_at": r.created_at.isoformat() if r.created_at else None,
             }
