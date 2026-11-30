@@ -112,7 +112,9 @@ export default function RevenueIntelligencePage() {
     if (adminMode) {
       try {
         const tRes = await apiRequest<any>("/api/v1/admin/tenants");
-        const list = Array.isArray(tRes?.data) ? tRes.data : [];
+        const list = (Array.isArray(tRes?.data) ? tRes.data : []).filter(
+          (x: any) => x.status !== "suspended"
+        );
         setTenants(list);
         if ((!tenant?.id || !list.some((x: any) => x.id === tenant?.id)) && list.length > 0) {
           tenant = list[0];
@@ -194,6 +196,10 @@ export default function RevenueIntelligencePage() {
           crawl_websites: true,
         }),
       });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Discovery failed on server" });
+        return;
+      }
       setBanner({
         type: "ok",
         text: `Discovered ${res?.data?.discovered_count || 0} real businesses (${res?.data?.crawled_websites_count || 0} websites crawled).`,
@@ -219,6 +225,10 @@ export default function RevenueIntelligencePage() {
           use_ai_router: false,
         }),
       });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "15-Agent Pipeline failed on server" });
+        return;
+      }
       setBanner({
         type: "ok",
         text: `15-Agent Pipeline finished for ${res?.data?.business_name}: Score ${res?.data?.score}/100 | PDF, Proposal & 8-Scene Demo generated!`,
@@ -598,7 +608,7 @@ export default function RevenueIntelligencePage() {
               { id: "discovery", label: "2. Market & Client Discovery (95+ Sources)", icon: Globe },
               { id: "competitors", label: "3. Competitor SWOT & Market Gaps", icon: BarChart3 },
               { id: "diagnosis", label: "4. Website Audit, Missed-Call & Revenue Calc", icon: PhoneMissed },
-              { id: "pdf_proposals", label: "5. 18-Sec PDF Reports & Proposal Studio", icon: FileText },
+              { id: "pdf_proposals", label: "5. 18-Section PDF Reports & Proposal Studio", icon: FileText },
               { id: "demo_studio", label: "6. Native AI Demo Studio & Video Library", icon: Video },
               { id: "approvals", label: "7. HITL Outreach Approval & Suppression", icon: ShieldAlert },
               { id: "agents_jobs", label: "8. Agent Logs & Background Jobs", icon: Activity },
