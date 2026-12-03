@@ -6,35 +6,37 @@ import { ClientChatbotMount } from "@/components/shared/ClientChatbotMount";
 export const metadata: Metadata = {
   metadataBase: new URL("https://teloxtech.stream"),
   title: {
-    default: "Teloxtech AI Automation | 24/7 AI Receptionist & Multi-Channel Lead Engine",
-    template: "%s | Teloxtech AI Automation",
+    default: "Teloxtech | 24/7 AI Receptionist, WhatsApp & Lead Automation",
+    template: "%s | Teloxtech",
   },
   description:
-    "Managed multi-tenant AI Voice Receptionist, WhatsApp Concierge, Cal.com appointment booking, and automated B2B outreach platform with Human-in-the-Loop approvals.",
+    "Automate phone calls, WhatsApp support, appointment booking, lead qualification, and financial tracking 24/7 with Teloxtech's managed AI suite. Plans from $99/mo.",
   keywords: [
-    "AI Receptionist",
-    "WhatsApp Business Automation",
-    "AI Voice Agent",
-    "Cal.com Booking Automation",
-    "B2B Lead Generation SaaS",
     "Teloxtech",
+    "AI Receptionist",
+    "24/7 AI Phone Receptionist",
+    "WhatsApp Business AI Concierge",
+    "Cal.com Booking Automation",
+    "AI Lead Qualification",
+    "Clinic AI Receptionist",
+    "Real Estate AI Lead Automation",
   ],
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "Teloxtech AI Automation | 24/7 AI Receptionist & Multi-Channel Lead Engine",
+    title: "Teloxtech | 24/7 AI Receptionist, WhatsApp & Lead Automation",
     description:
-      "Turn missed calls and prospects into booked appointments with managed AI Voice Agents, WhatsApp Concierge, and HITL B2B Outreach.",
-    url: "https://teloxtech.stream",
-    siteName: "Teloxtech Tech Stream",
+      "Never miss a call or WhatsApp lead again. Teloxtech answers calls, books Cal.com appointments, and qualifies leads 24/7 with human-in-the-loop approval controls.",
+    url: "https://teloxtech.stream/",
+    siteName: "Teloxtech",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Teloxtech AI Automation | Autonomous Multi-Tenant AI Platform",
+    title: "Teloxtech | 24/7 AI Receptionist, WhatsApp & Lead Automation",
     description:
-      "24/7 AI Receptionist, WhatsApp Cloud API Concierge, and Tiered Global Lead Outreach with Human-in-the-Loop safety.",
+      "Automate phone calls, WhatsApp support, appointment booking, and lead qualification 24/7 with Teloxtech. Plans from $99/mo.",
   },
   robots: {
     index: true,

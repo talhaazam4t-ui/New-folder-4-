@@ -5,5 +5,52 @@ Disallow: /dashboard/
 Disallow: /onboarding/
 Disallow: /agents/
 Disallow: /settings/
+Disallow: /finance/
+Disallow: /inbox/
+Disallow: /billing/
+Disallow: /marketing/
+Disallow: /receptionist/
+Disallow: /growth-tools/
+Disallow: /business/
+Disallow: /lead-hunter/
+Disallow: /revenue-intelligence/
+Disallow: /api/
+
+# Generative Engine Optimization (GEO) — Explicit AI Search Crawler Permissions
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
 
 Sitemap: https://teloxtech.stream/sitemap.xml

@@ -1,109 +1,152 @@
 import React from "react";
 import {
   ArrowRight,
-  Briefcase,
+  Building2,
   CalendarCheck2,
   CheckCircle2,
   MessageSquare,
   PhoneCall,
-  PhoneForwarded,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
+  Stethoscope,
   Users,
+  Wallet,
   Zap,
 } from "lucide-react";
-import { SUPPORT_WHATSAPP_LINK, SUPPORT_WHATSAPP_NUMBER } from "@/lib/auth";
-import { CANONICAL_SERVICES, CORE_INDUSTRIES } from "@/lib/services";
+import { MarketingHeader } from "@/components/marketing/MarketingHeader";
+import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import {
+  FaqAccordion,
+  LiveDemoSection,
+  RoiCalculatorWidget,
+} from "@/components/marketing/HomeInteractiveSections";
+import { HOMEPAGE_FAQS } from "@/lib/marketingFaqs";
+
+const HOME_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://teloxtech.stream/#organization",
+      name: "Teloxtech",
+      url: "https://teloxtech.stream/",
+      contactPoint: {
+        "@type": "ContactPoint",
+        telephone: "+92-323-8300330",
+        contactType: "sales",
+        availableLanguage: ["English", "Urdu"],
+      },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://teloxtech.stream/#software",
+      name: "Teloxtech Managed AI Automation Suite",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: "https://teloxtech.stream/",
+      offers: {
+        "@type": "AggregateOffer",
+        priceCurrency: "USD",
+        lowPrice: "99",
+        highPrice: "599",
+        offerCount: "3",
+      },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://teloxtech.stream/#faq",
+      mainEntity: HOMEPAGE_FAQS.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
+        },
+      })),
+    },
+  ],
+};
+
+const PRICING_TIERS = [
+  {
+    name: "Starter",
+    price: 99,
+    audience: "Solo clinics, agents & small shops",
+    popular: false,
+    features: [
+      "150 voice mins/mo (or WhatsApp-only)",
+      "1,000 WhatsApp AI conversations/mo",
+      "Cal.com booking + basic lead log",
+      "5-minute guided onboarding",
+    ],
+    ctaLabel: "Start Free Workspace Setup",
+    href: "/register/?plan=starter",
+  },
+  {
+    name: "Growth",
+    price: 249,
+    audience: "Growing teams needing Voice + WhatsApp",
+    popular: true,
+    features: [
+      "500 voice mins/mo + live human transfer",
+      "3,000 WhatsApp AI conversations/mo",
+      "Full AI lead qualification + CRM sync",
+      "Human approval dashboard & analytics",
+    ],
+    ctaLabel: "Launch Growth Workspace",
+    href: "/register/?plan=growth",
+  },
+  {
+    name: "Enterprise",
+    price: 599,
+    audience: "Multi-location & high-volume businesses",
+    popular: false,
+    features: [
+      "1,500+ voice mins/mo + priority routing",
+      "10,000+ WhatsApp conversations + multi-agent inbox",
+      "Custom CRM/API + dedicated onboarding",
+      "Compliance vault + SLA support",
+    ],
+    ctaLabel: "Configure Enterprise",
+    href: "/register/?plan=enterprise",
+  },
+];
 
 export default function Home() {
-  const flagshipVoiceService = CANONICAL_SERVICES.find(
-    (s) => s.slug === "office-receptionist"
-  );
-  const coreSixServices = CANONICAL_SERVICES.filter(
-    (s) => s.slug !== "office-receptionist"
-  );
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 text-white">
-      {/* Sticky Top SaaS Navigation Bar (Client-Facing Only — No Public Admin Button) */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-8 h-16">
-          <a href="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white font-extrabold text-base shadow-md shadow-emerald-900/40 group-hover:bg-emerald-500 transition">
-              T
-            </div>
-            <div className="leading-tight">
-              <span className="text-base font-extrabold tracking-tight text-white block">
-                Teloxtech
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 block">
-                Managed AI Automation
-              </span>
-            </div>
-          </a>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_JSON_LD) }}
+      />
 
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-300">
-            <a href="#services" className="hover:text-emerald-400 transition">
-              Services (7)
-            </a>
-            <a href="#how-it-works" className="hover:text-emerald-400 transition">
-              How It Works
-            </a>
-            <a href="#industries" className="hover:text-emerald-400 transition">
-              Industries
-            </a>
-            <a
-              href={SUPPORT_WHATSAPP_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition"
-            >
-              WhatsApp Support
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <a
-              href="/login"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition"
-            >
-              Sign In
-            </a>
-            <a
-              href="/register"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-emerald-900/30 hover:bg-emerald-500 transition"
-            >
-              <span>Get Started</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </a>
-          </div>
-        </div>
-      </header>
+      {/* 1. Header / Navigation Bar */}
+      <MarketingHeader />
 
       <main className="px-4 py-12 sm:px-8 sm:py-16">
-        <div className="max-w-6xl mx-auto space-y-16">
-          {/* Hero Section */}
+        <div className="max-w-6xl mx-auto space-y-20">
+          {/* 2. Hero Section (Above the Fold) */}
           <section className="max-w-3xl mx-auto text-center space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              24/7 Done-For-You AI Voice, WhatsApp &amp; Growth Automation
+              24/7 Managed AI Voice &amp; WhatsApp Reception
             </div>
 
             <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.1] bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-emerald-200">
-              Automate Calls, Leads, WhatsApp &amp; Finances — 24/7
+              Never Miss a Call or WhatsApp Lead Again — 24/7
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Teloxtech runs your AI Office Receptionist, WhatsApp customer concierge, verified lead
-              qualification, marketing campaigns, and financial ledger — managed end-to-end with
-              human approval controls so you stay in charge.
+              Teloxtech answers your business phone calls, replies on WhatsApp, qualifies leads,
+              and books appointments directly into your calendar—with human-in-the-loop approval
+              controls so you stay in charge.
             </p>
 
-            {/* Clean Client-Focused CTAs */}
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
               <a
-                href="/register"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-lg shadow-emerald-900/40"
+                href="/register/"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-lg shadow-emerald-900/40"
               >
                 <Zap className="h-4 w-4" />
                 <span>Start Free Workspace Setup</span>
@@ -111,52 +154,23 @@ export default function Home() {
               </a>
 
               <a
-                href="/login"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-sm font-semibold border border-slate-700 transition"
+                href="#live-demo"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-sm font-semibold border border-slate-700 transition"
               >
-                <Users className="h-4 w-4 text-emerald-400" />
-                <span>Client Sign In</span>
-              </a>
-
-              <a
-                href={SUPPORT_WHATSAPP_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-sm font-medium border border-emerald-500/30 transition"
-              >
-                <MessageSquare className="h-4 w-4 text-emerald-400" />
-                <span>WhatsApp: {SUPPORT_WHATSAPP_NUMBER}</span>
+                <PhoneCall className="h-4 w-4 text-emerald-400" />
+                <span>Hear Live AI Call Demo &darr;</span>
               </a>
             </div>
 
-            {/* Business Trust & Capability Highlights */}
-            <div className="pt-8 grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-left border-t border-slate-800">
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800/80">
-                <p className="text-[11px] text-slate-400 uppercase font-semibold">Managed Suite</p>
-                <p className="text-sm font-bold text-emerald-400 mt-1">7 Ready AI Services</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Voice, WhatsApp, CRM &amp; Finance</p>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800/80">
-                <p className="text-[11px] text-slate-400 uppercase font-semibold">AI Receptionist</p>
-                <p className="text-sm font-bold text-white mt-1">24/7 Live Phone Calls</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Cal.com booking + live transfer</p>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800/80">
-                <p className="text-[11px] text-slate-400 uppercase font-semibold">Safety Controls</p>
-                <p className="text-sm font-bold text-emerald-400 mt-1">Human-in-the-Loop</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Approve campaigns &amp; payouts</p>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-slate-800/80">
-                <p className="text-[11px] text-slate-400 uppercase font-semibold">Direct Support</p>
-                <p className="text-sm font-mono font-bold text-emerald-400 mt-1">
-                  {SUPPORT_WHATSAPP_NUMBER}
-                </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Assisted onboarding on WhatsApp</p>
-              </div>
-            </div>
+            <p className="text-xs text-slate-400 font-medium">
+              5-minute guided setup &middot; Zero coding &middot; Live human call transfer
+            </p>
           </section>
 
-          {/* How Teloxtech Works in 3 Simple Steps */}
+          {/* 3. Interactive "Hear & Test It Live" Demo Block */}
+          <LiveDemoSection />
+
+          {/* 4. How It Works (3 Steps) */}
           <section
             id="how-it-works"
             className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 sm:p-8 space-y-6"
@@ -165,8 +179,8 @@ export default function Home() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                 Zero Coding Required
               </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-                Go Live with Managed AI in 3 Simple Steps
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                How Teloxtech Works in 3 Simple Steps
               </h2>
             </div>
 
@@ -175,10 +189,10 @@ export default function Home() {
                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold text-emerald-400">
                   1
                 </span>
-                <h3 className="text-sm font-bold text-white">Pick Your Industry &amp; Services</h3>
+                <h3 className="text-sm font-bold text-white">Pick Your Industry Playbook</h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Choose one service like Office Receptionist or combine all 7 with transparent
-                  Starter, Growth, and Enterprise monthly plans.
+                  Select Clinics, Real Estate, Financing, E-Commerce, or a custom workflow tailored
+                  to your customer intake process.
                 </p>
               </div>
 
@@ -188,8 +202,8 @@ export default function Home() {
                 </span>
                 <h3 className="text-sm font-bold text-white">5-Minute Guided Onboarding</h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Our dynamic wizard asks only for what your chosen service needs — business hours,
-                  FAQs, Cal.com link, WhatsApp, or Gmail.
+                  Enter your business hours, approved FAQs, Cal.com booking link, and WhatsApp or
+                  phone forwarding preferences.
                 </p>
               </div>
 
@@ -197,239 +211,288 @@ export default function Home() {
                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold text-emerald-400">
                   3
                 </span>
-                <h3 className="text-sm font-bold text-white">Track Live Results &amp; Approvals</h3>
+                <h3 className="text-sm font-bold text-white">Go Live with Human Control</h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Monitor answered calls, booked appointments, qualified leads, and net profits in
-                  your private dashboard — with full approval control.
+                  Review call recordings, transcripts, Cal.com bookings, and 1-click outreach
+                  approvals inside your isolated dashboard.
                 </p>
               </div>
             </div>
           </section>
 
-          {/* 4 Core Industries + Custom Setups Strip */}
-          <section
-            id="industries"
-            className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 sm:p-8 space-y-5"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Briefcase className="h-5 w-5 text-emerald-400 shrink-0" />
-                <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-white">
-                    Tailored for 4 Core Industries + Custom Setups
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Pre-built compliance, workflows, and AI playbooks — custom industry setups
-                    configured during onboarding.
-                  </p>
-                </div>
-              </div>
+          {/* 5. Core Capabilities (4 Buyer-Friendly Cards + Integrations Strip + GEO Comparison) */}
+          <section className="space-y-6">
+            <div className="text-center space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                Core Platform Capabilities
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Everything Needed to Capture &amp; Book Inbound Demand 24/7
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <a
-                href="/register"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                href="/ai-voice-receptionist/"
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 hover:border-emerald-500/50 transition space-y-2.5"
               >
-                <span>Start Free Workspace Setup</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <PhoneCall className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">24/7 AI Phone Receptionist</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Simultaneous call handling, real-time Cal.com booking, and instant urgent human
+                  transfer.
+                </p>
+              </a>
+
+              <a
+                href="/whatsapp-ai-concierge/"
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 hover:border-emerald-500/50 transition space-y-2.5"
+              >
+                <MessageSquare className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">WhatsApp Business Concierge</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Instant 24/7 WhatsApp replies, lead qualification, appointment reminders, and human
+                  takeover.
+                </p>
+              </a>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2.5">
+                <Users className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">Smart Lead CRM &amp; Qualification</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Automatic capture, deduplication, AI intent scoring, and instant staff handoff.
+                </p>
+              </div>
+
+              <a
+                href="/security/"
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 hover:border-emerald-500/50 transition space-y-2.5"
+              >
+                <ShieldCheck className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">Human-in-the-Loop Safety</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  One-click human approval for outbound campaigns, escalations, and financial
+                  payouts.
+                </p>
               </a>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {CORE_INDUSTRIES.map((industry) => (
-                <a
-                  key={industry}
-                  href={`/register?industry=${encodeURIComponent(industry)}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-xs font-semibold text-slate-200 hover:border-emerald-500/50 hover:text-white transition"
-                >
-                  <span className="flex items-center gap-2">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                    <span>{industry}</span>
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
-                </a>
-              ))}
+            <div className="text-center text-xs text-slate-400 pt-1">
+              <span className="font-semibold text-slate-300">Powered by &amp; Integrates with:</span>{" "}
+              Cal.com &middot; WhatsApp Cloud API &middot; Gmail &middot; Retell AI &middot; Telnyx
+            </div>
+
+            {/* GEO Fact-Dense Comparison Table */}
+            <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/50">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-950/90 text-slate-300 uppercase text-[11px]">
+                  <tr>
+                    <th className="py-3 px-4">Capability</th>
+                    <th className="py-3 px-4 text-emerald-400">Teloxtech AI Reception</th>
+                    <th className="py-3 px-4">Voicemail / Missed Calls</th>
+                    <th className="py-3 px-4">Traditional Call Center</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800 text-slate-300">
+                  <tr>
+                    <td className="py-3 px-4 font-semibold text-white">Response Speed</td>
+                    <td className="py-3 px-4 text-emerald-300 font-semibold">Under 1 second, 24/7</td>
+                    <td className="py-3 px-4 text-slate-400">Unanswered after hours</td>
+                    <td className="py-3 px-4 text-slate-400">Hold queues / shift limits</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-semibold text-white">Direct Calendar Booking</td>
+                    <td className="py-3 px-4 text-emerald-300 font-semibold">Live Cal.com sync</td>
+                    <td className="py-3 px-4 text-slate-400">Manual callback next day</td>
+                    <td className="py-3 px-4 text-slate-400">Message taking only</td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 px-4 font-semibold text-white">Starting Cost</td>
+                    <td className="py-3 px-4 text-emerald-300 font-semibold">From $99 / month</td>
+                    <td className="py-3 px-4 text-slate-400">Lost inbound opportunities</td>
+                    <td className="py-3 px-4 text-slate-400">$1,200+ / month staffing</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 6. Industry Playbooks (4 Cards with Internal Links) */}
+          <section id="industries" className="scroll-mt-20 space-y-6">
+            <div className="text-center space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                Industry Playbooks
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Built for High-Intent Service Businesses
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <a
-                href="/register"
-                className="flex items-center justify-between rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/5 px-4 py-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 transition"
+                href="/industries/clinics/"
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 hover:border-emerald-500/50 transition space-y-2"
               >
-                <span className="flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                  <span>Custom Industry</span>
+                <Stethoscope className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">Clinics &amp; Hospitals</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  After-hours patient intake, Cal.com slot booking, WhatsApp reminders, and urgent
+                  escalation.
+                </p>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 pt-1">
+                  Explore Clinic Playbook <ArrowRight className="h-3 w-3" />
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-emerald-400" />
+              </a>
+
+              <a
+                href="/industries/real-estate/"
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 hover:border-emerald-500/50 transition space-y-2"
+              >
+                <Building2 className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">Real Estate &amp; Property</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Instant buyer/renter qualification on budget, location &amp; timeline plus automated
+                  viewing booking.
+                </p>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 pt-1">
+                  Explore Real Estate <ArrowRight className="h-3 w-3" />
+                </span>
+              </a>
+
+              <a
+                href="/register/?industry=Financing"
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 hover:border-emerald-500/50 transition space-y-2"
+              >
+                <Wallet className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">Financing &amp; Advisory</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Consultation scheduling, pre-qualification intake, and strict human approval for
+                  sensitive cases.
+                </p>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 pt-1">
+                  Configure Workspace <ArrowRight className="h-3 w-3" />
+                </span>
+              </a>
+
+              <a
+                href="/register/?industry=E-Commerce"
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 hover:border-emerald-500/50 transition space-y-2"
+              >
+                <ShoppingBag className="h-5 w-5 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">E-Commerce &amp; Local Services</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  24/7 WhatsApp order inquiries, delivery FAQs, and instant customer support triage.
+                </p>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 pt-1">
+                  Configure Workspace <ArrowRight className="h-3 w-3" />
+                </span>
               </a>
             </div>
           </section>
 
-          {/* 7 Done-For-You Managed AI Services Showcase */}
-          <section id="services" className="space-y-6">
+          {/* 7. Interactive Missed-Call ROI Calculator + Transparent Pricing */}
+          <section id="pricing" className="scroll-mt-20 space-y-8">
             <div className="text-center space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-400">
                 <Sparkles className="h-3.5 w-3.5" />
-                7 Done-For-You Managed AI Services
+                Transparent Plans &amp; Quotas
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Choose the Automation Services Your Business Needs
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Simple Monthly Pricing — Zero Hidden Fees
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto">
-                Start with our flagship AI Office Receptionist or combine multiple workflows.
-                Transparent Starter, Growth, and Enterprise plans with zero hidden fees.
-              </p>
             </div>
 
-            {/* Flagship Featured Service Banner: Office Receptionist (AI Voice Agent) */}
-            {flagshipVoiceService && (
-              <div className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 shadow-xl shadow-emerald-950/20">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                  <div className="space-y-3 max-w-2xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                        <PhoneCall className="h-3 w-3" /> New Flagship Voice AI
-                      </span>
-                      <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-                        Retell AI + Telnyx + Cal.com
-                      </span>
-                    </div>
+            <RoiCalculatorWidget />
 
-                    <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-                      {flagshipVoiceService.name}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      {flagshipVoiceService.description}
-                    </p>
-
-                    <div className="flex flex-wrap gap-4 pt-1 text-xs text-emerald-200/90">
-                      <span className="inline-flex items-center gap-1.5">
-                        <CalendarCheck2 className="h-3.5 w-3.5 text-emerald-400" />
-                        Live Cal.com Booking
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <PhoneForwarded className="h-3.5 w-3.5 text-emerald-400" />
-                        Emergency Human Transfer
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                        Auto Call Forwarding Guide
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/80 p-5 lg:min-w-[290px]">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                        Monthly Plans
-                      </p>
-                      <p className="text-2xl font-extrabold text-white mt-0.5">
-                        From ${flagshipVoiceService.starterPrice}
-                        <span className="text-xs font-normal text-slate-400"> / mo</span>
-                      </p>
-                      <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                        <span>Starter: ${flagshipVoiceService.starterPrice}</span>
-                        <span>Growth: ${flagshipVoiceService.growthPrice}</span>
-                        <span>Ent: ${flagshipVoiceService.enterprisePrice}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={`/register?service=${encodeURIComponent(flagshipVoiceService.slug)}`}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-white transition"
-                      >
-                        <span>Launch AI Receptionist</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </a>
-                      <a
-                        href={`/onboarding?service=${encodeURIComponent(flagshipVoiceService.slug)}`}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 px-3 py-2.5 text-xs font-medium text-slate-300 transition"
-                      >
-                        Configure
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Balanced 3x2 Grid for the 6 Core Automation Services */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {coreSixServices.map((srv) => (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PRICING_TIERS.map((tier) => (
                 <div
-                  key={srv.slug}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-6 hover:border-emerald-500/40 transition shadow-lg shadow-black/20"
+                  key={tier.name}
+                  className={`rounded-2xl p-6 flex flex-col justify-between space-y-6 border ${
+                    tier.popular
+                      ? "border-emerald-500 bg-gradient-to-b from-emerald-950/30 to-slate-950 shadow-xl shadow-emerald-950/30"
+                      : "border-slate-800 bg-slate-900/70"
+                  }`}
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-                        {srv.category}
-                      </span>
-                      <span className="text-xs font-mono font-bold text-emerald-400">
-                        From ${srv.starterPrice}/mo
-                      </span>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-extrabold text-white">{tier.name}</h3>
+                      {tier.popular && (
+                        <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                          Most Popular
+                        </span>
+                      )}
                     </div>
-
-                    <h3 className="text-base font-bold text-white leading-snug">
-                      {srv.name}
-                    </h3>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      {srv.description}
+                    <p className="text-xs text-slate-400">{tier.audience}</p>
+                    <p className="text-3xl font-extrabold text-white">
+                      ${tier.price}
+                      <span className="text-xs font-normal text-slate-400"> / mo</span>
                     </p>
+                    <ul className="space-y-2.5 text-xs text-slate-300 pt-2 border-t border-slate-800">
+                      {tier.features.map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-slate-800/90 space-y-3">
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                      <span>Starter: ${srv.starterPrice}</span>
-                      <span>Growth: ${srv.growthPrice}</span>
-                      <span>Enterprise: ${srv.enterprisePrice}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={`/register?service=${encodeURIComponent(srv.slug)}`}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-white transition"
-                      >
-                        <span>Get Started</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </a>
-                      <a
-                        href={`/onboarding?service=${encodeURIComponent(srv.slug)}`}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-950 hover:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-300 transition"
-                      >
-                        Configure
-                      </a>
-                    </div>
-                  </div>
+                  <a
+                    href={tier.href}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                      tier.popular
+                        ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                        : "bg-slate-800 hover:bg-slate-700 text-slate-100"
+                    }`}
+                  >
+                    <span>{tier.ctaLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
                 </div>
               ))}
             </div>
+
+            {/* Optional Back-Office Add-Ons */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  Optional Back-Office Add-Ons
+                </p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Expand your workspace anytime inside onboarding or billing:
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5 text-xs">
+                <span className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-slate-200">
+                  Business Financial Tracking &amp; Ledger <b className="text-emerald-400">+$99/mo</b>
+                </span>
+                <span className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-slate-200">
+                  AI Marketing &amp; Outreach <b className="text-emerald-400">+$149/mo</b>
+                </span>
+                <span className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-slate-200">
+                  Executive Analytics &amp; Compliance <b className="text-emerald-400">+$99/mo</b>
+                </span>
+              </div>
+            </div>
           </section>
 
-          {/* Clean Footer */}
-          <footer className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-400">
-            <p>© {new Date().getFullYear()} Teloxtech. Managed AI Automation Platform.</p>
-            <div className="flex flex-wrap items-center gap-5">
-              <a href="/login" className="hover:text-white transition">
-                Client Sign In
-              </a>
-              <a href="/register" className="hover:text-white transition">
-                Get Started
-              </a>
-              <a
-                href={SUPPORT_WHATSAPP_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-emerald-400 transition"
-              >
-                WhatsApp Support
-              </a>
-              <a href="/privacy/" className="hover:text-white transition">
-                Privacy Policy
-              </a>
-              <a href="/terms/" className="hover:text-white transition">
-                Terms of Service
-              </a>
+          {/* 8. Frequently Asked Questions (8 Expandable Items) */}
+          <section id="faq" className="scroll-mt-20 space-y-6 max-w-4xl mx-auto">
+            <div className="text-center space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                Frequently Asked Questions
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Answers for Business Owners &amp; Operations Teams
+              </h2>
             </div>
-          </footer>
+            <FaqAccordion items={HOMEPAGE_FAQS} />
+          </section>
         </div>
       </main>
+
+      <MarketingFooter />
     </div>
   );
 }

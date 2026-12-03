@@ -338,7 +338,7 @@ export function NewRentScheduleModal({ isOpen, onClose, onSubmit }: NewRentSched
               <input
                 type="text"
                 required
-                placeholder="e.g. 03238300330"
+                placeholder="e.g. +92 323 8300330"
                 value={lesseeWhatsapp}
                 onChange={(e) => setLesseeWhatsapp(e.target.value)}
                 className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-white font-mono focus:border-teal-500 focus:outline-none"

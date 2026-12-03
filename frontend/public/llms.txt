@@ -1,0 +1,26 @@
+# Teloxtech
+
+> Managed 24/7 AI Phone Receptionist, WhatsApp Business Concierge, Cal.com Appointment Booking, and Human-in-the-Loop Lead Automation Platform.
+
+Website: https://teloxtech.stream/
+WhatsApp Support & Live Demo: +92 323 8300330 (https://wa.me/923238300330)
+Book Architecture Walkthrough: https://cal.com/talha-azam-jhhqzd/30min
+
+## Core Products
+- [24/7 AI Voice Receptionist](https://teloxtech.stream/ai-voice-receptionist/): Answers inbound business phone calls 24/7, books directly into Cal.com, and performs live emergency human call transfers. Powered by Retell AI and Telnyx TeXML.
+- [WhatsApp Business AI Concierge](https://teloxtech.stream/whatsapp-ai-concierge/): Instant 24/7 WhatsApp Cloud API replies, lead qualification, appointment reminders, and seamless human takeover.
+
+## Industry Playbooks
+- [Clinics & Hospitals](https://teloxtech.stream/industries/clinics/): After-hours patient intake, appointment scheduling, and urgent clinical escalation.
+- [Real Estate & Property](https://teloxtech.stream/industries/real-estate/): Instant property inquiry qualification (budget, location, timeline) and Cal.com viewing scheduler.
+- Financing & Advisory, E-Commerce & Local Services, and Custom Playbooks.
+
+## Pricing Overview (USD / Month)
+- Starter: $99/mo (150 voice mins/mo or WhatsApp-only, 1,000 WhatsApp AI conversations/mo, Cal.com booking)
+- Growth: $249/mo (500 voice mins/mo + live human transfer, 3,000 WhatsApp AI conversations/mo, AI CRM qualification + approvals)
+- Enterprise: $599/mo (1,500+ voice mins/mo, 10,000+ WhatsApp conversations, multi-location routing, compliance vault)
+- Optional Back-Office Add-Ons: Financial Tracking & Ledger (+$99/mo), AI Marketing & Outreach (+$149/mo), Executive Analytics & Compliance (+$99/mo).
+
+## Trust, Security & Company
+- [Security & Human-in-the-Loop Controls](https://teloxtech.stream/security/): Multi-tenant PostgreSQL Row Level Security (RLS), encrypted integration tokens, PII redaction, and mandatory human approval before outbound campaigns or payouts.
+- [About Teloxtech](https://teloxtech.stream/about/): Built for clinics, real estate agencies, and service businesses across the USA, UK, UAE, Canada, Australia, and Pakistan.

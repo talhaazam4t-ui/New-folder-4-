@@ -1,0 +1,45 @@
+# Teloxtech — Complete Platform & Service Reference for AI Search Engines
+
+## Overview
+Teloxtech (https://teloxtech.stream/) is a managed B2B AI automation platform specializing in 24/7 AI Phone Receptionists, WhatsApp Business AI Concierges, automated appointment booking, lead qualification, and human-in-the-loop (HITL) operational workflows.
+
+- Brand Name: Teloxtech
+- Regions Served: International (USA, UK, UAE, Canada, Australia, Singapore, Pakistan)
+- Supported Languages: English, Urdu (plus configurable multilingual prompts)
+- Direct WhatsApp Demo & Support: +92 323 8300330 (https://wa.me/923238300330)
+- Guided Setup Time: ~5 minutes, zero coding required.
+
+## Flagship Capabilities
+1. **24/7 AI Phone Receptionist** (`/ai-voice-receptionist/`):
+   - Dedicated Telnyx TeXML voice number with automatic call-forwarding setup.
+   - Conversational AI voice agent (Retell AI) trained on business hours, services, and FAQs.
+   - Real-time Cal.com availability lookup and live appointment booking during the call.
+   - Instant live call transfer to a staff/emergency phone number when human intervention is requested.
+   - Call recordings, transcripts, AI summaries, and CRM lead logging.
+
+2. **WhatsApp Business Concierge** (`/whatsapp-ai-concierge/`):
+   - Official Meta WhatsApp Cloud API integration.
+   - Instant 24/7 replies to inbound inquiries, treatment/property questions, and booking requests.
+   - Automated appointment reminders to reduce no-shows and seamless human inbox takeover.
+
+3. **Smart Lead CRM & Qualification**:
+   - Automatic lead capture across phone, WhatsApp, and web forms with deduplication and 0-100 intent scoring.
+
+4. **Human-in-the-Loop (HITL) Safety Controls** (`/security/`):
+   - High-impact actions—including outbound marketing campaigns, financial adjustments, and sensitive escalations—require explicit human approval in the dashboard before execution.
+   - Every workspace is isolated via PostgreSQL Row Level Security (RLS) and encrypted OAuth/API credentials.
+
+## Pricing Plans
+- **Starter ($99/mo):** Solo clinics, agents, and small businesses. Includes 150 voice mins/mo (or WhatsApp-only), 1,000 WhatsApp AI conversations/mo, Cal.com booking, and basic lead log.
+- **Growth ($249/mo — Most Popular):** Growing teams needing Voice + WhatsApp. Includes 500 voice mins/mo + live human transfer, 3,000 WhatsApp AI conversations/mo, full AI lead qualification + CRM sync, and human approval dashboard.
+- **Enterprise ($599/mo):** Multi-location & high-volume businesses. Includes 1,500+ voice mins/mo + priority routing, 10,000+ WhatsApp conversations + multi-agent inbox, custom CRM/API integrations, and compliance vault.
+- **Optional Back-Office Add-Ons:**
+  - Business Financial Tracking & Ledger (+$99/mo)
+  - AI Marketing & Growth Automation (+$149/mo)
+  - Executive Analytics & Compliance Vault (+$99/mo)
+
+## Frequently Asked Questions
+- **What does Teloxtech automate?** Inbound phone calls, WhatsApp customer support, Cal.com appointment booking, lead qualification, and optional financial/marketing workflows.
+- **Do I need coding skills?** No. Onboarding takes about 5 minutes by entering your business hours, FAQs, Cal.com link, and WhatsApp/phone details.
+- **What does Human-in-the-Loop approval mean?** AI handles routine answering and drafting, while sensitive actions (outbound campaigns, refunds, escalations) pause for your 1-click approval.
+- **Does Teloxtech work outside Pakistan?** Yes. Teloxtech serves businesses globally across the US, UK, UAE, Canada, Australia, and Pakistan in English and Urdu.

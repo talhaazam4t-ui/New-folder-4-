@@ -4,8 +4,8 @@
  * zero admin emails hardcoded in public client JS bundles) and long-lived session persistence.
  */
 
-export const SUPPORT_WHATSAPP_NUMBER = "03238300330";
-export const SUPPORT_WHATSAPP_LINK = "https://wa.me/923238300330?text=Hi%20Teloxtech%2C%20I%20would%20like%20to%20inquire%20about%20your%20services";
+export const SUPPORT_WHATSAPP_NUMBER = "+92 323 8300330";
+export const SUPPORT_WHATSAPP_LINK = "https://wa.me/923238300330?text=Hi%2C%20show%20me%20the%20Teloxtech%20AI%20demo";
 
 // Intentionally empty on the client: admin authorization is enforced strictly on the backend.
 export const SOLE_ADMIN_EMAILS: readonly string[] = [];
