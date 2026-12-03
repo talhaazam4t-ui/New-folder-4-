@@ -339,3 +339,94 @@ def normalize_phone_e164(raw_phone: Optional[str], country: str = "USA") -> Dict
 
 def hash_evidence_value(value: str) -> str:
     return hashlib.sha256((value or "").strip().lower().encode("utf-8")).hexdigest()
+
+
+_MX_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_MX_CACHE_TTL_SECONDS = 6 * 3600
+
+
+async def check_domain_mx_records(email_or_domain: Optional[str], timeout_seconds: float = 4.0) -> Dict[str, Any]:
+    """Perform a free DNS-over-HTTPS MX lookup to check whether an email domain accepts mail.
+
+    Never performs SMTP probing or claims an individual mailbox is deliverable (`verified` is always False).
+    """
+    import time
+
+    raw = (email_or_domain or "").strip().lower()
+    if "@" in raw:
+        domain = raw.split("@", 1)[1].strip()
+    else:
+        domain = raw
+
+    if not domain or "." not in domain or any(ch.isspace() for ch in domain):
+        return {
+            "domain": domain or None,
+            "mx_status": "unchecked",
+            "mx_hosts": [],
+            "verified": False,
+            "verification_note": "Missing or invalid email domain",
+        }
+
+    now = time.monotonic()
+    cached = _MX_CACHE.get(domain)
+    if cached and (now - cached[0]) < _MX_CACHE_TTL_SECONDS:
+        return dict(cached[1])
+
+    doh_endpoints = (
+        ("https://cloudflare-dns.com/dns-query", {"Accept": "application/dns-json"}),
+        ("https://dns.google/resolve", {"Accept": "application/json"}),
+    )
+
+    mx_hosts: List[str] = []
+    lookup_succeeded = False
+
+    async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+        for url, headers in doh_endpoints:
+            try:
+                resp = await client.get(url, params={"name": domain, "type": "MX"}, headers=headers)
+                if resp.status_code != 200:
+                    continue
+                payload = resp.json()
+                status_code = payload.get("Status")
+                answers = payload.get("Answer") or []
+                for ans in answers:
+                    if ans.get("type") == 15 and ans.get("data"):
+                        parts = str(ans["data"]).split()
+                        host = parts[-1].rstrip(".").lower()
+                        if host and host not in mx_hosts:
+                            mx_hosts.append(host)
+                if status_code in (0, 3) or mx_hosts:
+                    lookup_succeeded = True
+                    break
+            except Exception:
+                continue
+
+    if not lookup_succeeded:
+        result = {
+            "domain": domain,
+            "mx_status": "unchecked",
+            "mx_hosts": [],
+            "verified": False,
+            "verification_note": "DNS MX lookup unavailable — not SMTP mailbox-verified",
+        }
+    elif mx_hosts:
+        result = {
+            "domain": domain,
+            "mx_status": "mx_valid",
+            "mx_hosts": mx_hosts[:3],
+            "verified": False,
+            "verification_note": "Domain has active DNS MX records — not SMTP mailbox-verified",
+        }
+    else:
+        result = {
+            "domain": domain,
+            "mx_status": "no_mx_record",
+            "mx_hosts": [],
+            "verified": False,
+            "verification_note": "Domain has no DNS MX records",
+        }
+
+    if len(_MX_CACHE) > 1000:
+        _MX_CACHE.clear()
+    _MX_CACHE[domain] = (now, result)
+    return dict(result)

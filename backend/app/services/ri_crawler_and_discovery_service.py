@@ -18,7 +18,7 @@ import asyncio
 import re
 import urllib.parse
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import httpx
@@ -27,6 +27,7 @@ from app.database.models.lead_hunter import HunterLead
 from app.database.models.revenue_intel import RiEvidence
 from app.services.ri_network_safety import (
     USER_AGENT,
+    check_domain_mx_records,
     check_robots_txt_permission,
     hash_evidence_value,
     normalize_phone_e164,
@@ -560,10 +561,24 @@ class RiCrawlerAndDiscoveryService:
         tenant_id: uuid.UUID,
         lead: HunterLead,
         max_pages: int = 6,
+        force_refresh: bool = False,
     ) -> Dict[str, Any]:
-        """Crawl a business website across key subpages with SSRF & robots.txt compliance."""
+        """Crawl a business website across key subpages with SSRF, cache, sitemap & robots.txt compliance."""
         if not lead.website:
             return {"crawled": False, "reason": "no_website"}
+
+        # 24-hour domain crawl cache to avoid repeatedly hitting the same site
+        if not force_refresh:
+            existing_summary = (lead.metadata_ or {}).get("crawl_summary")
+            if isinstance(existing_summary, dict) and existing_summary.get("crawled_at"):
+                try:
+                    crawled_dt = datetime.fromisoformat(str(existing_summary["crawled_at"]))
+                    if crawled_dt.tzinfo is None:
+                        crawled_dt = crawled_dt.replace(tzinfo=timezone.utc)
+                    if datetime.now(timezone.utc) - crawled_dt < timedelta(hours=24):
+                        return {"crawled": True, "cached": True, **existing_summary}
+                except Exception:
+                    pass
 
         safe_home, err = validate_safe_public_url(lead.website, resolve_dns=True)
         if err or not safe_home:
@@ -576,6 +591,10 @@ class RiCrawlerAndDiscoveryService:
         base_host = (urllib.parse.urlsplit(safe_home).hostname or "").lower()
         visited: Set[str] = set()
         queue: List[Tuple[str, str]] = [(safe_home, "homepage")]
+        sitemap_urls = await self._discover_sitemap_subpages(safe_home, base_host, max_pages=max_pages)
+        for sub_url, sec_name in sitemap_urls:
+            if all(q_url != sub_url for q_url, _ in queue):
+                queue.append((sub_url, sec_name))
 
         pages_crawled: List[Dict[str, Any]] = []
         emails_found: Set[str] = set()
@@ -723,9 +742,18 @@ class RiCrawlerAndDiscoveryService:
         if pricing_mentions:
             lead.pricing_info = ", ".join(pricing_mentions[:8])[:500]
 
+        # Free DNS-over-HTTPS MX sanity check on best public email (never claims SMTP mailbox verification)
+        mx_info = await check_domain_mx_records(best_email) if best_email else {
+            "mx_status": "unchecked",
+            "mx_hosts": [],
+            "verified": False,
+        }
+
         crawl_summary = {
             "pages_crawled": pages_crawled,
             "emails_found": sorted(emails_found)[:5],
+            "email_mx_status": mx_info.get("mx_status", "unchecked"),
+            "email_mx_hosts": mx_info.get("mx_hosts", []),
             "phones_found": sorted(phones_found)[:5],
             "contact_page_url": contact_page_url,
             "booking_link_url": booking_link_url,
@@ -739,6 +767,7 @@ class RiCrawlerAndDiscoveryService:
             "expansion_signals": expansion_signals[:4],
             "has_contact_form": has_contact_form,
             "has_whatsapp_link": has_whatsapp_link,
+            "sitemap_urls_discovered": len(sitemap_urls),
             "broken_links_count": broken_links_count,
             "robots_status": robots["status"],
             "crawled_at": datetime.now(timezone.utc).isoformat(),
@@ -754,6 +783,12 @@ class RiCrawlerAndDiscoveryService:
                 session, tenant_id, lead.id, "fact", "public_email", best_email,
                 contact_page_url or safe_home, "company_website", "html_mailto_extraction", 0.9,
             )
+            if mx_info.get("mx_status") in ("mx_valid", "no_mx_record"):
+                await self.record_evidence(
+                    session, tenant_id, lead.id, "fact", "email_mx_status",
+                    f"{mx_info['mx_status']} ({', '.join(mx_info.get('mx_hosts') or []) or 'no MX hosts'})",
+                    contact_page_url or safe_home, "dns_mx_lookup", "dns_over_https_mx", 0.95,
+                )
         if booking_systems:
             await self.record_evidence(
                 session, tenant_id, lead.id, "observation", "booking_system", ", ".join(sorted(booking_systems)),
@@ -824,6 +859,39 @@ class RiCrawlerAndDiscoveryService:
         session.add(row)
         await session.flush()
         return row
+
+    async def _discover_sitemap_subpages(
+        self,
+        safe_home: str,
+        base_host: str,
+        max_pages: int = 6,
+    ) -> List[Tuple[str, str]]:
+        """Fetch `/sitemap.xml` safely (same-host, SSRF-checked) to discover contact/pricing/booking/service pages."""
+        discovered: List[Tuple[str, str]] = []
+        try:
+            parsed = urllib.parse.urlsplit(safe_home)
+            sitemap_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, "/sitemap.xml", "", ""))
+            res = await safe_fetch_url(sitemap_url, timeout_seconds=5.0)
+            if not res.get("ok") or not res.get("html"):
+                return discovered
+            locs = re.findall(r"<loc>\s*(https?://[^<\s]+)\s*</loc>", res["html"], flags=re.IGNORECASE)
+            priority_sections = ("contact", "booking", "pricing", "services", "about")
+            for loc in locs[:250]:
+                u_split = urllib.parse.urlsplit(loc.strip())
+                if (u_split.hostname or "").lower() != base_host or u_split.scheme not in ("http", "https"):
+                    continue
+                clean_u = urllib.parse.urlunsplit((u_split.scheme, u_split.netloc, u_split.path, "", ""))
+                path_l = u_split.path.lower()
+                for sec_name in priority_sections:
+                    kw_tuple = PAGE_SECTION_KEYWORDS.get(sec_name, ())
+                    if any(kw in path_l for kw in kw_tuple) and all(d[0] != clean_u for d in discovered):
+                        discovered.append((clean_u, sec_name))
+                        break
+                if len(discovered) >= max_pages:
+                    break
+        except Exception:
+            return discovered
+        return discovered
 
     @staticmethod
     def _extract_domain(url: Optional[str]) -> Optional[str]:

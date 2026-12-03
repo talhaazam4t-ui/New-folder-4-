@@ -260,3 +260,91 @@ async def test_full_15_agent_pipeline_pdf_video_approval_suppression_and_isolati
         cancel_res = await client.post(f"/api/v1/revenue-intelligence/jobs/{job_id}/cancel", headers=headers_a)
         assert cancel_res.status_code == 200
         assert cancel_res.json()["data"]["cancel_requested"] is True
+
+
+@pytest.mark.asyncio
+async def test_dns_mx_sanity_check_never_claims_smtp_verified(monkeypatch):
+    from app.services import ri_network_safety
+
+    ri_network_safety._MX_CACHE.clear()
+
+    class _MockResp:
+        status_code = 200
+
+        def json(self):
+            return {
+                "Status": 0,
+                "Answer": [{"type": 15, "data": "10 aspmx.l.google.com."}],
+            }
+
+    class _MockClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        async def get(self, *args, **kwargs):
+            return _MockResp()
+
+    monkeypatch.setattr(ri_network_safety.httpx, "AsyncClient", _MockClient)
+
+    res = await ri_network_safety.check_domain_mx_records("hello@exampleclinic.com")
+    assert res["mx_status"] == "mx_valid"
+    assert res["mx_hosts"] == ["aspmx.l.google.com"]
+    assert res["verified"] is False
+
+    bad = await ri_network_safety.check_domain_mx_records("invalid-no-domain")
+    assert bad["mx_status"] == "unchecked"
+    assert bad["verified"] is False
+
+
+@pytest.mark.asyncio
+async def test_sitemap_discovery_and_24h_crawl_cache(monkeypatch):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from app.services import ri_crawler_and_discovery_service as mod
+
+    async def _mock_fetch(url: str, timeout_seconds: float = 5.0):
+        return {
+            "ok": True,
+            "status_code": 200,
+            "url": url,
+            "html": (
+                "<?xml version='1.0' encoding='UTF-8'?>"
+                "<urlset>"
+                "<url><loc>https://exampleclinic.com/contact-us</loc></url>"
+                "<url><loc>https://exampleclinic.com/pricing</loc></url>"
+                "<url><loc>https://evil-other.com/contact</loc></url>"
+                "</urlset>"
+            ),
+        }
+
+    monkeypatch.setattr(mod, "safe_fetch_url", _mock_fetch)
+    subpages = await mod.ri_crawler_and_discovery_service._discover_sitemap_subpages(
+        "https://exampleclinic.com/", "exampleclinic.com", max_pages=5
+    )
+    urls = [u for u, _ in subpages]
+    assert "https://exampleclinic.com/contact-us" in urls
+    assert "https://exampleclinic.com/pricing" in urls
+    assert all("evil-other.com" not in u for u in urls)
+
+    # 24h cache hit should return cached=True without calling network
+    fake_lead = SimpleNamespace(
+        website="https://exampleclinic.com/",
+        metadata_={
+            "crawl_summary": {
+                "crawled_at": datetime.now(timezone.utc).isoformat(),
+                "emails_found": ["hello@exampleclinic.com"],
+            }
+        },
+    )
+    cached_res = await mod.ri_crawler_and_discovery_service.crawl_business_website(
+        session=None, tenant_id=uuid.uuid4(), lead=fake_lead, force_refresh=False
+    )
+    assert cached_res["crawled"] is True
+    assert cached_res["cached"] is True
+    assert cached_res["emails_found"] == ["hello@exampleclinic.com"]
