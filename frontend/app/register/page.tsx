@@ -271,6 +271,18 @@ function RegisterForm() {
 
         <TurnstileWidget onTokenChange={setTurnstileToken} />
 
+        <p className="text-[11px] leading-relaxed text-slate-400">
+          By creating an account, you agree to our{" "}
+          <a href="/terms/" className="text-emerald-400 underline hover:text-emerald-300">
+            Terms of Service
+          </a>{" "}
+          and{" "}
+          <a href="/privacy/" className="text-emerald-400 underline hover:text-emerald-300">
+            Privacy Policy
+          </a>
+          .
+        </p>
+
         <button
           type="submit"
           disabled={loading}
