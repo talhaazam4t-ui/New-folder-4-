@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AdminNavbar } from "@/components/admin/AdminNavbar";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminEnterpriseGovernancePanel } from "@/components/admin/AdminEnterpriseGovernancePanel";
+import { PromptManagerPanel } from "@/components/admin/PromptManagerPanel";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { apiRequest } from "@/lib/api";
 import { getAuthToken, isSuperAdminUser } from "@/lib/auth";
@@ -31,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 
-type AdminTab = "platform" | "agents" | "leads" | "integrations" | "monitoring" | "governance";
+type AdminTab = "platform" | "agents" | "leads" | "integrations" | "monitoring" | "governance" | "prompts";
 
 const AVAILABLE_INDUSTRIES = [
   "Financing",
@@ -876,6 +877,7 @@ export default function AdminDashboardPage() {
               { id: "integrations", label: "4. Integration Management", icon: Link2 },
               { id: "monitoring", label: "5. Monitoring & Audit Logs", icon: Activity },
               { id: "governance", label: "6. Enterprise, Quotas & Skills", icon: Sparkles },
+              { id: "prompts", label: "8. Prompt Manager", icon: ShieldAlert },
             ].map((t) => {
               const Icon = t.icon;
               return (
@@ -2717,6 +2719,8 @@ export default function AdminDashboardPage() {
               onRefreshParent={fetchOperationsData}
             />
           )}
+
+          {activeTab === "prompts" && <PromptManagerPanel />}
         </main>
       </div>
 

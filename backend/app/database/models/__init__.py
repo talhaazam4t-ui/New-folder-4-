@@ -53,6 +53,7 @@ from app.database.models.lead_hunter import (
     HunterModuleSetting,
 )
 from app.database.models.marketing import Lead, MarketingCampaign, MarketingMetric
+from app.database.models.prompt_registry import PromptVersion
 from app.database.models.receptionist import (
     PlatformVoiceCredential,
     ReceptionistCallLog,
@@ -157,4 +158,5 @@ __all__ = [
     "RiOutreachItem",
     "RiSuppression",
     "RiTenantSettings",
+    "PromptVersion",
 ]
