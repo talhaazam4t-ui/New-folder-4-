@@ -7,6 +7,7 @@ from app.database.models.prompt_registry import PromptVersion
 from app.database.models.tenant import Profile
 from app.database.supabase import get_db
 from app.dependencies import require_platform_role
+from app.services.prompt_eval_service import prompt_eval_service
 from app.services.prompt_registry_service import prompt_registry_service
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
@@ -185,4 +186,14 @@ async def compare_prompt_versions(
     session: AsyncSession = Depends(get_db),
 ):
     result = await prompt_registry_service.compare_versions(session, v1_id, v2_id)
+    return {"success": True, "data": result}
+
+
+@router.post("/{prompt_id}/evaluate")
+async def evaluate_prompt_version(
+    prompt_id: uuid.UUID,
+    _admin: Profile = Depends(require_platform_role("super_admin")),
+    session: AsyncSession = Depends(get_db),
+):
+    result = await prompt_eval_service.evaluate_prompt_version(session, prompt_id)
     return {"success": True, "data": result}

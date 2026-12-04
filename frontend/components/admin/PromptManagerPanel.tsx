@@ -132,6 +132,27 @@ export function PromptManagerPanel() {
     }
   };
 
+  const handleEvaluate = async (id: string) => {
+    if (!getAuthToken()) return;
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiRequest<{ passed: boolean; passed_count: number; total: number; pass_rate: number }>(
+        `/prompts/${id}/evaluate`,
+        { method: "POST" }
+      );
+      const d = res.data;
+      setNotice(
+        d
+          ? `Evaluation ${d.passed ? "PASSED" : "FAILED"}: ${d.passed_count}/${d.total} (${d.pass_rate}%)`
+          : "Evaluation finished."
+      );
+      await loadPrompts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Evaluation failed");
+    }
+  };
+
   const handlePreview = async (includeDrafts: boolean) => {
     if (!getAuthToken()) return;
     setError(null);
@@ -385,6 +406,13 @@ export function PromptManagerPanel() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleEvaluate(p.id)}
+                  className="inline-flex items-center gap-1 rounded border border-violet-500/40 bg-violet-500/10 px-2.5 py-1 text-[11px] font-semibold text-violet-300 hover:bg-violet-500/20"
+                >
+                  <Play className="h-3 w-3" /> Run Eval
+                </button>
                 {p.status === "draft" && (
                   <button
                     type="button"

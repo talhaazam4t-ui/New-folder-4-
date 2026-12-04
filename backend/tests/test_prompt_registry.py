@@ -168,3 +168,12 @@ async def test_prompt_registry_lifecycle_preview_diff_and_safety():
         assert "WHATSAPP BUSINESS CONCIERGE" in compiled
         assert "[filtered]" in compiled
         assert "https://cal.com/smilecare/30min" in compiled
+
+        # 8. Run Phase 8 Security & Regression Evaluation Suite on v1
+        eval_res = await client.post(f"/api/v1/prompts/{v1['id']}/evaluate", headers=headers_admin)
+        assert eval_res.status_code == 200
+        ev = eval_res.json()["data"]
+        assert ev["passed"] is True
+        assert ev["passed_count"] == 6
+        assert ev["total"] == 6
+        assert ev["pass_rate"] == 100.0
