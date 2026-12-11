@@ -563,51 +563,130 @@ class RiDemoStudioService:
         }
 
     @staticmethod
+    def _load_font(size: int) -> Any:
+        """Load a crisp scalable font across Linux (Render) and Windows, falling back safely."""
+        from PIL import ImageFont
+
+        for candidate in (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "C:/Windows/Fonts/segoeui.ttf",
+            "C:/Windows/Fonts/arial.ttf",
+        ):
+            try:
+                if Path(candidate).exists():
+                    return ImageFont.truetype(candidate, size)
+            except Exception:
+                continue
+        try:
+            return ImageFont.load_default(size=size)
+        except TypeError:
+            return ImageFont.load_default()
+
+    @staticmethod
     def _draw_scene_frame(scene: Dict[str, Any], idx: int, total: int, business_name: str) -> Image.Image:
-        """Render a clean 1280x720 HD slide for `scene` using Pillow."""
-        img = Image.new("RGB", (1280, 720), color=(15, 23, 42))
+        """Render a modern 1280x720 HD SaaS product walkthrough frame with UI mockups."""
+        img = Image.new("RGB", (1280, 720), color=(10, 15, 28))
         draw = ImageDraw.Draw(img)
 
-        # Top brand bar & simulation watermark banner
-        draw.rectangle([(0, 0), (1280, 58)], fill=(5, 150, 105))
-        draw.text((36, 18), f"TALOXTECH AI DEMO STUDIO  |  SIMULATION FOR: {business_name[:48].upper()}", fill=(255, 255, 255))
-        draw.text((1060, 18), f"SCENE {idx} OF {total}", fill=(209, 250, 229))
+        f_tag = RiDemoStudioService._load_font(16)
+        f_title = RiDemoStudioService._load_font(22)
+        f_head = RiDemoStudioService._load_font(34)
+        f_sub = RiDemoStudioService._load_font(20)
+        f_body = RiDemoStudioService._load_font(19)
+        f_foot = RiDemoStudioService._load_font(14)
 
-        # Main card container
-        draw.rectangle([(60, 110), (1220, 610)], fill=(30, 41, 59), outline=(51, 65, 85), width=2)
-        draw.rectangle([(60, 110), (1220, 175)], fill=(37, 99, 235))
-        draw.text((90, 132), f"SCENE {idx}: {str(scene.get('title', '')).upper()}", fill=(255, 255, 255))
+        # Top brand header + progress bar
+        draw.rectangle([(0, 0), (1280, 64)], fill=(5, 150, 105))
+        draw.text((36, 20), f"TALOXTECH AI DEMO  |  {business_name[:42].upper()}", fill=(255, 255, 255), font=f_tag)
+        draw.text((1110, 20), f"SCENE {idx} / {total}", fill=(209, 250, 229), font=f_tag)
+        progress_w = int((1280 * idx) / max(1, total))
+        draw.rectangle([(0, 64), (1280, 70)], fill=(15, 23, 42))
+        draw.rectangle([(0, 64), (progress_w, 70)], fill=(52, 211, 153))
 
-        # Headline & subtext
-        draw.text((90, 225), str(scene.get("headline", ""))[:85], fill=(248, 250, 252))
-        draw.text((90, 285), str(scene.get("subtext", ""))[:100], fill=(52, 211, 153))
+        # Left panel: headline, value prop & narration
+        draw.rounded_rectangle([(42, 98), (790, 636)], radius=18, fill=(22, 32, 50), outline=(51, 65, 85), width=2)
+        draw.rounded_rectangle([(42, 98), (790, 158)], radius=18, fill=(30, 64, 175))
+        draw.text((68, 116), f"{idx}. {str(scene.get('title', '')).upper()[:44]}", fill=(255, 255, 255), font=f_title)
 
-        # Narration box
-        draw.rectangle([(90, 355), (1190, 560)], fill=(15, 23, 42), outline=(71, 85, 105), width=1)
+        # Wrap headline
+        head_words = str(scene.get("headline", "")).split()
+        h_lines: List[str] = []
+        curr_h = ""
+        for w in head_words:
+            if len(curr_h) + len(w) + 1 <= 34:
+                curr_h = f"{curr_h} {w}".strip()
+            else:
+                h_lines.append(curr_h)
+                curr_h = w
+        if curr_h:
+            h_lines.append(curr_h)
+        hy = 185
+        for hl in h_lines[:2]:
+            draw.text((68, hy), hl, fill=(248, 250, 252), font=f_head)
+            hy += 44
+
+        draw.text((68, hy + 10), str(scene.get("subtext", ""))[:58], fill=(52, 211, 153), font=f_sub)
+
+        # Narration card
+        draw.rounded_rectangle([(68, 340), (764, 608)], radius=12, fill=(15, 23, 42), outline=(51, 65, 85), width=1)
+        draw.text((90, 358), "AI VOICEOVER SCRIPT", fill=(96, 165, 250), font=f_foot)
         narration = str(scene.get("narration", ""))
-        # Wrap text at ~85 chars per line
         words = narration.split()
         lines: List[str] = []
         curr = ""
         for w in words:
-            if len(curr) + len(w) + 1 <= 85:
+            if len(curr) + len(w) + 1 <= 52:
                 curr = f"{curr} {w}".strip()
             else:
                 lines.append(curr)
                 curr = w
         if curr:
             lines.append(curr)
-        y = 385
-        for ln in lines[:4]:
-            draw.text((115, y), ln, fill=(226, 232, 240))
-            y += 34
+        y = 392
+        for ln in lines[:5]:
+            draw.text((90, y), ln, fill=(226, 232, 240), font=f_body)
+            y += 32
+
+        # Right panel: Interactive SaaS UI Mockup Card (changes per scene)
+        draw.rounded_rectangle([(816, 98), (1238, 636)], radius=18, fill=(17, 24, 39), outline=(16, 185, 129), width=2)
+        draw.text((844, 124), "LIVE AUTOMATION PREVIEW", fill=(52, 211, 153), font=f_tag)
+
+        # Phone / Chat / Waveform / Calendar mockup elements
+        draw.rounded_rectangle([(844, 166), (1210, 254)], radius=12, fill=(30, 41, 59))
+        draw.text((864, 182), "Incoming Customer Inquiry", fill=(148, 163, 184), font=f_foot)
+        draw.text((864, 210), "AI Answered in < 1.2 sec", fill=(248, 250, 252), font=f_sub)
+
+        # Voice waveform bars (varied heights by scene idx)
+        bar_x = 854
+        for b in range(18):
+            bar_h = 18 + ((b * 13 + idx * 17) % 52)
+            bar_color = (16, 185, 129) if b % 2 == 0 else (59, 130, 246)
+            draw.rounded_rectangle(
+                [(bar_x, 345 - bar_h), (bar_x + 11, 345 + bar_h // 2)],
+                radius=4,
+                fill=bar_color,
+            )
+            bar_x += 19
+
+        # WhatsApp + Cal.com confirmation card
+        draw.rounded_rectangle([(844, 408), (1210, 512)], radius=12, fill=(6, 78, 59), outline=(16, 185, 129), width=1)
+        draw.text((864, 424), "WhatsApp + Cal.com Sync", fill=(167, 243, 208), font=f_tag)
+        draw.text((864, 456), "Slot Confirmed + Reminder Queued", fill=(255, 255, 255), font=f_body)
+
+        # Bottom KPI pill
+        draw.rounded_rectangle([(844, 534), (1210, 608)], radius=12, fill=(30, 41, 59))
+        draw.text((864, 550), "24/7 Coverage  |  Zero Missed Leads", fill=(250, 204, 21), font=f_tag)
+        draw.text((864, 578), "Human Approval & CRM Synced", fill=(203, 213, 225), font=f_foot)
 
         # Footer simulation disclaimer
-        draw.rectangle([(0, 665), (1280, 720)], fill=(2, 6, 23))
+        draw.rectangle([(0, 666), (1280, 720)], fill=(2, 6, 23))
         draw.text(
-            (36, 684),
+            (36, 686),
             "SIMULATION DEMO ONLY — Illustrative workflow based on public research. Not a live customer call recording.",
             fill=(148, 163, 184),
+            font=f_foot,
         )
         return img
 
@@ -652,7 +731,7 @@ class RiDemoStudioService:
                 mp3_tmp = output_wav.with_suffix(".mp3")
 
                 async def _save_edge_mp3() -> None:
-                    comm = edge_tts.Communicate(full_text[:1500], "en-US-AndrewNeural")
+                    comm = edge_tts.Communicate(full_text[:3000], "en-US-AndrewNeural")
                     await comm.save(str(mp3_tmp))
 
                 try:
@@ -725,9 +804,71 @@ class RiDemoStudioService:
         output_mp4: Path,
         total_duration: int,
     ) -> bool:
-        """Encode 8 scene PNGs + WAV audio into an H.264 MP4 video using ffmpeg concat demuxer."""
+        """Encode scene PNGs + WAV audio into a smooth 15fps H.264 MP4 with crossfade transitions."""
         if not frame_paths:
             return False
+
+        # Try smooth xfade transitions at 15fps first (modern video feel, low RAM on Render)
+        if len(frame_paths) >= 2:
+            per_frame = max(2.5, round(total_duration / len(frame_paths), 2))
+            fade_dur = 0.45
+            step_offset = max(1.0, per_frame - fade_dur)
+            inputs: List[str] = []
+            filter_parts: List[str] = []
+            for i, fp in enumerate(frame_paths):
+                inputs.extend(["-loop", "1", "-t", str(per_frame), "-i", str(fp)])
+                filter_parts.append(
+                    f"[{i}:v]scale=1280:720:force_original_aspect_ratio=decrease,"
+                    f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=15[v{i}]"
+                )
+            prev = "v0"
+            for i in range(1, len(frame_paths)):
+                out_lbl = "vout" if i == len(frame_paths) - 1 else f"vx{i}"
+                offset = round(i * step_offset, 2)
+                filter_parts.append(
+                    f"[{prev}][v{i}]xfade=transition=fade:duration={fade_dur}:offset={offset}[{out_lbl}]"
+                )
+                prev = out_lbl
+
+            audio_idx = len(frame_paths)
+            xfade_cmd = [
+                ffmpeg_bin,
+                "-nostdin",
+                "-y",
+                *inputs,
+                "-i",
+                str(wav_path),
+                "-filter_complex",
+                ";".join(filter_parts),
+                "-map",
+                "[vout]",
+                "-map",
+                f"{audio_idx}:a",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-preset",
+                "ultrafast",
+                "-c:a",
+                "aac",
+                "-shortest",
+                str(output_mp4),
+            ]
+            try:
+                subprocess.run(
+                    xfade_cmd,
+                    check=True,
+                    timeout=35,
+                    capture_output=True,
+                    stdin=subprocess.DEVNULL,
+                )
+                if output_mp4.exists() and output_mp4.stat().st_size > 1000:
+                    return True
+            except Exception:
+                pass
+
+        # Reliable concat fallback
         per_frame = round(max(1.0, total_duration / len(frame_paths)), 2)
         concat_file = output_mp4.parent / f"concat_{output_mp4.stem}.txt"
         lines: List[str] = []
@@ -735,7 +876,6 @@ class RiDemoStudioService:
             safe_p = fp.as_posix().replace("'", "'\\''")
             lines.append(f"file '{safe_p}'")
             lines.append(f"duration {per_frame}")
-        # Repeat last frame per ffmpeg concat demuxer requirement
         lines.append(f"file '{frame_paths[-1].as_posix()}'")
         concat_file.write_text("\n".join(lines), encoding="utf-8")
 
@@ -760,7 +900,7 @@ class RiDemoStudioService:
             "-preset",
             "ultrafast",
             "-r",
-            "2",
+            "15",
             "-c:a",
             "aac",
             "-shortest",
