@@ -41,6 +41,7 @@ export function Sidebar({
   const [internalMobileOpen, setInternalMobileOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [cachedModules, setCachedModules] = useState<string[] | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const isDrawerOpen = mobileOpen !== undefined ? mobileOpen : internalMobileOpen;
 
@@ -50,6 +51,7 @@ export function Sidebar({
   };
 
   useEffect(() => {
+    setIsAdmin(isSuperAdminUser());
     if (enabledModules && enabledModules.length > 0) {
       setCachedModules(enabledModules);
       return;
@@ -94,8 +96,6 @@ export function Sidebar({
     enabledModules && enabledModules.length > 0
       ? enabledModules
       : cachedModules || [];
-
-  const isAdmin = typeof window !== "undefined" ? isSuperAdminUser() : false;
 
   // Strictly package-gated check: unpaid / unactivated clients only see Core Workspace items
   const hasAny = (keys: string[]) =>
