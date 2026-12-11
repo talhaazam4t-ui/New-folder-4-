@@ -822,10 +822,10 @@ class RiDemoStudioService:
         if not frame_paths:
             return False
 
-        # Try smooth xfade transitions at 15fps first (modern video feel, low RAM on Render)
+        # Try smooth xfade transitions at 10fps first (smooth motion, fast & low RAM on Render)
         if len(frame_paths) >= 2:
             per_frame = max(2.5, round(total_duration / len(frame_paths), 2))
-            fade_dur = 0.45
+            fade_dur = 0.4
             step_offset = max(1.0, per_frame - fade_dur)
             inputs: List[str] = []
             filter_parts: List[str] = []
@@ -833,7 +833,7 @@ class RiDemoStudioService:
                 inputs.extend(["-loop", "1", "-t", str(per_frame), "-i", str(fp)])
                 filter_parts.append(
                     f"[{i}:v]scale=1280:720:force_original_aspect_ratio=decrease,"
-                    f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=15[v{i}]"
+                    f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=10[v{i}]"
                 )
             prev = "v0"
             for i in range(1, len(frame_paths)):
@@ -864,6 +864,10 @@ class RiDemoStudioService:
                 "yuv420p",
                 "-preset",
                 "ultrafast",
+                "-crf",
+                "28",
+                "-threads",
+                "2",
                 "-c:a",
                 "aac",
                 "-shortest",
@@ -873,7 +877,7 @@ class RiDemoStudioService:
                 subprocess.run(
                     xfade_cmd,
                     check=True,
-                    timeout=35,
+                    timeout=75,
                     capture_output=True,
                     stdin=subprocess.DEVNULL,
                 )
@@ -914,7 +918,7 @@ class RiDemoStudioService:
             "-preset",
             "ultrafast",
             "-r",
-            "15",
+            "4",
             "-c:a",
             "aac",
             "-shortest",
@@ -924,7 +928,7 @@ class RiDemoStudioService:
             subprocess.run(
                 cmd,
                 check=True,
-                timeout=25,
+                timeout=60,
                 capture_output=True,
                 stdin=subprocess.DEVNULL,
             )
