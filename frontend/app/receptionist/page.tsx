@@ -5,7 +5,7 @@ import { Navbar } from "@/components/shared/Navbar";
 import { Sidebar } from "@/components/shared/Sidebar";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { apiFetchResponse, apiRequest } from "@/lib/api";
-import { getActiveTenant, getAuthToken, setActiveTenant } from "@/lib/auth";
+import { getActiveTenant, getAuthToken, isSuperAdminUser, setActiveTenant } from "@/lib/auth";
 import {
   PhoneCall,
   CalendarCheck2,
@@ -185,6 +185,31 @@ export default function OfficeReceptionistPage() {
   const loadReceptionistData = useCallback(async () => {
     setErrorMessage(null);
     let currentTenant = getActiveTenant();
+    const urlParams =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const requestedTenantId = urlParams?.get("tenantId");
+
+    if (isSuperAdminUser()) {
+      if (requestedTenantId || !currentTenant?.id) {
+        try {
+          const adminRes = await apiRequest<any>("/api/v1/admin/tenants");
+          const adminList = (Array.isArray(adminRes?.data) ? adminRes.data : []).filter(
+            (x: any) => x.status !== "suspended"
+          );
+          const matched =
+            (requestedTenantId && adminList.find((x: any) => x.id === requestedTenantId)) ||
+            adminList.find((x: any) => x.status === "active") ||
+            adminList[0];
+          if (matched) {
+            currentTenant = matched;
+            setActiveTenant(matched, false);
+          }
+        } catch {
+          // Fallback to regular tenant lookup below
+        }
+      }
+    }
+
     if (!currentTenant?.id) {
       const tenantsRes = await apiRequest("/api/v1/tenants");
       const list = Array.isArray(tenantsRes)

@@ -63,7 +63,7 @@ export function PromptManagerPanel() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest<PromptItem[]>("/prompts");
+      const res = await apiRequest<PromptItem[]>("/api/v1/prompts");
       setPrompts(res.data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load prompts");
@@ -82,7 +82,7 @@ export function PromptManagerPanel() {
     setError(null);
     setNotice(null);
     try {
-      await apiRequest("/prompts", {
+      await apiRequest("/api/v1/prompts", {
         method: "POST",
         body: JSON.stringify({
           scope_layer: scopeLayer,
@@ -108,7 +108,7 @@ export function PromptManagerPanel() {
     setError(null);
     setNotice(null);
     try {
-      await apiRequest(`/prompts/${id}/transition`, {
+      await apiRequest(`/api/v1/prompts/${id}/transition`, {
         method: "POST",
         body: JSON.stringify({ target_status: targetStatus }),
       });
@@ -124,7 +124,7 @@ export function PromptManagerPanel() {
     setError(null);
     setNotice(null);
     try {
-      await apiRequest(`/prompts/${id}/rollback`, { method: "POST" });
+      await apiRequest(`/api/v1/prompts/${id}/rollback`, { method: "POST" });
       setNotice("Rolled back production prompt.");
       await loadPrompts();
     } catch (err) {
@@ -138,7 +138,7 @@ export function PromptManagerPanel() {
     setNotice(null);
     try {
       const res = await apiRequest<{ passed: boolean; passed_count: number; total: number; pass_rate: number }>(
-        `/prompts/${id}/evaluate`,
+        `/api/v1/prompts/${id}/evaluate`,
         { method: "POST" }
       );
       const d = res.data;
@@ -158,7 +158,7 @@ export function PromptManagerPanel() {
     setError(null);
     try {
       const parsedVars = JSON.parse(previewVars || "{}");
-      const res = await apiRequest<{ compiled_prompt: string }>("/prompts/preview", {
+      const res = await apiRequest<{ compiled_prompt: string }>("/api/v1/prompts/preview", {
         method: "POST",
         body: JSON.stringify({
           service_key: serviceKey,
@@ -178,7 +178,7 @@ export function PromptManagerPanel() {
     setError(null);
     try {
       const res = await apiRequest<{ unified_diff: string }>(
-        `/prompts/compare?v1_id=${encodeURIComponent(compareA)}&v2_id=${encodeURIComponent(compareB)}`
+        `/api/v1/prompts/compare?v1_id=${encodeURIComponent(compareA)}&v2_id=${encodeURIComponent(compareB)}`
       );
       setDiffText(res.data?.unified_diff || "");
     } catch (err) {
