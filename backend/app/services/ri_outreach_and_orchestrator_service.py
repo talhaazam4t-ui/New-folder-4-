@@ -373,8 +373,26 @@ class RiOutreachAndOrchestratorService:
         job_id: Optional[uuid.UUID] = None,
     ) -> Optional[RiOutreachItem]:
         """Prepare an email-first outreach card in `ri_outreach_queue` (only enters pending_approval if score >= threshold)."""
-        recipient = (lead.email or lead.phone or lead.website or lead.business_name).strip()
-        channel = "email" if lead.email else "whatsapp"
+        import re
+        from app.services.ri_network_safety import normalize_phone_e164
+
+        clean_email = (lead.email or "").strip()
+        clean_phone = (lead.phone or "").strip()
+        if not clean_phone:
+            crawled_phones = ((lead.metadata_ or {}).get("crawl_summary") or {}).get("phones_found") or []
+            for p in crawled_phones:
+                p_str = str(p or "").strip()
+                if len(re.sub(r"\D", "", p_str)) >= 7:
+                    norm = normalize_phone_e164(p_str, country=lead.country)
+                    clean_phone = (norm.get("e164") or p_str)[:60]
+                    break
+
+        if clean_email:
+            channel = "email"
+            recipient = clean_email
+        else:
+            channel = "whatsapp"
+            recipient = clean_phone or "missing_phone_manual_lookup"
 
         is_suppressed = await self.is_recipient_suppressed(session, tenant_id, channel, recipient) or lead.do_not_disturb
 

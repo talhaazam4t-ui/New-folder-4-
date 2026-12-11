@@ -162,8 +162,8 @@ export default function RevenueIntelligencePage() {
       setSources(srcRes?.data || []);
       const leadList = leadsRes?.data || [];
       setLeads(leadList);
-      if (leadList.length > 0 && !selectedLeadId) {
-        setSelectedLeadId(leadList[0].id);
+      if (leadList.length > 0) {
+        setSelectedLeadId((prev) => prev || leadList[0].id);
       }
       setApprovals(appRes?.data || []);
       setJobs(jobRes?.data || []);
@@ -177,7 +177,7 @@ export default function RevenueIntelligencePage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedLeadId]);
+  }, []);
 
   useEffect(() => {
     loadCoreData();

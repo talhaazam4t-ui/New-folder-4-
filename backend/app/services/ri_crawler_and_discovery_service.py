@@ -98,6 +98,42 @@ CMS_NPI_TAXONOMY_DESCRIPTIONS: Dict[str, str] = {
     "Medical Clinic": "Internal Medicine",
 }
 
+COUNTRY_TIMEZONE_MAP: Dict[str, str] = {
+    "UAE": "Asia/Dubai",
+    "UNITED ARAB EMIRATES": "Asia/Dubai",
+    "AE": "Asia/Dubai",
+    "PAKISTAN": "Asia/Karachi",
+    "PK": "Asia/Karachi",
+    "SAUDI ARABIA": "Asia/Riyadh",
+    "SA": "Asia/Riyadh",
+    "UK": "Europe/London",
+    "UNITED KINGDOM": "Europe/London",
+    "GB": "Europe/London",
+    "IRELAND": "Europe/Dublin",
+    "GERMANY": "Europe/Berlin",
+    "SINGAPORE": "Asia/Singapore",
+    "AUSTRALIA": "Australia/Sydney",
+    "CANADA": "America/Toronto",
+    "USA": "America/New_York",
+    "UNITED STATES": "America/New_York",
+    "US": "America/New_York",
+}
+
+
+def _resolve_timezone(country: str, city: str) -> str:
+    c_key = (country or "").strip().upper()
+    if c_key in COUNTRY_TIMEZONE_MAP:
+        return COUNTRY_TIMEZONE_MAP[c_key]
+    city_l = (city or "").strip().lower()
+    if city_l in ("dubai", "abu dhabi"):
+        return "Asia/Dubai"
+    if city_l in ("karachi", "lahore", "islamabad", "rawalpindi", "faisalabad"):
+        return "Asia/Karachi"
+    if city_l in ("london", "manchester", "birmingham"):
+        return "Europe/London"
+    return "UTC"
+
+
 US_CITY_STATES: Dict[str, str] = {
     "New York": "NY",
     "Los Angeles": "CA",
@@ -291,6 +327,7 @@ class RiCrawlerAndDiscoveryService:
                 owner_title=cand.get("owner_title"),
                 country=country,
                 city=city,
+                timezone=_resolve_timezone(country, city),
                 category=specialty or category,
                 address=str(cand.get("address") or f"{city}, {country}")[:500],
                 phone=phone_info["e164"] or (str(cand.get("phone"))[:60] if cand.get("phone") else None),
@@ -648,7 +685,9 @@ class RiCrawlerAndDiscoveryService:
                     if "@" in addr:
                         emails_found.add(addr)
                 elif href_lower.startswith("tel:"):
-                    phones_found.add(href[4:].strip())
+                    raw_tel = urllib.parse.unquote(href[4:]).split("?")[0].strip()
+                    if len(re.sub(r"\D", "", raw_tel)) >= 7:
+                        phones_found.add(raw_tel)
                 elif any(w in href_lower for w in ("wa.me/", "api.whatsapp.com", "whatsapp://")):
                     has_whatsapp_link = True
                     support_channels.add("WhatsApp")
@@ -732,9 +771,10 @@ class RiCrawlerAndDiscoveryService:
         best_email = sorted(emails_found)[0] if emails_found else lead.email
         if best_email and not lead.email:
             lead.email = best_email[:255]
-        if phones_found and not lead.phone:
-            norm_p = normalize_phone_e164(sorted(phones_found)[0], country=lead.country)
-            lead.phone = norm_p["e164"] or sorted(phones_found)[0][:60]
+        valid_phones = [p for p in sorted(phones_found) if len(re.sub(r"\D", "", p)) >= 7]
+        if valid_phones and not (lead.phone or "").strip():
+            norm_p = normalize_phone_e164(valid_phones[0], country=lead.country)
+            lead.phone = norm_p["e164"] or valid_phones[0][:60]
         if services_found:
             lead.services = ", ".join(list(services_found)[:12])[:1000]
         if hours_snippets and not lead.working_hours:

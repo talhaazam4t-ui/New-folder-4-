@@ -87,6 +87,11 @@ def detect_video_and_tts_capabilities() -> Dict[str, Any]:
 
     piper_bin = shutil.which("piper")
     espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
+    try:
+        import edge_tts  # noqa: F401
+        has_edge_tts = True
+    except ImportError:
+        has_edge_tts = False
     voice_live = bool(
         getattr(settings, "retell_api_key", None)
         and getattr(settings, "telnyx_api_key", None)
@@ -94,6 +99,7 @@ def detect_video_and_tts_capabilities() -> Dict[str, Any]:
     return {
         "ffmpeg_available": bool(ffmpeg_bin),
         "ffmpeg_path": ffmpeg_bin,
+        "edge_tts_available": has_edge_tts,
         "piper_tts_available": bool(piper_bin),
         "espeak_tts_available": bool(espeak_bin),
         "fallback_wav_synthesizer": True,
@@ -635,8 +641,43 @@ class RiDemoStudioService:
         output_wav: Path,
         caps: Dict[str, Any],
     ) -> str:
-        """Use local espeak-ng if available; otherwise generate a gentle studio chime PCM WAV track."""
-        full_text = " ".join(str(s.get("narration", "")) for s in scenes)
+        """Use free neural edge-tts (if available + ffmpeg), then espeak-ng, or PCM WAV fallback."""
+        full_text = " ".join(str(s.get("narration", "")) for s in scenes).strip()
+        ffmpeg_bin = caps.get("ffmpeg_path")
+        if caps.get("edge_tts_available") and ffmpeg_bin and full_text:
+            try:
+                import asyncio
+                import edge_tts
+
+                mp3_tmp = output_wav.with_suffix(".mp3")
+
+                async def _save_edge_mp3() -> None:
+                    comm = edge_tts.Communicate(full_text[:1500], "en-US-AndrewNeural")
+                    await comm.save(str(mp3_tmp))
+
+                try:
+                    asyncio.get_running_loop()
+                    # Already inside an event loop: run in worker thread
+                    import concurrent.futures
+
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                        pool.submit(lambda: asyncio.run(_save_edge_mp3())).result(timeout=15)
+                except RuntimeError:
+                    asyncio.run(_save_edge_mp3())
+
+                if mp3_tmp.exists() and mp3_tmp.stat().st_size > 200:
+                    subprocess.run(
+                        [ffmpeg_bin, "-y", "-i", str(mp3_tmp), "-ar", "16000", "-ac", "1", str(output_wav)],
+                        check=True,
+                        timeout=15,
+                        capture_output=True,
+                    )
+                    mp3_tmp.unlink(missing_ok=True)
+                    if output_wav.exists() and output_wav.stat().st_size > 200:
+                        return "edge_tts_neural"
+            except Exception:
+                pass
+
         espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
         if espeak_bin:
             try:
