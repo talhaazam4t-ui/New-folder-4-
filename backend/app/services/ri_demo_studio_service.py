@@ -448,9 +448,9 @@ class RiDemoStudioService:
         )
         session.add(vtt_asset)
 
-        # 3. Generate audio track (.wav) using local TTS if installed or pure-Python acoustic chime track fallback
+        # 3. Generate audio track (.wav) using native async edge-tts, gTTS, espeak-ng, or PCM fallback
         wav_path = asset_dir / f"audio_{tag}.wav"
-        tts_engine_used = self._generate_narration_wav(
+        tts_engine_used = await self._generate_narration_wav(
             scenes=scenes,
             total_duration_seconds=total_dur,
             output_wav=wav_path,
@@ -684,7 +684,7 @@ class RiDemoStudioService:
         draw.rectangle([(0, 666), (1280, 720)], fill=(2, 6, 23))
         draw.text(
             (36, 686),
-            "SIMULATION DEMO ONLY — Illustrative workflow based on public research. Not a live customer call recording.",
+            "SIMULATION DEMO ONLY - Illustrative workflow based on public research. Not a live customer call recording.",
             fill=(148, 163, 184),
             font=f_foot,
         )
@@ -714,36 +714,50 @@ class RiDemoStudioService:
         return "\n".join(lines)
 
     @staticmethod
-    def _generate_narration_wav(
+    async def _generate_narration_wav(
         scenes: List[Dict[str, Any]],
         total_duration_seconds: int,
         output_wav: Path,
         caps: Dict[str, Any],
     ) -> str:
-        """Use free neural edge-tts (if available + ffmpeg), then espeak-ng, or PCM WAV fallback."""
+        """Use native async edge-tts, then gTTS, then espeak-ng, or deterministic PCM WAV fallback."""
+        import asyncio
+        from app.core.logging import logger
+
         full_text = " ".join(str(s.get("narration", "")) for s in scenes).strip()
         ffmpeg_bin = caps.get("ffmpeg_path")
-        if caps.get("edge_tts_available") and ffmpeg_bin and full_text:
-            try:
-                import asyncio
-                import edge_tts
 
-                mp3_tmp = output_wav.with_suffix(".mp3")
+        if ffmpeg_bin and full_text:
+            mp3_tmp = output_wav.with_suffix(".mp3")
 
-                async def _save_edge_mp3() -> None:
-                    comm = edge_tts.Communicate(full_text[:3000], "en-US-AndrewNeural")
-                    await comm.save(str(mp3_tmp))
-
+            # 1. Free Microsoft Neural TTS (native async, no nested ThreadPool/event loop)
+            if caps.get("edge_tts_available"):
                 try:
-                    asyncio.get_running_loop()
-                    # Already inside an event loop: run in worker thread
-                    import concurrent.futures
+                    import edge_tts
 
-                    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                        pool.submit(lambda: asyncio.run(_save_edge_mp3())).result(timeout=15)
-                except RuntimeError:
-                    asyncio.run(_save_edge_mp3())
+                    comm = edge_tts.Communicate(full_text[:3000], "en-US-AndrewNeural")
+                    await asyncio.wait_for(comm.save(str(mp3_tmp)), timeout=25.0)
+                    if mp3_tmp.exists() and mp3_tmp.stat().st_size > 200:
+                        subprocess.run(
+                            [ffmpeg_bin, "-y", "-i", str(mp3_tmp), "-ar", "16000", "-ac", "1", str(output_wav)],
+                            check=True,
+                            timeout=15,
+                            capture_output=True,
+                        )
+                        mp3_tmp.unlink(missing_ok=True)
+                        if output_wav.exists() and output_wav.stat().st_size > 200:
+                            return "edge_tts_neural"
+                except Exception as exc:
+                    logger.warning("edge-tts synthesis failed, trying gTTS fallback", error=str(exc))
 
+            # 2. Free HTTP Google TTS fallback
+            try:
+                from gtts import gTTS
+
+                await asyncio.wait_for(
+                    asyncio.to_thread(lambda: gTTS(text=full_text[:2500], lang="en").save(str(mp3_tmp))),
+                    timeout=20.0,
+                )
                 if mp3_tmp.exists() and mp3_tmp.stat().st_size > 200:
                     subprocess.run(
                         [ffmpeg_bin, "-y", "-i", str(mp3_tmp), "-ar", "16000", "-ac", "1", str(output_wav)],
@@ -753,9 +767,9 @@ class RiDemoStudioService:
                     )
                     mp3_tmp.unlink(missing_ok=True)
                     if output_wav.exists() and output_wav.stat().st_size > 200:
-                        return "edge_tts_neural"
-            except Exception:
-                pass
+                        return "gtts_spoken"
+            except Exception as exc:
+                logger.warning("gTTS synthesis failed, trying espeak/PCM fallback", error=str(exc))
 
         espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
         if espeak_bin:
