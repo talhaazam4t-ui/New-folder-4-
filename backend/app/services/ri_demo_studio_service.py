@@ -69,6 +69,20 @@ AVAILABLE_VOICES = [
     {"id": "en_gcc_warm_concierge", "label": "English (GCC/International) - Warm Receptionist"},
 ]
 
+VOICE_EDGE_TTS_MAP: Dict[str, str] = {
+    "auto": "en-US-AndrewNeural",
+    "en_us_professional_female": "en-US-AvaNeural",
+    "en_uk_executive_male": "en-GB-RyanNeural",
+    "en_gcc_warm_concierge": "en-US-JennyNeural",
+}
+
+VOICE_GTTS_TLD_MAP: Dict[str, str] = {
+    "auto": "com",
+    "en_us_professional_female": "com",
+    "en_uk_executive_male": "co.uk",
+    "en_gcc_warm_concierge": "com",
+}
+
 SIMULATION_DISCLAIMER = (
     "SIMULATION DEMONSTRATION ONLY — This presentation is an illustrative simulation generated from "
     "publicly available business data. It is not a recording of a real customer call, booking, or clinical interaction."
@@ -455,6 +469,7 @@ class RiDemoStudioService:
             total_duration_seconds=total_dur,
             output_wav=wav_path,
             caps=caps,
+            voice=demo.voice or "auto",
         )
         wav_bytes = wav_path.read_bytes()
         audio_asset = RiGeneratedAsset(
@@ -719,6 +734,7 @@ class RiDemoStudioService:
         total_duration_seconds: int,
         output_wav: Path,
         caps: Dict[str, Any],
+        voice: str = "auto",
     ) -> str:
         """Use native async edge-tts, then gTTS, then espeak-ng, or deterministic PCM WAV fallback."""
         import asyncio
@@ -726,6 +742,9 @@ class RiDemoStudioService:
 
         full_text = " ".join(str(s.get("narration", "")) for s in scenes).strip()
         ffmpeg_bin = caps.get("ffmpeg_path")
+        voice_key = (voice or "auto").strip()
+        edge_voice = VOICE_EDGE_TTS_MAP.get(voice_key, "en-US-AndrewNeural")
+        gtts_tld = VOICE_GTTS_TLD_MAP.get(voice_key, "com")
 
         if ffmpeg_bin and full_text:
             mp3_tmp = output_wav.with_suffix(".mp3")
@@ -735,7 +754,7 @@ class RiDemoStudioService:
                 try:
                     import edge_tts
 
-                    comm = edge_tts.Communicate(full_text[:3000], "en-US-AndrewNeural")
+                    comm = edge_tts.Communicate(full_text[:3000], edge_voice)
                     await asyncio.wait_for(comm.save(str(mp3_tmp)), timeout=25.0)
                     if mp3_tmp.exists() and mp3_tmp.stat().st_size > 200:
                         subprocess.run(
@@ -755,7 +774,7 @@ class RiDemoStudioService:
                 from gtts import gTTS
 
                 await asyncio.wait_for(
-                    asyncio.to_thread(lambda: gTTS(text=full_text[:2500], lang="en").save(str(mp3_tmp))),
+                    asyncio.to_thread(lambda: gTTS(text=full_text[:2500], lang="en", tld=gtts_tld).save(str(mp3_tmp))),
                     timeout=20.0,
                 )
                 if mp3_tmp.exists() and mp3_tmp.stat().st_size > 200:

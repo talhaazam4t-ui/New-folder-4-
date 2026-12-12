@@ -30,6 +30,7 @@ import {
   Search,
   Trash2,
   BellRing,
+  Layers,
 } from "lucide-react";
 
 interface CallForwardingGuide {
@@ -109,6 +110,14 @@ interface CallsSummary {
   avg_duration_seconds: number;
 }
 
+interface ReceptionistPromptPreview {
+  service_key?: string;
+  niche_key?: string;
+  tenant_id?: string | null;
+  layers?: Record<string, { version?: number; source?: string }>;
+  compiled_prompt?: string;
+}
+
 function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds || 0));
   const mins = Math.floor(s / 60);
@@ -166,6 +175,9 @@ export default function OfficeReceptionistPage() {
   const [searchingRag, setSearchingRag] = useState(false);
   const [ragMatches, setRagMatches] = useState<KnowledgeSearchMatch[]>([]);
   const [remindingCallId, setRemindingCallId] = useState<string | null>(null);
+  const [promptPreview, setPromptPreview] = useState<ReceptionistPromptPreview | null>(null);
+  const [showPromptStack, setShowPromptStack] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   const hydrateFormFromConfig = useCallback((cfg: ReceptionistConfig, fallbackTenantName?: string) => {
     setBusinessName(cfg.business_name || fallbackTenantName || "");
@@ -226,13 +238,22 @@ export default function OfficeReceptionistPage() {
       }
     }
 
-    const [cfgRes, callsRes, docsRes] = await Promise.all([
+    const [cfgRes, callsRes, docsRes, promptRes] = await Promise.all([
       apiRequest("/api/v1/receptionist/config"),
       apiRequest("/api/v1/receptionist/calls?limit=100"),
       apiRequest<KnowledgeDocumentItem[]>("/api/v1/knowledge/documents"),
+      apiRequest<ReceptionistPromptPreview>("/api/v1/receptionist/prompt-preview").catch(() => ({
+        success: false,
+        data: null,
+      })),
     ]);
     if (docsRes.success && Array.isArray(docsRes.data)) {
       setKnowledgeDocs(docsRes.data);
+    }
+    if (promptRes?.success && promptRes.data) {
+      setPromptPreview(promptRes.data);
+    } else {
+      setPromptPreview(null);
     }
 
     setPaymentApproved(Boolean(cfgRes.payment_approved));
@@ -272,6 +293,7 @@ export default function OfficeReceptionistPage() {
       window.location.href = "/login";
       return;
     }
+    setIsSuperAdmin(isSuperAdminUser());
     loadReceptionistData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -570,30 +592,39 @@ export default function OfficeReceptionistPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleProvisionVoiceStack}
-                disabled={provisioning || !paymentApproved || !hasSubscription}
-                title={
-                  !paymentApproved
-                    ? "Unlocks after Admin approves your bank transfer payment"
-                    : !hasSubscription
-                    ? "Subscribe to Office Receptionist in Onboarding or Billing first"
-                    : "Provision or re-sync Telnyx + Retell AI voice agent"
-                }
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-50 transition"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${provisioning ? "animate-spin" : ""}`} />
-                <span>{provisioning ? "Syncing Voice Stack..." : "Provision / Sync Voice Agent"}</span>
-              </button>
-              <a
-                href="/onboarding"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Onboarding Wizard</span>
-              </a>
+            <div className="flex flex-col items-start lg:items-end gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleProvisionVoiceStack}
+                  disabled={provisioning || !paymentApproved || !hasSubscription}
+                  title={
+                    !paymentApproved
+                      ? "Unlocks after Admin approves your bank transfer payment"
+                      : !hasSubscription
+                      ? "Subscribe to Office Receptionist in Onboarding or Billing first"
+                      : "Provision or re-sync Telnyx + Retell AI voice agent"
+                  }
+                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-50 transition"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${provisioning ? "animate-spin" : ""}`} />
+                  <span>{provisioning ? "Syncing Voice Stack..." : "Provision / Sync Voice Agent"}</span>
+                </button>
+                <a
+                  href="/onboarding"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Onboarding Wizard</span>
+                </a>
+              </div>
+              {(!paymentApproved || !hasSubscription) && (
+                <p className="text-[11px] font-medium text-amber-700">
+                  {!paymentApproved
+                    ? "Provisioning unlocks after Admin approves your bank transfer payment."
+                    : "Subscribe to Office Receptionist in Onboarding or Billing first to enable provisioning."}
+                </p>
+              )}
             </div>
           </div>
 
@@ -731,6 +762,68 @@ export default function OfficeReceptionistPage() {
               </span>
             </div>
           )}
+
+          {/* Collapsible Active 4-Layer AI Prompt Stack */}
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+              <button
+                type="button"
+                onClick={() => setShowPromptStack((prev) => !prev)}
+                className="flex items-center gap-2 text-left text-sm font-bold text-slate-900 hover:text-emerald-700 transition"
+              >
+                <Layers className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span>Active 4-Layer AI Prompt Stack</span>
+                {promptPreview?.niche_key && (
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-700">
+                    {promptPreview.service_key || "retell_receptionist"} / {promptPreview.niche_key}
+                  </span>
+                )}
+                {showPromptStack ? (
+                  <ChevronUp className="h-4 w-4 text-slate-500" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-slate-500" />
+                )}
+              </button>
+
+              {isSuperAdmin && (
+                <a
+                  href="/admin?tab=prompts"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                >
+                  <span>Manage in Prompt Manager</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+
+            {showPromptStack && (
+              <div className="p-5 border-t border-slate-100 space-y-3">
+                {promptPreview ? (
+                  <>
+                    {promptPreview.layers && (
+                      <div className="flex flex-wrap gap-2">
+                        {Object.entries(promptPreview.layers).map(([layerName, meta]) => (
+                          <span
+                            key={layerName}
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-mono text-slate-700"
+                          >
+                            <strong className="capitalize">{layerName}:</strong> v{meta?.version ?? 0} ({meta?.source || "default"})
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-900 p-4 text-[11px] font-mono text-emerald-100 leading-relaxed">
+                      {promptPreview.compiled_prompt || "No compiled prompt output available."}
+                    </pre>
+                  </>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    Compiled 4-layer prompt stack preview will appear here once loaded.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Call Forwarding Setup Guide */}
           {guide?.assigned_ai_number && (
@@ -1178,6 +1271,8 @@ export default function OfficeReceptionistPage() {
                     title={
                       !paymentApproved
                         ? "Test call simulator unlocks after payment approval"
+                        : !config
+                        ? "Save your Office Receptionist setup before running a test call"
                         : "Run test call simulation"
                     }
                     onClick={handleSimulateCall}
@@ -1187,6 +1282,13 @@ export default function OfficeReceptionistPage() {
                     <span>{simulating ? "Simulating..." : "Run Test Call"}</span>
                   </button>
                 </div>
+                {(!paymentApproved || !config) && (
+                  <p className="text-[11px] font-medium text-amber-700">
+                    {!paymentApproved
+                      ? "Test call simulator unlocks once Admin approves your bank transfer payment."
+                      : "Save your Office Receptionist setup on the left before running a test call."}
+                  </p>
+                )}
               </div>
 
               {/* Call Logs & Booked Appointments Panel */}

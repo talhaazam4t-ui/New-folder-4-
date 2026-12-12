@@ -443,3 +443,199 @@ async def test_office_receptionist_full_lifecycle_and_security():
             headers={**client_b["auth_headers"], "X-Tenant-ID": client_a["tenant_id"]},
         )
         assert spoof.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_receptionist_prompt_preview_and_4layer_stack_compatibility(monkeypatch):
+    """Verify GET /receptionist/prompt-preview and 4-layer prompt stack wiring without live PSTN/outbound calls."""
+    from app.integrations.voice.receptionist_providers import retell_ai_adapter
+    from app.integrations.ai_providers import router as ai_router_mod
+
+    # R3 guardrail: force sandbox mode regardless of host .env keys (zero Telnyx purchases / zero Retell calls)
+    monkeypatch.setattr(settings, "telnyx_api_key", "")
+    monkeypatch.setattr(settings, "retell_api_key", "")
+    monkeypatch.delenv("TELNYX_API_KEY", raising=False)
+    monkeypatch.delenv("RETELL_API_KEY", raising=False)
+
+    # 1. Adapter backwards-compatibility check (compiled_prompt_prefix optional)
+    base_prompt = retell_ai_adapter._build_receptionist_prompt(
+        business_name="Al Noor Dental",
+        operating_hours="Mon-Fri 9-5",
+        greeting_message="Hello!",
+        faqs="Q: Parking?\nA: Free.",
+        fallback_phone="+14155550101",
+        calcom_booking_url=None,
+    )
+    assert "Al Noor Dental" in base_prompt
+    prefixed_prompt = retell_ai_adapter._build_receptionist_prompt(
+        business_name="Al Noor Dental",
+        operating_hours="Mon-Fri 9-5",
+        greeting_message="Hello!",
+        faqs="Q: Parking?\nA: Free.",
+        fallback_phone="+14155550101",
+        calcom_booking_url=None,
+        compiled_prompt_prefix="LAYER_STACK_PREFIX_TOKEN",
+    )
+    assert prefixed_prompt.startswith("LAYER_STACK_PREFIX_TOKEN")
+    assert "Al Noor Dental" in prefixed_prompt
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # Unauthenticated request must fail closed
+        unauth_prev = await client.get("/api/v1/receptionist/prompt-preview")
+        assert unauth_prev.status_code == 401
+
+        svc_res = await client.get("/api/v1/services", params={"ensure_seeded": "true"})
+        recep_svc = next(s for s in svc_res.json() if s["slug"] == "office-receptionist")
+
+        admin_reg = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": settings.super_admin_emails[0],
+                "password": "AdminPassword123!",
+                "full_name": "Platform Owner",
+            },
+        )
+        if admin_reg.status_code in (200, 201):
+            admin_token = admin_reg.json()["access_token"]
+        else:
+            admin_login = await client.post(
+                "/api/v1/auth/login",
+                json={"email": settings.super_admin_emails[0], "password": "AdminPassword123!"},
+            )
+            admin_token = admin_login.json()["access_token"]
+        admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+        client_a = await _register_and_create_tenant(
+            client,
+            email="prompt.preview.a@receptionist.io",
+            full_name="Dr. Sara",
+            tenant_name="Beacon Dental Care",
+            tenant_slug="beacon-dental-care",
+            industry="Clinics / Hospitals",
+        )
+        client_b = await _register_and_create_tenant(
+            client,
+            email="prompt.preview.b@receptionist.io",
+            full_name="Other Owner B",
+            tenant_name="Other Studio B",
+            tenant_slug="other-studio-b",
+        )
+
+        # Subscribe & approve payment for Client A (no Telnyx/Retell live keys configured -> zero PSTN/purchases)
+        sub_res = await client.post(
+            "/api/v1/services/subscribe",
+            json={
+                "service_id": recep_svc["id"],
+                "plan_name": "growth",
+                "billing_interval": "monthly",
+                "price": 399.0,
+            },
+            headers=client_a["headers"],
+        )
+        assert sub_res.status_code in (200, 201)
+
+        approve_res = await client.post(
+            f"/api/v1/admin/tenants/{client_a['tenant_id']}/approve-payment",
+            json={"notes": "Test approval"},
+            headers=admin_headers,
+        )
+        assert approve_res.status_code == 200
+
+        cfg_res = await client.put(
+            "/api/v1/receptionist/config",
+            json={
+                "business_name": "Beacon Dental Care",
+                "operating_hours": "Mon-Sat 8:00 AM - 6:00 PM",
+                "fallback_phone_number": "+14155550123",
+                "greeting_message": "Welcome to Beacon Dental Care!",
+                "faqs_knowledge_base": "Q: Whitening?\nA: Yes, same-day appointments.",
+                "auto_provision": False,
+            },
+            headers=client_a["headers"],
+        )
+        assert cfg_res.status_code == 200
+
+        # 2. GET /receptionist/prompt-preview returns 200 with 4-layer stack metadata
+        prev_res = await client.get("/api/v1/receptionist/prompt-preview", headers=client_a["headers"])
+        assert prev_res.status_code == 200, prev_res.text
+        prev_data = prev_res.json()["data"]
+        assert prev_data["service_key"] == "retell_receptionist"
+        assert prev_data["niche_key"] == "healthcare_dental"
+        assert prev_data["tenant_id"] == client_a["tenant_id"]
+        assert set(prev_data["layers"].keys()) == {"platform", "service", "niche", "tenant"}
+        assert "PLATFORM SAFETY & OPERATING RULES" in prev_data["compiled_prompt"]
+        assert "Beacon Dental Care" in prev_data["compiled_prompt"]
+
+        # 3. Publish a production tenant-layer prompt -> reflected in prompt-preview, provision, and simulate
+        draft_res = await client.post(
+            "/api/v1/prompts",
+            headers=admin_headers,
+            json={
+                "scope_layer": "tenant",
+                "service_key": "retell_receptionist",
+                "niche_key": "healthcare_dental",
+                "tenant_id": client_a["tenant_id"],
+                "name": "Beacon Dental Custom Voice Directive",
+                "template_text": "CUSTOM_TENANT_DIRECTIVE: Always greet callers for {{business_name}} politely.",
+            },
+        )
+        assert draft_res.status_code == 201, draft_res.text
+        prompt_id = draft_res.json()["data"]["id"]
+        prod_res = await client.post(
+            f"/api/v1/prompts/{prompt_id}/transition",
+            headers=admin_headers,
+            json={"target_status": "production"},
+        )
+        assert prod_res.status_code == 200
+
+        prev_updated = await client.get("/api/v1/receptionist/prompt-preview", headers=client_a["headers"])
+        assert prev_updated.status_code == 200
+        upd_data = prev_updated.json()["data"]
+        assert upd_data["layers"]["tenant"]["source"] == "db"
+        assert upd_data["layers"]["tenant"]["version"] >= 1
+        assert "CUSTOM_TENANT_DIRECTIVE" in upd_data["compiled_prompt"]
+
+        # 4. Provision voice stack passes compiled_prompt_prefix into RetellAIAdapter (sandbox mode, zero live PSTN)
+        captured_prefixes = []
+        orig_create_agent = retell_ai_adapter.create_or_update_agent
+
+        async def _spy_create_agent(*args, **kwargs):
+            captured_prefixes.append(kwargs.get("compiled_prompt_prefix"))
+            return await orig_create_agent(*args, **kwargs)
+
+        monkeypatch.setattr(retell_ai_adapter, "create_or_update_agent", _spy_create_agent)
+        prov_res = await client.post("/api/v1/receptionist/provision", headers=client_a["headers"])
+        assert prov_res.status_code == 200, prov_res.text
+        assert len(captured_prefixes) == 1
+        assert captured_prefixes[0] is not None
+        assert "CUSTOM_TENANT_DIRECTIVE" in captured_prefixes[0]
+        assert "PLATFORM SAFETY & OPERATING RULES" in captured_prefixes[0]
+
+        # 5. Simulate voice call incorporates 4-layer stack into AI prompt/system_instruction without failing
+        captured_sim_prompts = []
+        orig_route_ai = ai_router_mod.route_and_execute_ai_task
+
+        async def _spy_route_ai(*args, **kwargs):
+            prompt_txt = kwargs.get("prompt") or (args[1] if len(args) > 1 else "")
+            sys_txt = kwargs.get("system_instruction") or ""
+            captured_sim_prompts.append(f"{sys_txt}\n{prompt_txt}")
+            return await orig_route_ai(*args, **kwargs)
+
+        monkeypatch.setattr(ai_router_mod, "route_and_execute_ai_task", _spy_route_ai)
+        sim_res = await client.post(
+            "/api/v1/receptionist/calls/simulate",
+            json={"caller_name": "Tariq Mahmood", "caller_phone": "+14155550777", "scenario": "faq_inquiry"},
+            headers=client_a["headers"],
+        )
+        assert sim_res.status_code == 200, sim_res.text
+        assert len(captured_sim_prompts) >= 1
+        assert "CUSTOM_TENANT_DIRECTIVE" in captured_sim_prompts[0]
+        assert "PLATFORM SAFETY & OPERATING RULES" in captured_sim_prompts[0]
+
+        # 6. Cross-tenant spoofing on prompt-preview is blocked (403)
+        spoof_prev = await client.get(
+            "/api/v1/receptionist/prompt-preview",
+            headers={**client_b["auth_headers"], "X-Tenant-ID": client_a["tenant_id"]},
+        )
+        assert spoof_prev.status_code == 403

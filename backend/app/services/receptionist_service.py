@@ -48,8 +48,45 @@ from app.schemas.receptionist import (
 )
 from app.services.billing_service import billing_service
 from app.services.notification_service import notification_service
+from app.services.prompt_registry_service import (
+    DEFAULT_NICHE_PROMPTS,
+    DEFAULT_SERVICE_PROMPTS,
+    PLATFORM_SAFETY_BASELINE,
+    prompt_registry_service,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+
+def _resolve_niche_key(industry: Optional[str]) -> str:
+    """Map a tenant industry label to a canonical PromptRegistryService niche key."""
+    ind = (industry or "").strip().lower()
+    if any(
+        k in ind
+        for k in (
+            "clinic",
+            "hospital",
+            "dental",
+            "dentist",
+            "medical",
+            "health",
+            "dermatol",
+            "therapy",
+            "physio",
+            "pharmacy",
+            "veterinary",
+        )
+    ):
+        return "healthcare_dental"
+    if any(k in ind for k in ("ecommerce", "e-commerce", "retail", "shop", "store")):
+        return "ecommerce"
+    if any(k in ind for k in ("real estate", "real_estate", "property", "realty", "broker")):
+        return "real_estate"
+    if any(k in ind for k in ("hotel", "hospitality", "resort", "restaurant", "travel", "lodging")):
+        return "hotels_hospitality"
+    if any(k in ind for k in ("law", "legal", "attorney", "accounting", "cpa", "financ", "consult", "agency")):
+        return "professional_services"
+    return "general_business"
 
 
 def _mask_secret(raw: Optional[str]) -> Optional[str]:
@@ -325,6 +362,75 @@ class ReceptionistService:
         row = res.scalar_one_or_none()
         return self._to_config_dict(row) if row else None
 
+    async def get_compiled_prompt_preview(
+        self,
+        session: AsyncSession,
+        tenant_id: uuid.UUID,
+    ) -> Dict[str, Any]:
+        """Compile the 4-layer prompt stack for this tenant's Office Receptionist with safe fallback."""
+        t_res = await session.execute(select(Tenant).where(Tenant.id == tenant_id))
+        tenant = t_res.scalar_one_or_none()
+        c_res = await session.execute(
+            select(ReceptionistConfig).where(ReceptionistConfig.tenant_id == tenant_id)
+        )
+        cfg = c_res.scalar_one_or_none()
+
+        niche_key = _resolve_niche_key(tenant.industry if tenant else None)
+        business_name = (cfg.business_name if cfg and cfg.business_name else None) or (
+            tenant.name if tenant else "Client Workspace"
+        )
+        operating_hours = (
+            cfg.operating_hours if cfg and cfg.operating_hours else "Mon-Fri 9:00 AM - 6:00 PM"
+        )
+        greeting_message = (
+            cfg.greeting_message
+            if cfg and cfg.greeting_message
+            else f"Hello! Thank you for calling {business_name}. How may I assist you today?"
+        )
+        fallback_phone = cfg.fallback_phone_number if cfg and cfg.fallback_phone_number else ""
+        variables = {
+            "business_name": business_name,
+            "operating_hours": operating_hours,
+            "greeting_message": greeting_message,
+            "fallback_phone": fallback_phone,
+        }
+
+        try:
+            return await prompt_registry_service.render_prompt_stack(
+                session,
+                service_key="retell_receptionist",
+                niche_key=niche_key,
+                tenant_id=tenant_id,
+                variables=variables,
+                include_drafts=False,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Prompt registry lookup failed; using deterministic 4-layer baseline fallback",
+                tenant_id=str(tenant_id),
+                error=str(exc),
+            )
+            fallback_compiled = "\n\n---\n\n".join(
+                [
+                    PLATFORM_SAFETY_BASELINE,
+                    DEFAULT_SERVICE_PROMPTS["retell_receptionist"],
+                    DEFAULT_NICHE_PROMPTS[niche_key],
+                    f"TENANT CONTEXT:\n- Business: {business_name}",
+                ]
+            )
+            return {
+                "service_key": "retell_receptionist",
+                "niche_key": niche_key,
+                "tenant_id": str(tenant_id),
+                "layers": {
+                    "platform": {"version": 0, "source": "baseline"},
+                    "service": {"version": 0, "source": "default"},
+                    "niche": {"version": 0, "source": "default"},
+                    "tenant": {"version": 0, "source": "fallback"},
+                },
+                "compiled_prompt": fallback_compiled,
+            }
+
     async def upsert_config(
         self,
         session: AsyncSession,
@@ -516,6 +622,13 @@ class ReceptionistService:
         row.telnyx_phone_id = telnyx_res["phone_id"]
 
         # 2. Provision or update dedicated Retell AI LLM + Voice Agent + link Telnyx number
+        compiled_prompt_prefix: Optional[str] = None
+        try:
+            prompt_stack = await self.get_compiled_prompt_preview(session, tenant_id)
+            compiled_prompt_prefix = prompt_stack.get("compiled_prompt")
+        except Exception as exc:
+            logger.warning("Prompt stack preview failed during provisioning", error=str(exc))
+
         retell_res = await retell_ai_adapter.create_or_update_agent(
             api_key=master["retell_api_key"],
             tenant_id=str(tenant_id),
@@ -532,6 +645,7 @@ class ReceptionistService:
             existing_agent_id=row.retell_agent_id,
             telnyx_sip_username=master["telnyx_sip_username"],
             telnyx_sip_password=master["telnyx_sip_password"],
+            compiled_prompt_prefix=compiled_prompt_prefix,
         )
         row.retell_llm_id = retell_res["retell_llm_id"]
         row.retell_agent_id = retell_res["retell_agent_id"]
@@ -858,6 +972,14 @@ class ReceptionistService:
             else (cfg.faqs_knowledge_base or "Professional services and consultations.")[:300]
         )
 
+        compiled_stack: Optional[Dict[str, Any]] = None
+        try:
+            compiled_stack = await self.get_compiled_prompt_preview(session, tenant_id)
+        except Exception as exc:
+            logger.warning("Prompt stack preview failed during simulation", error=str(exc))
+        compiled_prefix = (compiled_stack or {}).get("compiled_prompt") or ""
+        prompt_header = f"{compiled_prefix}\n\n---\n\n" if compiled_prefix else ""
+
         if request.scenario == "emergency_transfer":
             log = ReceptionistCallLog(
                 tenant_id=tenant_id,
@@ -879,13 +1001,18 @@ class ReceptionistService:
                     f"Caller: I have an urgent issue and need to speak with a real person immediately.\n"
                     f"AI: Understood — transferring you live to our team at {cfg.fallback_phone_number} right now."
                 ),
-                metadata_={"simulated": True, "scenario": request.scenario},
+                metadata_={
+                    "simulated": True,
+                    "scenario": request.scenario,
+                    "prompt_layers": (compiled_stack or {}).get("layers"),
+                },
             )
             session.add(log)
         elif request.scenario == "faq_inquiry":
             ai_faq = await route_and_execute_ai_task(
                 task_type="whatsapp_reply",
                 prompt=(
+                    f"{prompt_header}"
                     f"You are the AI Voice Receptionist for {cfg.business_name} (Hours: {cfg.operating_hours}).\n"
                     f"Knowledge Base: {rag_context}\n"
                     f"Caller ({request.caller_name}) asks: '{request.notes or 'What are your hours and main services?'}'\n"
@@ -915,7 +1042,12 @@ class ReceptionistService:
                     f"Caller: {request.notes or 'What are your business hours and services?'}\n"
                     f"AI: {ai_spoken}"
                 ),
-                metadata_={"simulated": True, "scenario": request.scenario, "llm_model": ai_faq.model},
+                metadata_={
+                    "simulated": True,
+                    "scenario": request.scenario,
+                    "llm_model": ai_faq.model,
+                    "prompt_layers": (compiled_stack or {}).get("layers"),
+                },
             )
             session.add(log)
         else:
@@ -937,6 +1069,7 @@ class ReceptionistService:
             ai_book = await route_and_execute_ai_task(
                 task_type="whatsapp_reply",
                 prompt=(
+                    f"{prompt_header}"
                     f"You are the AI Voice Receptionist for {cfg.business_name}. "
                     f"Confirm to caller {request.caller_name} that their appointment is booked for tomorrow at 2:00 PM UTC "
                     f"(Reference: {booking['booking_uid']}) and mention one helpful detail from: {rag_context[:180]}. "
@@ -973,6 +1106,7 @@ class ReceptionistService:
                 "scenario": "appointment_booking",
                 "booking": booking,
                 "llm_model": ai_book.model,
+                "prompt_layers": (compiled_stack or {}).get("layers"),
             }
 
         await session.commit()

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Navbar } from "@/components/shared/Navbar";
 import { Sidebar } from "@/components/shared/Sidebar";
 import { apiRequest } from "@/lib/api";
@@ -29,7 +30,25 @@ import {
   AlertOctagon,
   CheckCircle,
   AlertCircle,
+  ArrowRight,
 } from "lucide-react";
+
+const PAKISTAN_CITIES = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad"];
+
+function mergeCountriesWithPakistan(list: string[]): string[] {
+  const merged = [...list];
+  if (!merged.some((c) => c.toLowerCase() === "pakistan")) {
+    merged.push("Pakistan");
+  }
+  return merged;
+}
+
+function mergeCitiesWithPakistan(map: Record<string, string[]>): Record<string, string[]> {
+  return {
+    ...map,
+    Pakistan: map.Pakistan && map.Pakistan.length > 0 ? map.Pakistan : PAKISTAN_CITIES,
+  };
+}
 
 type HunterTab = "call_list" | "control" | "finder" | "demos" | "followups" | "kanban";
 
@@ -44,10 +63,19 @@ export default function LeadHunterPage() {
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const [overview, setOverview] = useState<HunterOverviewData | null>(null);
-  const [countries, setCountries] = useState<string[]>(["USA", "UK", "Canada", "Australia", "UAE", "Singapore"]);
+  const [countries, setCountries] = useState<string[]>([
+    "USA",
+    "UK",
+    "Pakistan",
+    "Canada",
+    "Australia",
+    "UAE",
+    "Singapore",
+  ]);
   const [citiesByCountry, setCitiesByCountry] = useState<Record<string, string[]>>({
     USA: ["New York", "Los Angeles", "Houston", "Miami", "Chicago"],
     UK: ["London", "Manchester"],
+    Pakistan: PAKISTAN_CITIES,
     Canada: ["Toronto"],
     Australia: ["Sydney"],
     UAE: ["Dubai"],
@@ -77,8 +105,12 @@ export default function LeadHunterPage() {
       ]);
       if (ovRes.data) setOverview(ovRes.data);
       if (catRes.data) {
-        if (Array.isArray(catRes.data.countries)) setCountries(catRes.data.countries);
-        if (catRes.data.cities_by_country) setCitiesByCountry(catRes.data.cities_by_country);
+        if (Array.isArray(catRes.data.countries)) {
+          setCountries(mergeCountriesWithPakistan(catRes.data.countries));
+        }
+        if (catRes.data.cities_by_country) {
+          setCitiesByCountry(mergeCitiesWithPakistan(catRes.data.cities_by_country));
+        }
         if (Array.isArray(catRes.data.categories)) setCategories(catRes.data.categories);
       }
       if (Array.isArray(leadsRes.data)) setLeads(leadsRes.data);
@@ -493,14 +525,23 @@ export default function LeadHunterPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={loadWorkspace}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-blue-500 px-3.5 py-2 text-xs font-semibold text-white"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/revenue-intelligence"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 hover:bg-emerald-900/50 px-3.5 py-2 text-xs font-bold text-emerald-300"
+              >
+                <span>15-Agent Revenue Intel &amp; Demo Studio</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={loadWorkspace}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-blue-500 px-3.5 py-2 text-xs font-semibold text-white"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
 
           {/* CRITICAL HUMAN HANDOVER RED BANNER */}

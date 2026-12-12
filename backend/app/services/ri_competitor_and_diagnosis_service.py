@@ -24,6 +24,7 @@ from app.database.models.service import Service
 from app.services.ri_crawler_and_discovery_service import ri_crawler_and_discovery_service
 from app.services.ri_network_safety import normalize_phone_e164
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -94,10 +95,21 @@ class RiCompetitorAndDiagnosisService:
                 "opt_out_notice": "Reply STOP or click Unsubscribe at any time to opt out of future messages.",
             },
         )
-        session.add(row)
-        await session.commit()
-        await session.refresh(row)
-        return row
+        try:
+            async with session.begin_nested():
+                session.add(row)
+                await session.flush()
+            await session.commit()
+            await session.refresh(row)
+            return row
+        except IntegrityError:
+            retry_res = await session.execute(
+                select(RiTenantSettings).where(RiTenantSettings.tenant_id == tenant_id)
+            )
+            existing = retry_res.scalar_one_or_none()
+            if existing:
+                return existing
+            raise
 
     async def analyze_competitors_for_lead(
         self,

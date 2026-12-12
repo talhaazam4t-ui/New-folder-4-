@@ -13,6 +13,7 @@ import {
   Copy,
   Check,
   Sparkles,
+  AlertTriangle,
 } from "lucide-react";
 
 interface Props {
@@ -42,6 +43,13 @@ export function DemoApprovalTab({
   const [chatInput, setChatInput] = useState("What are your hours and pricing?");
   const [chatLog, setChatLog] = useState<Array<{ from: string; text: string }>>([]);
   const [copiedLi, setCopiedLi] = useState(false);
+  const [pendingConfirmSend, setPendingConfirmSend] = useState<{
+    demoId: string;
+    mode: "approve_and_send" | "send_approved";
+    channel: "email" | "linkedin" | "whatsapp";
+    businessName: string;
+    recipient: string;
+  } | null>(null);
 
   const filtered = demos.filter((d) => d.status === statusTab);
   const active = filtered.find((d) => d.id === selectedId) || filtered[0] || null;
@@ -95,6 +103,56 @@ export function DemoApprovalTab({
 
   return (
     <div className="space-y-4">
+      {/* Confirmation Modal for Outbound Dispatch */}
+      {pendingConfirmSend && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="max-w-md w-full rounded-xl border border-amber-500/60 bg-slate-900 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="text-xs">
+                <h3 className="text-sm font-bold text-white">
+                  {pendingConfirmSend.mode === "approve_and_send"
+                    ? "Confirm Approve & Dispatch"
+                    : "Confirm Outbound Dispatch"}
+                </h3>
+                <p className="text-slate-300 mt-1">
+                  You are about to send outreach via{" "}
+                  <b className="uppercase text-blue-300">{pendingConfirmSend.channel}</b> to{" "}
+                  <b className="text-emerald-300">{pendingConfirmSend.recipient}</b> for{" "}
+                  <b>{pendingConfirmSend.businessName}</b>.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                disabled={busyDemoId === pendingConfirmSend.demoId}
+                onClick={() => setPendingConfirmSend(null)}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyDemoId === pendingConfirmSend.demoId}
+                onClick={() => {
+                  const req = pendingConfirmSend;
+                  setPendingConfirmSend(null);
+                  if (req.mode === "approve_and_send") {
+                    onApproveAndSend(req.demoId, req.channel);
+                  } else {
+                    onSendApproved(req.demoId, req.channel);
+                  }
+                }}
+                className="rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 px-4 py-1.5 text-xs font-bold text-white"
+              >
+                Confirm &amp; Dispatch
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Draft / Approved / Sent Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2 text-xs">
@@ -226,7 +284,15 @@ export function DemoApprovalTab({
                       <button
                         type="button"
                         disabled={busyDemoId === active.id || !emailOn}
-                        onClick={() => onApproveAndSend(active.id, "email")}
+                        onClick={() =>
+                          setPendingConfirmSend({
+                            demoId: active.id,
+                            mode: "approve_and_send",
+                            channel: "email",
+                            businessName: active.lead?.business_name || "Prospect",
+                            recipient: active.lead?.email || "No email on file",
+                          })
+                        }
                         title={!emailOn ? "Turn ON Auto Email Sender in Control Panel first" : "Approve & send via Email"}
                         className="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 px-3 py-1.5 text-xs font-bold text-white"
                       >
@@ -248,7 +314,15 @@ export function DemoApprovalTab({
                       <button
                         type="button"
                         disabled={busyDemoId === active.id || !emailOn}
-                        onClick={() => onSendApproved(active.id, "email")}
+                        onClick={() =>
+                          setPendingConfirmSend({
+                            demoId: active.id,
+                            mode: "send_approved",
+                            channel: "email",
+                            businessName: active.lead?.business_name || "Prospect",
+                            recipient: active.lead?.email || "No email on file",
+                          })
+                        }
                         className="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 px-3 py-1.5 text-xs font-bold text-white"
                       >
                         <Mail className="h-3.5 w-3.5" /> Send Email {!emailOn && "(Switch OFF)"}
@@ -265,7 +339,15 @@ export function DemoApprovalTab({
                         <button
                           type="button"
                           disabled={busyDemoId === active.id}
-                          onClick={() => onSendApproved(active.id, "linkedin")}
+                          onClick={() =>
+                            setPendingConfirmSend({
+                              demoId: active.id,
+                              mode: "send_approved",
+                              channel: "linkedin",
+                              businessName: active.lead?.business_name || "Prospect",
+                              recipient: active.lead?.linkedin_url || "LinkedIn DM",
+                            })
+                          }
                           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200"
                         >
                           Log LinkedIn Draft Sent
@@ -275,7 +357,15 @@ export function DemoApprovalTab({
                         <button
                           type="button"
                           disabled={busyDemoId === active.id || !waOn}
-                          onClick={() => onSendApproved(active.id, "whatsapp")}
+                          onClick={() =>
+                            setPendingConfirmSend({
+                              demoId: active.id,
+                              mode: "send_approved",
+                              channel: "whatsapp",
+                              businessName: active.lead?.business_name || "Prospect",
+                              recipient: active.lead?.phone || "No phone on file",
+                            })
+                          }
                           className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 px-3 py-1.5 text-xs font-bold text-white"
                         >
                           Send UAE WhatsApp {!waOn && "(Switch OFF)"}

@@ -1,45 +1,72 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AdminNavbar } from "@/components/admin/AdminNavbar";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { Navbar } from "@/components/shared/Navbar";
 import { Sidebar } from "@/components/shared/Sidebar";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, getBackendUrl } from "@/lib/api";
 import { getActiveTenant, getAuthToken, isSuperAdminUser, setActiveTenant } from "@/lib/auth";
+import { RiDiscoveryTab } from "@/components/revenue-intelligence/RiDiscoveryTab";
+import { RiDiagnosisTab } from "@/components/revenue-intelligence/RiDiagnosisTab";
+import { RiProposalsTab } from "@/components/revenue-intelligence/RiProposalsTab";
+import { RiDemoStudioTab } from "@/components/revenue-intelligence/RiDemoStudioTab";
+import { RiApprovalsTab } from "@/components/revenue-intelligence/RiApprovalsTab";
+import { RiJobsAndLogsTab } from "@/components/revenue-intelligence/RiJobsAndLogsTab";
+import {
+  RiLead,
+  RiMxResult,
+  RiProposalItem,
+  RiSource,
+  RiTab,
+  formatShortTimestamp,
+  getMxBadgeMeta,
+} from "@/components/revenue-intelligence/types";
 import {
   Activity,
-  AlertTriangle,
   BarChart3,
   Building2,
-  CheckCircle2,
   DollarSign,
   Download,
   FileText,
   Globe,
   Layers,
-  Play,
+  MailCheck,
   PhoneMissed,
+  Play,
   RefreshCw,
-  Search,
   Settings,
   ShieldAlert,
   Sparkles,
-  Target,
   Video,
-  XCircle,
 } from "lucide-react";
 
-type RiTab =
-  | "overview"
-  | "discovery"
-  | "competitors"
-  | "diagnosis"
-  | "pdf_proposals"
-  | "demo_studio"
-  | "approvals"
-  | "agents_jobs"
-  | "settings_cost";
+function parseUserSuppliedItems(rawText: string): Array<Record<string, string>> {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const items: Array<Record<string, string>> = [];
+  for (const line of lines) {
+    if (line.includes("|")) {
+      const [left, right] = line.split("|", 2).map((p) => p.trim());
+      if (left && right) {
+        items.push({ business_name: left, website: right });
+      } else if (left) {
+        items.push(
+          left.includes(".") || left.startsWith("http")
+            ? { website: left }
+            : { business_name: left }
+        );
+      }
+    } else if (line.toLowerCase().startsWith("http") || line.includes(".")) {
+      items.push({ website: line });
+    } else {
+      items.push({ business_name: line });
+    }
+  }
+  return items;
+}
 
 export default function RevenueIntelligencePage() {
   const [activeTab, setActiveTab] = useState<RiTab>("overview");
@@ -51,13 +78,15 @@ export default function RevenueIntelligencePage() {
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const [overview, setOverview] = useState<any>(null);
-  const [sources, setSources] = useState<any[]>([]);
-  const [leads, setLeads] = useState<any[]>([]);
+  const [sources, setSources] = useState<RiSource[]>([]);
+  const [leads, setLeads] = useState<RiLead[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string>("");
   const [diagnosisData, setDiagnosisData] = useState<any>(null);
   const [competitorData, setCompetitorData] = useState<any>(null);
   const [evidenceList, setEvidenceList] = useState<any[]>([]);
-  const [marketReport, setMarketReport] = useState<any>(null);
+  const [proposals, setProposals] = useState<RiProposalItem[]>([]);
+  const [lastCrawlResult, setLastCrawlResult] = useState<any>(null);
+  const [adhocMxResult, setAdhocMxResult] = useState<RiMxResult | null>(null);
   const [demos, setDemos] = useState<any[]>([]);
   const [assets, setAssets] = useState<any[]>([]);
   const [approvals, setApprovals] = useState<any[]>([]);
@@ -67,11 +96,17 @@ export default function RevenueIntelligencePage() {
   const [riSettings, setRiSettings] = useState<any>(null);
   const [calcResult, setCalcResult] = useState<any>(null);
 
-  // Discovery Form
+  // Discovery Form & Filters
   const [country, setCountry] = useState("USA");
   const [city, setCity] = useState("New York");
   const [category, setCategory] = useState("Dental Clinic");
   const [specialty, setSpecialty] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
+  const [keywords, setKeywords] = useState("");
+  const [requireWebsite, setRequireWebsite] = useState(false);
+  const [requirePhone, setRequirePhone] = useState(false);
+  const [crawlWebsites, setCrawlWebsites] = useState(true);
+  const [userUrlsText, setUserUrlsText] = useState("");
   const [maxResults, setMaxResults] = useState(10);
   const [sourceRegionFilter, setSourceRegionFilter] = useState("");
   const [sourceVerticalFilter, setSourceVerticalFilter] = useState("");
@@ -81,7 +116,7 @@ export default function RevenueIntelligencePage() {
   const [demoDuration, setDemoDuration] = useState(60);
   const [demoVoice, setDemoVoice] = useState("auto");
 
-  // Revenue Calculator Form (synced with Dental Clinic baseline benchmark: 28 calls/day)
+  // Revenue Calculator Form
   const [calcCalls, setCalcCalls] = useState(28);
   const [calcUnans, setCalcUnans] = useState(0.22);
   const [calcConv, setCalcConv] = useState(0.25);
@@ -91,15 +126,40 @@ export default function RevenueIntelligencePage() {
   const [shopperPhone, setShopperPhone] = useState("");
   const [shopperBasis, setShopperBasis] = useState("sandbox_test_line");
   const [shopperOutcome, setShopperOutcome] = useState("voicemail");
-  const [shopperNotes, setShopperNotes] = useState("");
 
-  // Authenticated Asset Preview (Inline MP4/GIF Player + Draft Editor)
+  // Authenticated Asset Preview (Inline MP4/GIF Player with URL cleanup)
   const [videoPreviewByDemo, setVideoPreviewByDemo] = useState<
     Record<string, { url: string; contentType: string }>
   >({});
-  const [editingApprovalId, setEditingApprovalId] = useState<string | null>(null);
-  const [editSubject, setEditSubject] = useState("");
-  const [editBody, setEditBody] = useState("");
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const urls = previewUrlsRef.current;
+    return () => {
+      urls.forEach((u) => {
+        try {
+          URL.revokeObjectURL(u);
+        } catch {
+          // ignore
+        }
+      });
+      urls.clear();
+    };
+  }, []);
+
+  const loadLeadScopedData = useCallback(async (leadId: string) => {
+    if (!leadId) return;
+    try {
+      const [evRes, propRes] = await Promise.all([
+        apiRequest<any>(`/api/v1/revenue-intelligence/leads/${leadId}/evidence`),
+        apiRequest<any>(`/api/v1/revenue-intelligence/proposals?lead_id=${encodeURIComponent(leadId)}`),
+      ]);
+      setEvidenceList(Array.isArray(evRes?.data) ? evRes.data : []);
+      setProposals(Array.isArray(propRes?.data) ? propRes.data : []);
+    } catch {
+      // keep empty on error
+    }
+  }, []);
 
   const loadCoreData = useCallback(async () => {
     const token = getAuthToken();
@@ -160,10 +220,14 @@ export default function RevenueIntelligencePage() {
         ]);
       setOverview(ovRes?.data || null);
       setSources(srcRes?.data || []);
-      const leadList = leadsRes?.data || [];
+      const leadList: RiLead[] = leadsRes?.data || [];
       setLeads(leadList);
       if (leadList.length > 0) {
-        setSelectedLeadId((prev) => prev || leadList[0].id);
+        setSelectedLeadId((prev) =>
+          prev && leadList.some((l) => l.id === prev) ? prev : leadList[0].id
+        );
+      } else {
+        setSelectedLeadId("");
       }
       setApprovals(appRes?.data || []);
       setJobs(jobRes?.data || []);
@@ -183,10 +247,43 @@ export default function RevenueIntelligencePage() {
     loadCoreData();
   }, [loadCoreData]);
 
+  // Stale-state fix: whenever selectedLeadId changes, clear stale lead-specific outputs & reload evidence/proposals
+  useEffect(() => {
+    setDiagnosisData(null);
+    setCompetitorData(null);
+    setEvidenceList([]);
+    setProposals([]);
+    setLastCrawlResult(null);
+
+    if (!selectedLeadId || !activeTenantId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [evRes, propRes] = await Promise.all([
+          apiRequest<any>(`/api/v1/revenue-intelligence/leads/${selectedLeadId}/evidence`),
+          apiRequest<any>(
+            `/api/v1/revenue-intelligence/proposals?lead_id=${encodeURIComponent(selectedLeadId)}`
+          ),
+        ]);
+        if (!cancelled) {
+          setEvidenceList(Array.isArray(evRes?.data) ? evRes.data : []);
+          setProposals(Array.isArray(propRes?.data) ? propRes.data : []);
+        }
+      } catch {
+        // ignore transient error
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedLeadId, activeTenantId]);
+
   const handleDiscover = async () => {
     setBusy("discover");
     setBanner(null);
     try {
+      const parsedUserItems = parseUserSuppliedItems(userUrlsText);
       const res = await apiRequest<any>("/api/v1/revenue-intelligence/discover", {
         method: "POST",
         body: JSON.stringify({
@@ -194,8 +291,13 @@ export default function RevenueIntelligencePage() {
           city,
           category,
           specialty: specialty || undefined,
+          neighborhood: neighborhood || undefined,
+          keywords: keywords || undefined,
+          require_website: requireWebsite,
+          require_phone: requirePhone,
           max_results: maxResults,
-          crawl_websites: true,
+          crawl_websites: crawlWebsites,
+          user_supplied_items: parsedUserItems.length > 0 ? parsedUserItems : undefined,
         }),
       });
       if (!res?.success) {
@@ -214,8 +316,155 @@ export default function RevenueIntelligencePage() {
     }
   };
 
+  const handleImportApolloCsv = async (csvText: string) => {
+    setBusy("apollo_csv");
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>("/api/v1/lead-hunter/import-apollo-csv", {
+        method: "POST",
+        body: JSON.stringify({
+          csv_text: csvText,
+          default_country: country,
+          default_city: city,
+          default_category: category,
+          inspect_websites: true,
+        }),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Apollo CSV import failed" });
+        return;
+      }
+      setBanner({
+        type: "ok",
+        text: `Imported ${res?.data?.imported || 0} & merged ${res?.data?.updated || 0} Apollo Free leads (${res?.data?.hot_leads_count || 0} Hot Leads 80+).`,
+      });
+      await loadCoreData();
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Apollo CSV import failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleProbeSource = async (sourceKey: string) => {
+    setBusy(`probe_${sourceKey}`);
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/sources/${sourceKey}/probe`, {
+        method: "POST",
+      });
+      if (!res?.success || !res?.data) {
+        setBanner({ type: "err", text: res?.error?.message || "Source probe failed" });
+        return;
+      }
+      const updated = res.data as RiSource;
+      setSources((prev) => prev.map((s) => (s.key === sourceKey ? { ...s, ...updated } : s)));
+      setBanner({
+        type: "ok",
+        text: `Probed ${updated.name || sourceKey}: ${updated.availability} (robots: ${updated.robots_status || "checked"}).`,
+      });
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Source probe failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleCrawlLead = async (leadId: string, forceRefresh: boolean) => {
+    if (!leadId) return;
+    setSelectedLeadId(leadId);
+    setBusy(`crawl_${leadId}`);
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>(
+        `/api/v1/revenue-intelligence/leads/${leadId}/crawl?force_refresh=${forceRefresh ? "true" : "false"}`,
+        { method: "POST" }
+      );
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Website crawl failed" });
+        return;
+      }
+      const data = res.data || {};
+      if (data.crawled === false) {
+        setBanner({ type: "err", text: `Crawl skipped: ${data.reason || "unavailable"}` });
+      } else {
+        setLastCrawlResult({ lead_id: leadId, ...data });
+        setBanner({
+          type: "ok",
+          text: `${data.cached ? "24h Cache Hit" : "Live Crawl Completed"}: ${(data.pages_crawled || []).length} page(s), ${data.sitemap_urls_discovered ?? 0} sitemap URLs, MX: ${data.email_mx_status || "unchecked"}.`,
+        });
+      }
+      await loadCoreData();
+      await loadLeadScopedData(leadId);
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Website crawl failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleCheckLeadMx = async (leadId: string) => {
+    if (!leadId) return;
+    const leadObj = leads.find((l) => l.id === leadId);
+    setBusy(`mx_${leadId}`);
+    setBanner(null);
+    try {
+      const target = (leadObj?.email || leadObj?.website || "").trim();
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/leads/${leadId}/check-mx`, {
+        method: "POST",
+        body: JSON.stringify(target ? { email_or_domain: target } : {}),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "MX check failed" });
+        return;
+      }
+      const mx = res.data || {};
+      setLastCrawlResult((prev: any) =>
+        prev && prev.lead_id === leadId
+          ? {
+              ...prev,
+              email_mx_status: mx.mx_status ?? prev.email_mx_status,
+              email_mx_hosts: mx.mx_hosts ?? prev.email_mx_hosts,
+              mx_checked_at: new Date().toISOString(),
+            }
+          : prev
+      );
+      setBanner({
+        type: "ok",
+        text: `MX Check (${mx.domain || "target"}): ${mx.mx_status} (${(mx.mx_hosts || []).join(", ") || "no MX hosts"}) [verified: false].`,
+      });
+      await loadCoreData();
+      await loadLeadScopedData(leadId);
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "MX check failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleCheckAdhocMx = async (emailOrDomain: string) => {
+    setBusy("mx_adhoc");
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>("/api/v1/revenue-intelligence/check-mx", {
+        method: "POST",
+        body: JSON.stringify({ email_or_domain: emailOrDomain }),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Ad-hoc MX lookup failed" });
+        return;
+      }
+      setAdhocMxResult(res.data || null);
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Ad-hoc MX lookup failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleRunFullPipeline = async (leadId: string) => {
     if (!leadId) return;
+    setSelectedLeadId(leadId);
     setBusy(`pipeline_${leadId}`);
     setBanner(null);
     try {
@@ -236,6 +485,7 @@ export default function RevenueIntelligencePage() {
         text: `15-Agent Pipeline finished for ${res?.data?.business_name}: Score ${res?.data?.score}/100 | PDF, Proposal & 8-Scene Demo generated!`,
       });
       await loadCoreData();
+      await loadLeadScopedData(leadId);
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Pipeline execution failed" });
     } finally {
@@ -247,17 +497,16 @@ export default function RevenueIntelligencePage() {
     if (!leadId) return;
     setBusy(`diag_${leadId}`);
     try {
-      const [dRes, cRes, eRes, mRes] = await Promise.all([
+      const [dRes, cRes, eRes] = await Promise.all([
         apiRequest<any>(`/api/v1/revenue-intelligence/leads/${leadId}/diagnose`, { method: "POST" }),
         apiRequest<any>(`/api/v1/revenue-intelligence/leads/${leadId}/competitors`, { method: "POST" }),
         apiRequest<any>(`/api/v1/revenue-intelligence/leads/${leadId}/evidence`),
-        apiRequest<any>("/api/v1/revenue-intelligence/market-report"),
       ]);
       setDiagnosisData(dRes?.data || null);
       setCompetitorData(cRes?.data || null);
       setEvidenceList(eRes?.data || []);
-      setMarketReport(mRes?.data || null);
       setBanner({ type: "ok", text: `Diagnosis & Competitor SWOT completed (Score: ${dRes?.data?.score}/100).` });
+      await loadCoreData();
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Diagnosis failed" });
     } finally {
@@ -271,10 +520,37 @@ export default function RevenueIntelligencePage() {
     try {
       await apiRequest<any>(`/api/v1/revenue-intelligence/leads/${leadId}/generate-pdf`, { method: "POST" });
       await apiRequest<any>(`/api/v1/revenue-intelligence/leads/${leadId}/generate-proposal`, { method: "POST" });
-      setBanner({ type: "ok", text: "18-Section Branded Audit PDF & Personalized Proposal PDF generated!" });
+      setBanner({ type: "ok", text: "18-Section Branded Audit PDF & Personalized Proposal generated!" });
       await loadCoreData();
+      await loadLeadScopedData(leadId);
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "PDF generation failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleSaveProposalDraft = async (
+    proposalId: string,
+    payload: { email_subject: string; email_body: string; whatsapp_optin_draft: string }
+  ) => {
+    setBusy(`prop_${proposalId}`);
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/proposals/${proposalId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Failed to save proposal draft" });
+        return;
+      }
+      setProposals((prev) =>
+        prev.map((p) => (p.proposal_id === proposalId ? { ...p, ...res.data } : p))
+      );
+      setBanner({ type: "ok", text: "Proposal email & WhatsApp draft saved cleanly!" });
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Failed to save proposal draft" });
     } finally {
       setBusy(null);
     }
@@ -301,13 +577,55 @@ export default function RevenueIntelligencePage() {
     }
   };
 
-  const handleApprovalDecision = async (itemId: string, decision: string) => {
+  const handleRegenerateDemo = async (
+    demoId: string,
+    payload: {
+      demo_type: string;
+      duration_seconds: number;
+      voice: string;
+      custom_script?: Record<string, any>;
+    }
+  ) => {
+    setBusy(`demo_regen_${demoId}`);
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/demos/${demoId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Demo regeneration failed" });
+        return;
+      }
+      setBanner({ type: "ok", text: "Demo video, narration audio & WebVTT subtitles regenerated!" });
+      await loadCoreData();
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Demo regeneration failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleApprovalDecision = async (
+    itemId: string,
+    decision: string,
+    options?: {
+      edited_subject?: string;
+      edited_body?: string;
+      rejection_reason?: string;
+      scheduled_for?: string;
+    }
+  ) => {
     setBusy(`app_${itemId}`);
     try {
-      await apiRequest<any>(`/api/v1/revenue-intelligence/approvals/${itemId}/decide`, {
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/approvals/${itemId}/decide`, {
         method: "POST",
-        body: JSON.stringify({ decision }),
+        body: JSON.stringify({ decision, ...(options || {}) }),
       });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Approval action failed" });
+        return;
+      }
       setBanner({ type: "ok", text: `Outreach item marked '${decision}'.` });
       await loadCoreData();
     } catch (err: any) {
@@ -320,11 +638,111 @@ export default function RevenueIntelligencePage() {
   const handleSendApproved = async (itemId: string) => {
     setBusy(`send_${itemId}`);
     try {
-      await apiRequest<any>(`/api/v1/revenue-intelligence/approvals/${itemId}/send`, { method: "POST" });
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/approvals/${itemId}/send`, {
+        method: "POST",
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Dispatch blocked by compliance guardrails" });
+        return;
+      }
       setBanner({ type: "ok", text: "Approved outreach dispatched with full compliance logging!" });
       await loadCoreData();
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Dispatch blocked by compliance guardrails" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleRecordOptOut = async (payload: {
+    channel: string;
+    value: string;
+    reason: string;
+  }) => {
+    setBusy("sup_optout");
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>("/api/v1/revenue-intelligence/suppression/opt-out", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Failed to record opt-out" });
+        return;
+      }
+      setBanner({
+        type: "ok",
+        text: `Suppression recorded: ${res?.data?.value_normalized} (${res?.data?.status} — ${res?.data?.reason}).`,
+      });
+      await loadCoreData();
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Failed to record opt-out" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleRecordOptIn = async (payload: {
+    channel: string;
+    value: string;
+    reason: string;
+    inbound_message?: string;
+  }) => {
+    setBusy("sup_optin");
+    setBanner(null);
+    try {
+      const res = await apiRequest<any>("/api/v1/revenue-intelligence/suppression/opt-in", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Failed to record opt-in" });
+        return;
+      }
+      const isStopped = res?.data?.status === "suppressed";
+      setBanner({
+        type: isStopped ? "err" : "ok",
+        text: isStopped
+          ? `STOP keyword detected! Enforced permanent suppression for ${res?.data?.value_normalized} (${res?.data?.reason}).`
+          : `Verified Opt-In recorded for ${res?.data?.value_normalized} (${res?.data?.channel}).`,
+      });
+      await loadCoreData();
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Failed to record opt-in" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleCancelJob = async (jobId: string) => {
+    setBusy(`job_cancel_${jobId}`);
+    try {
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/jobs/${jobId}/cancel`, {
+        method: "POST",
+      });
+      if (res?.success) {
+        setBanner({ type: "ok", text: "Background job cancelled." });
+        await loadCoreData();
+      } else {
+        setBanner({ type: "err", text: res?.error?.message || "Failed to cancel job" });
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleRetryJob = async (jobId: string) => {
+    setBusy(`job_retry_${jobId}`);
+    try {
+      const res = await apiRequest<any>(`/api/v1/revenue-intelligence/jobs/${jobId}/retry`, {
+        method: "POST",
+      });
+      if (res?.success) {
+        setBanner({ type: "ok", text: "Pipeline job retried cleanly." });
+        await loadCoreData();
+      } else {
+        setBanner({ type: "err", text: res?.error?.message || "Failed to retry job" });
+      }
     } finally {
       setBusy(null);
     }
@@ -352,25 +770,26 @@ export default function RevenueIntelligencePage() {
     }
   };
 
-  const fetchAuthenticatedBlob = async (
-    assetId: string
-  ): Promise<{ url: string; contentType: string } | null> => {
-    const token = getAuthToken();
-    const tid = activeTenantId || getActiveTenant()?.id;
-    if (!token || !tid) return null;
-    const resp = await fetch(`/api/v1/revenue-intelligence/assets/${assetId}/download`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "X-Tenant-ID": tid,
-      },
-    });
-    if (!resp.ok) {
-      throw new Error(`Failed to fetch asset (${resp.status})`);
-    }
-    const contentType = resp.headers.get("content-type") || "application/octet-stream";
-    const blob = await resp.blob();
-    return { url: URL.createObjectURL(blob), contentType };
-  };
+  const fetchAuthenticatedBlob = useCallback(
+    async (assetId: string): Promise<{ url: string; contentType: string } | null> => {
+      const token = getAuthToken();
+      const tid = activeTenantId || getActiveTenant()?.id;
+      if (!token || !tid) return null;
+      const resp = await fetch(`${getBackendUrl()}/api/v1/revenue-intelligence/assets/${assetId}/download`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "X-Tenant-ID": tid,
+        },
+      });
+      if (!resp.ok) {
+        throw new Error(`Failed to fetch asset (${resp.status})`);
+      }
+      const contentType = resp.headers.get("content-type") || "application/octet-stream";
+      const blob = await resp.blob();
+      return { url: URL.createObjectURL(blob), contentType };
+    },
+    [activeTenantId]
+  );
 
   const handleDownloadOrOpenAsset = async (assetId: string, filename?: string, openInNewTab = true) => {
     setBusy(`asset_${assetId}`);
@@ -379,11 +798,13 @@ export default function RevenueIntelligencePage() {
       if (!res) return;
       if (openInNewTab) {
         window.open(res.url, "_blank", "noopener,noreferrer");
+        setTimeout(() => URL.revokeObjectURL(res.url), 30000);
       } else {
         const a = document.createElement("a");
         a.href = res.url;
         a.download = filename || `talox_asset_${assetId.slice(0, 8)}`;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(res.url), 10000);
       }
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Asset download failed" });
@@ -397,7 +818,19 @@ export default function RevenueIntelligencePage() {
     try {
       const res = await fetchAuthenticatedBlob(videoAssetId);
       if (res) {
-        setVideoPreviewByDemo((prev) => ({ ...prev, [demoId]: res }));
+        previewUrlsRef.current.add(res.url);
+        setVideoPreviewByDemo((prev) => {
+          const old = prev[demoId]?.url;
+          if (old && old !== res.url) {
+            try {
+              URL.revokeObjectURL(old);
+            } catch {
+              // ignore
+            }
+            previewUrlsRef.current.delete(old);
+          }
+          return { ...prev, [demoId]: res };
+        });
       }
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Failed to load video preview" });
@@ -421,7 +854,7 @@ export default function RevenueIntelligencePage() {
           scenario: "After-hours new patient/client appointment inquiry",
           outcome: shopperOutcome,
           after_hours: true,
-          notes: shopperNotes,
+          notes: "",
         }),
       });
       setBanner({
@@ -429,31 +862,9 @@ export default function RevenueIntelligencePage() {
         text: "Authorized Secret Shopper call audit recorded! Re-running diagnosis to update Verified Call Audit label...",
       });
       setShopperPhone("");
-      setShopperNotes("");
       await handleDiagnoseLead(selectedLeadId);
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Failed to record Secret Shopper test" });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleSaveEditedApproval = async (itemId: string) => {
-    setBusy(`edit_${itemId}`);
-    try {
-      await apiRequest<any>(`/api/v1/revenue-intelligence/approvals/${itemId}/decide`, {
-        method: "POST",
-        body: JSON.stringify({
-          decision: "edit",
-          edited_subject: editSubject,
-          edited_body: editBody,
-        }),
-      });
-      setEditingApprovalId(null);
-      setBanner({ type: "ok", text: "Outreach draft updated cleanly." });
-      await loadCoreData();
-    } catch (err: any) {
-      setBanner({ type: "err", text: err?.message || "Failed to save edited draft" });
     } finally {
       setBusy(null);
     }
@@ -474,6 +885,7 @@ export default function RevenueIntelligencePage() {
     a.href = url;
     a.download = `talox_revenue_intelligence_export.json`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   const filteredSources = sources.filter((s) => {
@@ -482,6 +894,11 @@ export default function RevenueIntelligencePage() {
     return true;
   });
 
+  const selectedLead = leads.find((l) => l.id === selectedLeadId) || null;
+  const selectedCrawl = selectedLead?.metadata?.crawl_summary;
+  const selectedMxMeta = getMxBadgeMeta(selectedCrawl?.email_mx_status);
+  const selectedMxHosts = (selectedCrawl?.email_mx_hosts || []).join(", ");
+
   const kpis = overview?.kpis || {};
   const cost = overview?.cost_and_usage_telemetry || {};
 
@@ -489,7 +906,11 @@ export default function RevenueIntelligencePage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {isAdminView ? <AdminNavbar /> : <Navbar />}
       <div className="flex flex-1">
-        {isAdminView ? <AdminSidebar currentPath="/revenue-intelligence" /> : <Sidebar currentPath="/revenue-intelligence" />}
+        {isAdminView ? (
+          <AdminSidebar currentPath="/revenue-intelligence" />
+        ) : (
+          <Sidebar currentPath="/revenue-intelligence" />
+        )}
         <main className="flex-1 p-6 max-w-7xl mx-auto w-full space-y-6">
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
@@ -525,12 +946,14 @@ export default function RevenueIntelligencePage() {
                 </select>
               )}
               <button
+                type="button"
                 onClick={handleExportJson}
                 className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Export Report JSON
               </button>
               <button
+                type="button"
                 onClick={loadCoreData}
                 className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold flex items-center gap-1.5"
               >
@@ -548,65 +971,129 @@ export default function RevenueIntelligencePage() {
               }`}
             >
               <span>{banner.text}</span>
-              <button onClick={() => setBanner(null)} className="text-xs underline ml-4">
+              <button type="button" onClick={() => setBanner(null)} className="text-xs underline ml-4">
                 Dismiss
               </button>
             </div>
           )}
 
           {/* Prospect Selector Bar */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 flex-1 min-w-[260px]">
-              <Building2 className="w-5 h-5 text-emerald-400 shrink-0" />
-              <div className="flex-1">
-                <label className="text-xs text-slate-400 block">Active Prospect in Focus (CRM Pipeline)</label>
-                <select
-                  value={selectedLeadId}
-                  onChange={(e) => setSelectedLeadId(e.target.value)}
-                  className="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white"
-                >
-                  {leads.length === 0 && <option value="">No prospects yet — Run Discovery first</option>}
-                  {leads.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.business_name} ({l.category} — {l.city}, {l.country}) | Score: {l.interest_score || 50}/100
-                    </option>
-                  ))}
-                </select>
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 flex-1 min-w-[260px]">
+                <Building2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="text-xs text-slate-400">Active Prospect in Focus (CRM Pipeline)</label>
+                    {selectedLead && (
+                      <>
+                        <span
+                          title={selectedMxHosts || "No DNS MX hosts checked yet"}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${selectedMxMeta.cls}`}
+                        >
+                          {selectedMxMeta.label}
+                          {selectedMxHosts ? ` (${selectedCrawl?.email_mx_hosts?.[0]})` : ""}
+                        </span>
+                        <span
+                          title={selectedCrawl?.crawled_at || "Not crawled yet"}
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                            selectedCrawl?.crawled_at
+                              ? "bg-cyan-950/80 text-cyan-300 border border-cyan-700"
+                              : "bg-slate-800 text-slate-400 border border-slate-700"
+                          }`}
+                        >
+                          {selectedCrawl?.crawled_at
+                            ? `Crawled ${formatShortTimestamp(selectedCrawl.crawled_at)}`
+                            : "Not crawled"}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <select
+                    value={selectedLeadId}
+                    onChange={(e) => setSelectedLeadId(e.target.value)}
+                    className="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white"
+                  >
+                    {leads.length === 0 && <option value="">No prospects yet &mdash; Run Discovery first</option>}
+                    {leads.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.business_name} ({l.category} &mdash; {l.city}, {l.country}) | Score: {l.interest_score || 50}/100
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                disabled={!selectedLeadId || busy !== null}
-                onClick={() => handleDiagnoseLead(selectedLeadId)}
-                className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5"
-              >
-                <PhoneMissed className="w-3.5 h-3.5" /> Diagnose &amp; Score (0-100)
-              </button>
-              <button
-                disabled={!selectedLeadId || busy !== null}
-                onClick={() => handleGeneratePdfAndProposal(selectedLeadId)}
-                className="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5"
-              >
-                <FileText className="w-3.5 h-3.5" /> 18-Section PDF &amp; Proposal
-              </button>
-              <button
-                disabled={!selectedLeadId || busy !== null}
-                onClick={() => handleGenerateDemo(selectedLeadId)}
-                className="px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5"
-              >
-                <Video className="w-3.5 h-3.5" /> Render 8-Scene Video Demo
-              </button>
-              <button
-                disabled={!selectedLeadId || busy !== null}
-                onClick={() => handleRunFullPipeline(selectedLeadId)}
-                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-bold flex items-center gap-1.5"
-              >
-                <Play className="w-3.5 h-3.5" /> Run All 15 Agents
-              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!selectedLeadId || !selectedLead?.website || busy !== null}
+                  title={!selectedLead?.website ? "Add a website URL to crawl" : "Force re-crawl prospect website"}
+                  onClick={() => handleCrawlLead(selectedLeadId, true)}
+                  className="px-2.5 py-2 rounded-lg bg-cyan-700 hover:bg-cyan-600 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 text-white"
+                >
+                  <Globe className={`w-3.5 h-3.5 ${busy === `crawl_${selectedLeadId}` ? "animate-spin" : ""}`} />
+                  <span>{busy === `crawl_${selectedLeadId}` ? "Crawling..." : "Crawl / Re-Crawl"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedLeadId || busy !== null}
+                  onClick={() => handleCheckLeadMx(selectedLeadId)}
+                  className="px-2.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-600 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5 text-white"
+                >
+                  <MailCheck className="w-3.5 h-3.5" />
+                  <span>{busy === `mx_${selectedLeadId}` ? "Checking MX..." : "Check MX"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedLeadId || busy !== null}
+                  onClick={() => handleDiagnoseLead(selectedLeadId)}
+                  className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <PhoneMissed className="w-3.5 h-3.5" /> Diagnose &amp; Score (0-100)
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedLeadId || busy !== null}
+                  onClick={() => handleGeneratePdfAndProposal(selectedLeadId)}
+                  className="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <FileText className="w-3.5 h-3.5" /> 18-Section PDF &amp; Proposal
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedLeadId || busy !== null}
+                  onClick={() => handleGenerateDemo(selectedLeadId)}
+                  className="px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <Video className="w-3.5 h-3.5" />
+                  <span>
+                    {busy?.startsWith("demo_") ? "Rendering..." : "Render 8-Scene Video Demo"}
+                  </span>
+                </button>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-[11px] text-purple-300 font-medium">
+                    Preset: {demoType} ({demoDuration}s)
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!selectedLeadId || busy !== null}
+                    onClick={() => handleRunFullPipeline(selectedLeadId)}
+                    className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-bold flex items-center gap-1.5"
+                  >
+                    {busy?.startsWith("pipeline_") ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Play className="w-3.5 h-3.5" />
+                    )}
+                    <span>{busy?.startsWith("pipeline_") ? "Running 15 Agents..." : "Run All 15 Agents"}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Navigation Tabs covering all 22 operational modules */}
+          {/* Navigation Tabs */}
           <div className="flex flex-wrap gap-1.5 border-b border-slate-800 pb-2">
             {[
               { id: "overview", label: "1. Overview & 15 Agents", icon: Layers },
@@ -623,6 +1110,7 @@ export default function RevenueIntelligencePage() {
               return (
                 <button
                   key={t.id}
+                  type="button"
                   onClick={() => setActiveTab(t.id as RiTab)}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
                     activeTab === t.id
@@ -674,164 +1162,43 @@ export default function RevenueIntelligencePage() {
 
           {/* TAB 2: DISCOVERY & 95+ CONFIGURABLE SOURCES */}
           {activeTab === "discovery" && (
-            <div className="space-y-6">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <h2 className="text-base font-bold text-white">
-                  Native Multi-Source Client Discovery (OpenStreetMap + CMS NPI Public Registry + User URLs)
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-                  <div>
-                    <label className="text-xs text-slate-400">Country</label>
-                    <select
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    >
-                      {["USA", "UK", "Pakistan", "UAE", "Canada", "Australia", "Singapore"].map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">City</label>
-                    <input
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="New York, London, Lahore, Dubai..."
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Industry / Category</label>
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    >
-                      {[
-                        "Dental Clinic",
-                        "Dental Implants",
-                        "Dermatology Clinic",
-                        "Cosmetic Surgery",
-                        "Fertility Center",
-                        "Orthopedics",
-                        "Medical Clinic",
-                        "Law Firm",
-                        "Personal Injury Law",
-                        "Family Law",
-                        "Real Estate Agency",
-                        "Accounting & CPA",
-                      ].map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Specialty / Keywords (Optional)</label>
-                    <input
-                      value={specialty}
-                      onChange={(e) => setSpecialty(e.target.value)}
-                      placeholder="e.g. Invisalign, IVF, Immigration"
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Max Prospects</label>
-                    <div className="flex gap-2 mt-1">
-                      <input
-                        type="number"
-                        min={1}
-                        max={50}
-                        value={maxResults}
-                        onChange={(e) => setMaxResults(Number(e.target.value))}
-                        className="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-sm"
-                      />
-                      <button
-                        disabled={busy !== null}
-                        onClick={handleDiscover}
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-500 rounded-lg px-3 py-2 text-xs font-bold flex items-center justify-center gap-1"
-                      >
-                        <Search className="w-3.5 h-3.5" /> Discover
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Configurable Source Registry */}
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-bold text-white">
-                      Configurable Directory &amp; Public Registry Source Catalog ({filteredSources.length} Sources)
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      Tracks access method, robots.txt status, and ToS/anti-bot restrictions. Never bypasses CAPTCHAs or paywalls.
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      value={sourceRegionFilter}
-                      onChange={(e) => setSourceRegionFilter(e.target.value)}
-                      placeholder="Filter Region (Pakistan, UK, North America...)"
-                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs"
-                    />
-                    <select
-                      value={sourceVerticalFilter}
-                      onChange={(e) => setSourceVerticalFilter(e.target.value)}
-                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs"
-                    >
-                      <option value="">All Verticals</option>
-                      <option value="healthcare">Healthcare</option>
-                      <option value="legal">Legal</option>
-                      <option value="general">General B2B</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="max-h-96 overflow-y-auto border border-slate-800 rounded-lg">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-slate-400 sticky top-0">
-                      <tr>
-                        <th className="p-2.5">Source Name</th>
-                        <th className="p-2.5">Region</th>
-                        <th className="p-2.5">Vertical</th>
-                        <th className="p-2.5">Access Method</th>
-                        <th className="p-2.5">Availability / Compliance</th>
-                        <th className="p-2.5">Limitations</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800">
-                      {filteredSources.map((s) => (
-                        <tr key={s.key} className="hover:bg-slate-800/40">
-                          <td className="p-2.5 font-semibold text-white">{s.name}</td>
-                          <td className="p-2.5 text-slate-300">{s.region}</td>
-                          <td className="p-2.5 uppercase text-slate-400">{s.vertical}</td>
-                          <td className="p-2.5 text-slate-300">{s.access_method}</td>
-                          <td className="p-2.5">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[11px] font-medium ${
-                                s.availability === "active_api"
-                                  ? "bg-emerald-950 text-emerald-300 border border-emerald-700"
-                                  : s.availability.includes("restricted")
-                                  ? "bg-amber-950 text-amber-300 border border-amber-700"
-                                  : "bg-slate-800 text-slate-300"
-                              }`}
-                            >
-                              {s.availability}
-                            </span>
-                          </td>
-                          <td className="p-2.5 text-slate-400">{s.extraction_limitations}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <RiDiscoveryTab
+              country={country}
+              setCountry={setCountry}
+              city={city}
+              setCity={setCity}
+              category={category}
+              setCategory={setCategory}
+              specialty={specialty}
+              setSpecialty={setSpecialty}
+              neighborhood={neighborhood}
+              setNeighborhood={setNeighborhood}
+              keywords={keywords}
+              setKeywords={setKeywords}
+              requireWebsite={requireWebsite}
+              setRequireWebsite={setRequireWebsite}
+              requirePhone={requirePhone}
+              setRequirePhone={setRequirePhone}
+              crawlWebsites={crawlWebsites}
+              setCrawlWebsites={setCrawlWebsites}
+              userUrlsText={userUrlsText}
+              setUserUrlsText={setUserUrlsText}
+              maxResults={maxResults}
+              setMaxResults={setMaxResults}
+              busy={busy}
+              leads={leads}
+              selectedLeadId={selectedLeadId}
+              onDiscover={handleDiscover}
+              onImportApolloCsv={handleImportApolloCsv}
+              onSelectAndRunPipeline={handleRunFullPipeline}
+              onCrawlLead={handleCrawlLead}
+              filteredSources={filteredSources}
+              sourceRegionFilter={sourceRegionFilter}
+              setSourceRegionFilter={setSourceRegionFilter}
+              sourceVerticalFilter={sourceVerticalFilter}
+              setSourceVerticalFilter={setSourceVerticalFilter}
+              onProbeSource={handleProbeSource}
+            />
           )}
 
           {/* TAB 3: COMPETITOR INTELLIGENCE & MARKET REPORTS */}
@@ -843,8 +1210,10 @@ export default function RevenueIntelligencePage() {
                     Competitor Intelligence, Comparison Matrix &amp; Evidence-Based SWOT
                   </h2>
                   <button
+                    type="button"
+                    disabled={!selectedLeadId || busy !== null}
                     onClick={() => handleDiagnoseLead(selectedLeadId)}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-xs font-semibold"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold"
                   >
                     Run Competitor Analysis
                   </button>
@@ -890,556 +1259,100 @@ export default function RevenueIntelligencePage() {
             </div>
           )}
 
-          {/* TAB 4: WEBSITE DIAGNOSIS, MISSED-CALL SCORING & REVENUE LOSS CALCULATOR */}
+          {/* TAB 4: WEBSITE DIAGNOSIS, CRAWL CACHE, MX CHECK, MISSED-CALL SCORING & REVENUE CALC */}
           {activeTab === "diagnosis" && (
-            <div className="space-y-6">
-              {diagnosisData && (
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="text-xs px-2.5 py-1 rounded bg-amber-950 text-amber-300 border border-amber-700 font-semibold">
-                        {diagnosisData.audit_label}
-                      </span>
-                      <h3 className="text-lg font-bold text-white mt-2">
-                        Missed-Call Revenue-Loss Score: {diagnosisData.score}/100{" "}
-                        {diagnosisData.qualified ? "(QUALIFIED 70+)" : "(Below 70 Threshold)"}
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {(diagnosisData.missed_call_signals || []).map((sig: any, idx: number) => (
-                      <div key={idx} className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-                        <div className="text-xs font-bold text-amber-400">
-                          [{sig.severity?.toUpperCase()} - {sig.kind}] {sig.title}
-                        </div>
-                        <div className="text-xs text-slate-300 mt-1">{sig.detail}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Evidence Ledger (Fact vs Observation vs Inference) */}
-              {evidenceList.length > 0 && (
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-white">
-                    Verifiable Evidence Ledger (Facts, Observations &amp; Inferences Separated)
-                  </h3>
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {evidenceList.map((ev) => (
-                      <div key={ev.id} className="p-2.5 rounded bg-slate-950 border border-slate-800 text-xs flex justify-between">
-                        <div>
-                          <span className="uppercase font-bold text-emerald-400 mr-2">[{ev.kind}]</span>
-                          <b className="text-white">{ev.field}:</b> <span className="text-slate-300">{ev.value}</span>
-                        </div>
-                        <span className="text-slate-500">
-                          {ev.source_type} ({Math.round((ev.confidence || 0.8) * 100)}%)
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Authorized Secret Shopper Call Audit Form */}
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <h3 className="text-base font-bold text-white">
-                  Authorized Secret Shopper Call Audit (Never Auto-Calls Prospects)
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Log results from a tenant-owned, sandbox, or explicitly authorized test line to upgrade the prospect&apos;s report from &ldquo;Public Website Audit&rdquo; to &ldquo;Verified Call Test&rdquo;.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                  <div>
-                    <label className="text-xs text-slate-400">Authorized Line (E.164)</label>
-                    <input
-                      value={shopperPhone}
-                      onChange={(e) => setShopperPhone(e.target.value)}
-                      placeholder="+1 212-555-0199"
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Authorization Basis</label>
-                    <select
-                      value={shopperBasis}
-                      onChange={(e) => setShopperBasis(e.target.value)}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    >
-                      <option value="sandbox_test_line">Sandbox Test Line</option>
-                      <option value="tenant_owned_number">Tenant-Owned Number</option>
-                      <option value="written_client_authorization">Written Client Authorization</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Call Outcome</label>
-                    <select
-                      value={shopperOutcome}
-                      onChange={(e) => setShopperOutcome(e.target.value)}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    >
-                      <option value="voicemail">Went to Voicemail</option>
-                      <option value="no_answer">No Answer / Rang Out</option>
-                      <option value="busy">Line Busy</option>
-                      <option value="answered">Answered Live</option>
-                      <option value="human_handoff">Human Handoff Verified</option>
-                    </select>
-                  </div>
-                  <div className="flex items-end">
-                    <button
-                      disabled={!selectedLeadId || busy !== null}
-                      onClick={handleLogSecretShopper}
-                      className="w-full bg-amber-600 hover:bg-amber-500 disabled:opacity-50 rounded-lg px-3 py-2 text-xs font-bold text-white"
-                    >
-                      Record Authorized Call Audit
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Transparent Revenue-Loss Scenario Calculator */}
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <h3 className="text-base font-bold text-white">
-                  Transparent Revenue-Loss Scenario Calculator (Low / Medium / High Assumptions)
-                </h3>
-                <p className="text-xs text-amber-300">
-                  All inputs below are explicitly labeled as assumptions. Results represent illustrative mathematical scenarios, never actual historical lost revenue.
-                </p>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                  <div>
-                    <label className="text-xs text-slate-400">Assumed Calls/Day</label>
-                    <input
-                      type="number"
-                      value={calcCalls}
-                      onChange={(e) => setCalcCalls(Number(e.target.value))}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Assumed Unanswered (0-1)</label>
-                    <input
-                      type="number"
-                      step="0.02"
-                      value={calcUnans}
-                      onChange={(e) => setCalcUnans(Number(e.target.value))}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Assumed Conversion (0-1)</label>
-                    <input
-                      type="number"
-                      step="0.02"
-                      value={calcConv}
-                      onChange={(e) => setCalcConv(Number(e.target.value))}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Assumed Client Value (USD)</label>
-                    <input
-                      type="number"
-                      value={calcValue}
-                      onChange={(e) => setCalcValue(Number(e.target.value))}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div className="flex items-end">
-                    <button
-                      onClick={handleRunCalculator}
-                      className="w-full bg-emerald-600 hover:bg-emerald-500 rounded-lg px-3 py-2 text-xs font-bold"
-                    >
-                      Calculate Scenarios
-                    </button>
-                  </div>
-                </div>
-                {calcResult && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-                    {Object.values(calcResult.scenarios || {}).map((sc: any, i: number) => (
-                      <div key={i} className="p-4 rounded-lg bg-slate-950 border border-slate-800">
-                        <div className="text-xs font-bold text-emerald-400">{sc.scenario}</div>
-                        <div className="text-lg font-bold text-white mt-1">
-                          ${Number(sc.potential_monthly_revenue_opportunity_usd || 0).toLocaleString()} / mo
-                        </div>
-                        <div className="text-xs text-slate-400 mt-1">
-                          Missed Calls/Mo: {sc.potential_missed_enquiries_per_month} | Lost Clients/Mo:{" "}
-                          {sc.potential_lost_customers_per_month}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <RiDiagnosisTab
+              selectedLead={selectedLead}
+              selectedLeadId={selectedLeadId}
+              diagnosisData={diagnosisData}
+              evidenceList={evidenceList}
+              busy={busy}
+              lastCrawlResult={lastCrawlResult}
+              adhocMxResult={adhocMxResult}
+              onCrawlLead={handleCrawlLead}
+              onCheckLeadMx={handleCheckLeadMx}
+              onCheckAdhocMx={handleCheckAdhocMx}
+              shopperPhone={shopperPhone}
+              setShopperPhone={setShopperPhone}
+              shopperBasis={shopperBasis}
+              setShopperBasis={setShopperBasis}
+              shopperOutcome={shopperOutcome}
+              setShopperOutcome={setShopperOutcome}
+              onLogSecretShopper={handleLogSecretShopper}
+              calcCalls={calcCalls}
+              setCalcCalls={setCalcCalls}
+              calcUnans={calcUnans}
+              setCalcUnans={setCalcUnans}
+              calcConv={calcConv}
+              setCalcConv={setCalcConv}
+              calcValue={calcValue}
+              setCalcValue={setCalcValue}
+              calcResult={calcResult}
+              onRunCalculator={handleRunCalculator}
+            />
           )}
 
           {/* TAB 5: 18-SECTION PDF REPORTS & PROPOSAL STUDIO */}
           {activeTab === "pdf_proposals" && (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-white">
-                    Versioned 18-Section Client Audit PDFs &amp; Personalized Proposal PDFs
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Generated natively with ReportLab and stored in tenant-isolated storage.
-                  </p>
-                </div>
-                <button
-                  disabled={!selectedLeadId || busy !== null}
-                  onClick={() => handleGeneratePdfAndProposal(selectedLeadId)}
-                  className="px-3 py-2 rounded-lg bg-emerald-600 text-xs font-bold"
-                >
-                  Generate New PDF Version
-                </button>
-              </div>
-              <div className="divide-y divide-slate-800">
-                {assets
-                  .filter((a) => a.kind === "audit_pdf" || a.kind === "proposal_pdf")
-                  .map((a) => (
-                    <div key={a.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div>
-                        <span className="font-bold text-white uppercase mr-2">{a.kind}</span>
-                        <span className="text-emerald-400">v{a.version}</span> —{" "}
-                        <span className="text-slate-300">{a.metadata?.filename}</span> ({Math.round(a.size_bytes / 1024)} KB)
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-slate-500 font-mono hidden sm:inline">SHA256: {a.sha256?.slice(0, 10)}</span>
-                        <button
-                          onClick={() => handleDownloadOrOpenAsset(a.id, a.metadata?.filename, true)}
-                          className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"
-                        >
-                          Preview PDF
-                        </button>
-                        <button
-                          onClick={() => handleDownloadOrOpenAsset(a.id, a.metadata?.filename, false)}
-                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center gap-1"
-                        >
-                          <Download className="w-3 h-3" /> Download
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
+            <RiProposalsTab
+              selectedLead={selectedLead}
+              selectedLeadId={selectedLeadId}
+              proposals={proposals}
+              assets={assets}
+              busy={busy}
+              onGeneratePdfAndProposal={handleGeneratePdfAndProposal}
+              onSaveProposalDraft={handleSaveProposalDraft}
+              onDownloadOrOpenAsset={handleDownloadOrOpenAsset}
+            />
           )}
 
           {/* TAB 6: NATIVE AI DEMO STUDIO & VIDEO LIBRARY */}
           {activeTab === "demo_studio" && (
-            <div className="space-y-6">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <h2 className="text-base font-bold text-white">
-                  Native AI Demo Studio — 9 Demo Types &amp; 8-Scene Video Pipeline
-                </h2>
-                <p className="text-xs text-amber-300">
-                  SIMULATION NOTICE: Every demo is clearly labeled as a simulation based on public research. Never fabricates live calls or auto-dials prospects.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                  <div>
-                    <label className="text-xs text-slate-400">Demo Type (9 Modes)</label>
-                    <select
-                      value={demoType}
-                      onChange={(e) => setDemoType(e.target.value)}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    >
-                      {Object.entries(overview?.demo_types || { ai_receptionist: "Personalized AI Receptionist Demo" }).map(
-                        ([k, label]: any) => (
-                          <option key={k} value={k}>
-                            {label}
-                          </option>
-                        )
-                      )}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Duration</label>
-                    <select
-                      value={demoDuration}
-                      onChange={(e) => setDemoDuration(Number(e.target.value))}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    >
-                      <option value={30}>30 Seconds (Quick Pitch)</option>
-                      <option value={60}>60 Seconds (Standard 8-Scene)</option>
-                      <option value={90}>90 Seconds (Detailed Walkthrough)</option>
-                      <option value={120}>120 Seconds (Full Presentation)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400">Voice Profile</label>
-                    <select
-                      value={demoVoice}
-                      onChange={(e) => setDemoVoice(e.target.value)}
-                      className="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-                    >
-                      {(overview?.available_voices || [{ id: "auto", label: "Auto-Detect Local TTS" }]).map((v: any) => (
-                        <option key={v.id} value={v.id}>
-                          {v.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex items-end">
-                    <button
-                      disabled={!selectedLeadId || busy !== null}
-                      onClick={() => handleGenerateDemo(selectedLeadId)}
-                      className="w-full bg-purple-600 hover:bg-purple-500 rounded-lg px-3 py-2 text-xs font-bold"
-                    >
-                      Render 8-Scene Demo Video
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                {demos.map((d) => (
-                  <div key={d.id} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-bold text-purple-400 uppercase">{d.demo_type_title}</span>
-                        <h3 className="text-sm font-bold text-white">
-                          {d.script?.prospect?.business_name} — {d.duration_seconds}s ({d.render_info?.video_format})
-                        </h3>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {d.render_info?.video_asset_id && (
-                          <button
-                            onClick={() => handleLoadInlineVideo(d.id, d.render_info.video_asset_id)}
-                            className="px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white flex items-center gap-1"
-                          >
-                            <Play className="w-3 h-3" /> Play Video
-                          </button>
-                        )}
-                        {d.render_info?.video_asset_id && (
-                          <button
-                            onClick={() =>
-                              handleDownloadOrOpenAsset(
-                                d.render_info.video_asset_id,
-                                `talox_demo_${d.id.slice(0, 8)}.mp4`,
-                                false
-                              )
-                            }
-                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1"
-                          >
-                            <Download className="w-3 h-3" /> Download MP4
-                          </button>
-                        )}
-                        {d.render_info?.subtitles_asset_id && (
-                          <button
-                            onClick={() =>
-                              handleDownloadOrOpenAsset(
-                                d.render_info.subtitles_asset_id,
-                                `subtitles_${d.id.slice(0, 8)}.vtt`,
-                                false
-                              )
-                            }
-                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
-                          >
-                            Subtitles (.vtt)
-                          </button>
-                        )}
-                        <span className="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700">
-                          SIMULATION VERIFIED
-                        </span>
-                      </div>
-                    </div>
-                    {videoPreviewByDemo[d.id] && (
-                      <div className="rounded-lg overflow-hidden border border-slate-700 bg-black flex justify-center">
-                        {videoPreviewByDemo[d.id].contentType.startsWith("image/") ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={videoPreviewByDemo[d.id].url}
-                            alt={`${d.script?.prospect?.business_name || "Prospect"} 8-Scene Demo`}
-                            className="w-full max-h-[380px] object-contain"
-                          />
-                        ) : (
-                          <video
-                            src={videoPreviewByDemo[d.id].url}
-                            controls
-                            autoPlay
-                            className="w-full max-h-[380px]"
-                          />
-                        )}
-                      </div>
-                    )}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                      {(d.script?.scenes || []).map((sc: any) => (
-                        <div key={sc.scene_number} className="p-2.5 rounded bg-slate-950 border border-slate-800 text-xs">
-                          <div className="font-bold text-emerald-400">
-                            Scene {sc.scene_number}: {sc.title}
-                          </div>
-                          <div className="text-white font-medium mt-0.5">{sc.headline}</div>
-                          <div className="text-slate-400 mt-1">{sc.narration}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <RiDemoStudioTab
+              overview={overview}
+              demos={demos}
+              selectedLeadId={selectedLeadId}
+              demoType={demoType}
+              setDemoType={setDemoType}
+              demoDuration={demoDuration}
+              setDemoDuration={setDemoDuration}
+              demoVoice={demoVoice}
+              setDemoVoice={setDemoVoice}
+              busy={busy}
+              videoPreviewByDemo={videoPreviewByDemo}
+              onGenerateDemo={handleGenerateDemo}
+              onRegenerateDemo={handleRegenerateDemo}
+              onLoadInlineVideo={handleLoadInlineVideo}
+              onDownloadOrOpenAsset={handleDownloadOrOpenAsset}
+              fetchAuthenticatedBlob={fetchAuthenticatedBlob}
+            />
           )}
 
           {/* TAB 7: HUMAN-IN-THE-LOOP APPROVAL CENTER & SUPPRESSION */}
           {activeTab === "approvals" && (
-            <div className="space-y-6">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <h2 className="text-base font-bold text-white">
-                  Human-in-the-Loop Outreach Approval Queue (Zero Unapproved Dispatch)
-                </h2>
-                {approvals.length === 0 ? (
-                  <p className="text-xs text-slate-400">No outreach cards queued yet.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {approvals.map((card) => (
-                      <div key={card.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="text-sm font-bold text-white">{card.business_name}</span>{" "}
-                            <span className="text-xs text-slate-400">
-                              ({card.specialty} — {card.city}, {card.country})
-                            </span>
-                            <div className="text-xs text-emerald-400 mt-0.5">
-                              Score: {card.lead_score}/100 | Recommended: {card.recommended_service} | Channel:{" "}
-                              {card.channel.toUpperCase()} &rarr; {card.recipient}
-                            </div>
-                          </div>
-                          <span className="px-2.5 py-1 rounded text-xs font-bold uppercase bg-slate-800 text-slate-200">
-                            {card.status}
-                          </span>
-                        </div>
-                        {editingApprovalId === card.id ? (
-                          <div className="space-y-2 bg-slate-900 p-3 rounded border border-slate-700">
-                            <input
-                              value={editSubject}
-                              onChange={(e) => setEditSubject(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white"
-                              placeholder="Email Subject"
-                            />
-                            <textarea
-                              rows={6}
-                              value={editBody}
-                              onChange={(e) => setEditBody(e.target.value)}
-                              className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200"
-                            />
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() => handleSaveEditedApproval(card.id)}
-                                className="px-3 py-1 rounded bg-emerald-600 text-xs font-bold text-white"
-                              >
-                                Save Changes
-                              </button>
-                              <button
-                                onClick={() => setEditingApprovalId(null)}
-                                className="px-3 py-1 rounded bg-slate-800 text-xs text-slate-300"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="text-xs bg-slate-900 p-3 rounded border border-slate-800 whitespace-pre-wrap text-slate-300">
-                            <b>Subject:</b> {card.subject}
-                            {"\n\n"}
-                            {card.body}
-                          </div>
-                        )}
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            onClick={() => handleApprovalDecision(card.id, "approve")}
-                            className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold flex items-center gap-1"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEditingApprovalId(card.id);
-                              setEditSubject(card.subject || "");
-                              setEditBody(card.body || "");
-                            }}
-                            className="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-xs font-bold"
-                          >
-                            Edit Draft
-                          </button>
-                          <button
-                            onClick={() => handleApprovalDecision(card.id, "reject")}
-                            className="px-3 py-1.5 rounded bg-amber-700 hover:bg-amber-600 text-xs font-bold flex items-center gap-1"
-                          >
-                            <XCircle className="w-3.5 h-3.5" /> Reject
-                          </button>
-                          <button
-                            onClick={() => handleApprovalDecision(card.id, "blacklist")}
-                            className="px-3 py-1.5 rounded bg-red-800 hover:bg-red-700 text-xs font-bold"
-                          >
-                            Blacklist / Suppress
-                          </button>
-                          {card.pdf_report_asset_id && (
-                            <button
-                              onClick={() => handleDownloadOrOpenAsset(card.pdf_report_asset_id, undefined, true)}
-                              className="px-3 py-1.5 rounded bg-indigo-700 hover:bg-indigo-600 text-xs font-semibold"
-                            >
-                              Preview PDF
-                            </button>
-                          )}
-                          {card.video_demo_asset_id && (
-                            <button
-                              onClick={() => handleDownloadOrOpenAsset(card.video_demo_asset_id, undefined, true)}
-                              className="px-3 py-1.5 rounded bg-purple-700 hover:bg-purple-600 text-xs font-semibold"
-                            >
-                              Preview Video
-                            </button>
-                          )}
-                          {card.status === "approved" && (
-                            <button
-                              onClick={() => handleSendApproved(card.id)}
-                              className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-xs font-bold ml-auto"
-                            >
-                              Dispatch Approved Message
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-                <h3 className="text-sm font-bold text-white">
-                  Permanent Suppression &amp; Opt-In Compliance Ledger ({suppressions.length})
-                </h3>
-                <div className="divide-y divide-slate-800 text-xs">
-                  {suppressions.map((s) => (
-                    <div key={s.id} className="py-2 flex justify-between">
-                      <span>
-                        <b>[{s.channel.toUpperCase()}]</b> {s.value_normalized}
-                      </span>
-                      <span className={s.status === "suppressed" ? "text-red-400 font-bold" : "text-emerald-400 font-bold"}>
-                        {s.status.toUpperCase()} ({s.reason})
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <RiApprovalsTab
+              approvals={approvals}
+              leads={leads}
+              suppressions={suppressions}
+              busy={busy}
+              onApprovalDecision={handleApprovalDecision}
+              onSendApproved={handleSendApproved}
+              onRecordOptOut={handleRecordOptOut}
+              onRecordOptIn={handleRecordOptIn}
+              onDownloadOrOpenAsset={handleDownloadOrOpenAsset}
+              fetchAuthenticatedBlob={fetchAuthenticatedBlob}
+            />
           )}
 
           {/* TAB 8: AGENT LOGS & BACKGROUND JOBS */}
           {activeTab === "agents_jobs" && (
-            <div className="space-y-6">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-                <h3 className="text-sm font-bold text-white">15-Agent Execution Telemetry Logs ({agentLogs.length})</h3>
-                <div className="max-h-96 overflow-y-auto divide-y divide-slate-800 text-xs">
-                  {agentLogs.map((l) => (
-                    <div key={l.id} className="py-2 flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-emerald-400">{l.agent}</span> —{" "}
-                        <span className="text-slate-300">{l.status}</span> (attempts: {l.attempts}, {l.duration_ms}ms)
-                      </div>
-                      <span className="text-slate-500">{l.created_at}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <RiJobsAndLogsTab
+              jobs={jobs}
+              agentLogs={agentLogs}
+              busy={busy}
+              onCancelJob={handleCancelJob}
+              onRetryJob={handleRetryJob}
+            />
           )}
 
           {/* TAB 9: SETTINGS & COST MONITOR */}

@@ -372,6 +372,7 @@ class RetellAIAdapter:
         faqs: str,
         fallback_phone: str,
         calcom_booking_url: Optional[str],
+        compiled_prompt_prefix: Optional[str] = None,
     ) -> str:
         faq_block = faqs.strip() or "Answer caller questions politely and offer to book an appointment."
         cal_hint = (
@@ -379,7 +380,7 @@ class RetellAIAdapter:
             if calcom_booking_url
             else "Always use check_calcom_availability before calling book_calcom_appointment."
         )
-        return (
+        base_prompt = (
             f"You are the professional 24/7 AI Office Receptionist for {business_name}.\n"
             f"Operating Hours: {operating_hours}\n"
             f"Opening Greeting: {greeting_message}\n\n"
@@ -390,6 +391,10 @@ class RetellAIAdapter:
             "If the caller asks to speak to a human, owner, manager, doctor, or real person, OR mentions an emergency/urgent issue, "
             f"politely let them know you are transferring them immediately and invoke the transfer_call tool to {normalize_e164(fallback_phone)}."
         )
+        prefix = (compiled_prompt_prefix or "").strip()
+        if prefix:
+            return f"{prefix}\n\n---\n\n{base_prompt}"
+        return base_prompt
 
     def _build_retell_tools(
         self,
@@ -482,6 +487,7 @@ class RetellAIAdapter:
         base_url: Optional[str] = None,
         telnyx_sip_username: Optional[str] = None,
         telnyx_sip_password: Optional[str] = None,
+        compiled_prompt_prefix: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Provision or update a dedicated Retell AI LLM + Voice Agent and bind it to the Telnyx number."""
         key = (api_key or "").strip()
@@ -507,6 +513,7 @@ class RetellAIAdapter:
             faqs=faqs,
             fallback_phone=fallback_phone,
             calcom_booking_url=calcom_booking_url,
+            compiled_prompt_prefix=compiled_prompt_prefix,
         )
         tools = self._build_retell_tools(backend_base_url, tenant_id, fallback_phone)
         llm_payload = {

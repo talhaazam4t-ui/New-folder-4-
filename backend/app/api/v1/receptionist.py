@@ -42,6 +42,16 @@ async def get_receptionist_config(
     }
 
 
+@router.get("/prompt-preview")
+async def get_receptionist_prompt_preview(
+    context: TenantContext = Depends(get_current_tenant),
+    session: AsyncSession = Depends(get_db),
+):
+    """Return the compiled 4-layer AI prompt stack preview for the tenant's Office Receptionist."""
+    data = await receptionist_service.get_compiled_prompt_preview(session, context.tenant_id)
+    return {"success": True, "data": data}
+
+
 @router.put("/config")
 async def upsert_receptionist_config(
     request: ReceptionistConfigUpsertRequest,

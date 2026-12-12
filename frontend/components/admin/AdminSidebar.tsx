@@ -16,6 +16,7 @@ import {
   Terminal,
   Sparkles,
   Target,
+  FileCode2,
   X,
 } from "lucide-react";
 import { clearSession, getCurrentUser, UserSession } from "@/lib/auth";
@@ -83,10 +84,14 @@ export function AdminSidebar({
     { id: "integrations", label: "Integrations & OAuth", icon: Link2 },
     { id: "voice_settings", label: "Voice AI Settings", icon: PhoneCall },
     { id: "approvals", label: "Approval Center", icon: CheckCheck },
+    { id: "prompts", label: "Prompt Manager", icon: FileCode2 },
     { id: "monitoring", label: "System Health & Logs", icon: Activity },
   ];
 
-  const renderAdminTabButton = (item: { id: string; label: string; icon: any }, isMobile: boolean) => {
+  const renderAdminTabButton = (
+    item: { id: string; label: string; icon: React.ComponentType<{ className?: string }> },
+    isMobile: boolean
+  ) => {
     const Icon = item.icon;
     const isActive = currentPath === "/admin" && effectiveTab === item.id;
     return (

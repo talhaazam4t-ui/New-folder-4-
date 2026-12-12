@@ -396,6 +396,8 @@ export default function AdminDashboardPage() {
       }
     } else if (itemId === "governance") {
       setActiveTab("governance");
+    } else if (itemId === "prompts") {
+      setActiveTab("prompts");
     } else {
       setActiveTab("monitoring");
     }
@@ -868,7 +870,7 @@ export default function AdminDashboardPage() {
             />
           </div>
 
-          {/* 5 Operational Control Tabs */}
+          {/* Operational Control Tabs (1..8) */}
           <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
             {[
               { id: "platform", label: "1. Platform & Clients", icon: Layers },
@@ -877,7 +879,6 @@ export default function AdminDashboardPage() {
               { id: "integrations", label: "4. Integration Management", icon: Link2 },
               { id: "monitoring", label: "5. Monitoring & Audit Logs", icon: Activity },
               { id: "governance", label: "6. Enterprise, Quotas & Skills", icon: Sparkles },
-              { id: "prompts", label: "8. Prompt Manager", icon: ShieldAlert },
             ].map((t) => {
               const Icon = t.icon;
               return (
@@ -905,6 +906,20 @@ export default function AdminDashboardPage() {
               <Sparkles className="h-3.5 w-3.5" />
               <span>7. Revenue Intel, Competitor SWOT &amp; PDF/Video Demo Studio &rarr;</span>
             </a>
+            <button
+              onClick={() => {
+                setActiveTab("prompts");
+                setSidebarItem("prompts");
+              }}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+                activeTab === "prompts"
+                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/30"
+                  : "bg-slate-950 text-slate-400 hover:text-white border border-slate-800"
+              }`}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              <span>8. Prompt Manager</span>
+            </button>
           </div>
 
           {/* TAB 1: PLATFORM & CLIENTS MANAGEMENT */}

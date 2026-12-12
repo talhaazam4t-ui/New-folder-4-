@@ -1,5 +1,6 @@
 """FastAPI Router for the Talox Autonomous Revenue Intelligence Network (`/api/v1/revenue-intelligence`)."""
 
+import urllib.parse
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -34,12 +35,14 @@ from app.services.ri_outreach_and_orchestrator_service import (
     STOP_KEYWORDS,
     ri_outreach_and_orchestrator_service,
 )
+from app.services.ri_network_safety import check_domain_mx_records
 from app.services.ri_pdf_and_proposal_service import ri_pdf_and_proposal_service
 from app.services.ri_source_registry_service import ri_source_registry_service
 from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 router = APIRouter(prefix="/revenue-intelligence", tags=["Autonomous Revenue Intelligence Network"])
 
@@ -123,6 +126,25 @@ class SuppressionRequest(BaseModel):
     inbound_message: Optional[str] = None
 
 
+def _normalize_mx_target(raw: str) -> str:
+    """Normalize an email address or website URL/domain into an MX lookup target."""
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return ""
+    if "@" in cleaned:
+        return cleaned
+    if "://" in cleaned or "/" in cleaned:
+        candidate = cleaned if "://" in cleaned else f"https://{cleaned}"
+        host = (urllib.parse.urlsplit(candidate).hostname or "").strip().lower()
+        return host[4:] if host.startswith("www.") else host
+    lower = cleaned.lower()
+    return lower[4:] if lower.startswith("www.") else lower
+
+
+class MxCheckRequest(BaseModel):
+    email_or_domain: Optional[str] = Field(default=None, max_length=255)
+
+
 class TenantSettingsUpdateRequest(BaseModel):
     qualify_threshold: Optional[int] = Field(default=None, ge=10, le=99)
     score_weights: Optional[Dict[str, float]] = None
@@ -199,6 +221,7 @@ async def discover_native_prospects(
 async def crawl_prospect_website(
     lead_id: uuid.UUID,
     max_pages: int = Query(default=6, ge=1, le=10),
+    force_refresh: bool = Query(default=False),
     context: TenantContext = Depends(require_permission("marketing.research")),
     session: AsyncSession = Depends(get_db),
 ):
@@ -209,9 +232,68 @@ async def crawl_prospect_website(
     if not lead:
         raise ResourceNotFoundError("HunterLead", str(lead_id))
     res = await ri_crawler_and_discovery_service.crawl_business_website(
-        session=session, tenant_id=context.tenant_id, lead=lead, max_pages=max_pages
+        session=session,
+        tenant_id=context.tenant_id,
+        lead=lead,
+        max_pages=max_pages,
+        force_refresh=force_refresh,
     )
     return {"success": True, "data": res}
+
+
+@router.post("/leads/{lead_id}/check-mx")
+async def check_prospect_mx_record(
+    lead_id: uuid.UUID,
+    request: MxCheckRequest = MxCheckRequest(),
+    context: TenantContext = Depends(require_permission("marketing.research")),
+    session: AsyncSession = Depends(get_db),
+):
+    lead_res = await session.execute(
+        select(HunterLead).where(HunterLead.id == lead_id, HunterLead.tenant_id == context.tenant_id)
+    )
+    lead = lead_res.scalar_one_or_none()
+    if not lead:
+        raise ResourceNotFoundError("HunterLead", str(lead_id))
+
+    raw = (request.email_or_domain or lead.email or lead.website or "").strip()
+    target = _normalize_mx_target(raw)
+    mx_info = await check_domain_mx_records(target)
+
+    meta = dict(lead.metadata_ or {})
+    crawl_summary = dict(meta.get("crawl_summary") or {})
+    crawl_summary["email_mx_status"] = mx_info.get("mx_status", "unchecked")
+    crawl_summary["email_mx_hosts"] = mx_info.get("mx_hosts", [])
+    crawl_summary["mx_checked_at"] = datetime.now(timezone.utc).isoformat()
+    meta["crawl_summary"] = crawl_summary
+    lead.metadata_ = meta
+    flag_modified(lead, "metadata_")
+
+    if mx_info.get("mx_status") in ("mx_valid", "no_mx_record"):
+        await ri_crawler_and_discovery_service.record_evidence(
+            session=session,
+            tenant_id=context.tenant_id,
+            lead_id=lead.id,
+            kind="fact",
+            field="email_mx_status",
+            value=f"{mx_info['mx_status']} ({', '.join(mx_info.get('mx_hosts') or []) or 'no MX hosts'})",
+            evidence_url=lead.website or (f"https://{mx_info['domain']}" if mx_info.get("domain") else None),
+            source_type="dns_mx_lookup",
+            method="dns_over_https_mx",
+            confidence=0.95,
+        )
+
+    await session.commit()
+    return {"success": True, "data": mx_info}
+
+
+@router.post("/check-mx")
+async def check_ad_hoc_mx_record(
+    request: MxCheckRequest,
+    context: TenantContext = Depends(require_permission("tenant.read")),
+):
+    target = _normalize_mx_target(request.email_or_domain or "")
+    mx_info = await check_domain_mx_records(target)
+    return {"success": True, "data": mx_info}
 
 
 @router.get("/leads/{lead_id}/evidence")
@@ -425,6 +507,42 @@ async def generate_prospect_proposal(
             "proposal_pdf_asset_id": str(asset.id),
             "download_url": f"/api/v1/revenue-intelligence/assets/{asset.id}/download",
         },
+    }
+
+
+@router.get("/proposals")
+async def list_prospect_proposals(
+    lead_id: Optional[uuid.UUID] = Query(default=None),
+    context: TenantContext = Depends(require_permission("tenant.read")),
+    session: AsyncSession = Depends(get_db),
+):
+    stmt = (
+        select(RiProposal)
+        .where(RiProposal.tenant_id == context.tenant_id)
+        .order_by(desc(RiProposal.created_at))
+    )
+    if lead_id is not None:
+        stmt = stmt.where(RiProposal.lead_id == lead_id)
+    res = await session.execute(stmt.limit(50))
+    rows = list(res.scalars().all())
+    return {
+        "success": True,
+        "total": len(rows),
+        "data": [
+            {
+                "proposal_id": str(r.id),
+                "lead_id": str(r.lead_id),
+                "status": r.status,
+                "generated_by": r.generated_by,
+                "email_subject": r.email_subject,
+                "email_body": r.email_body,
+                "whatsapp_optin_draft": r.whatsapp_optin_draft,
+                "content": r.content,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+                "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+            }
+            for r in rows
+        ],
     }
 
 
@@ -646,6 +764,7 @@ async def list_outreach_approval_queue(
                 "reviewer_id": str(item.reviewer_id) if item.reviewer_id else None,
                 "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
                 "rejection_reason": item.rejection_reason,
+                "scheduled_for": item.scheduled_for.isoformat() if item.scheduled_for else None,
                 "sent_at": item.sent_at.isoformat() if item.sent_at else None,
                 "history": item.history,
             }
@@ -681,6 +800,7 @@ async def decide_outreach_approval(
             "subject": item.subject,
             "body": item.body,
             "rejection_reason": item.rejection_reason,
+            "scheduled_for": item.scheduled_for.isoformat() if item.scheduled_for else None,
             "history": item.history,
         },
     }

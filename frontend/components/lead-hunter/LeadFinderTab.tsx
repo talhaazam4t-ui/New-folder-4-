@@ -79,8 +79,23 @@ export function LeadFinderTab({
   onPromoteHot,
   onJumpToCallList,
 }: Props) {
-  const [country, setCountry] = useState(countries[0] || "USA");
-  const [city, setCity] = useState((citiesByCountry[countries[0] || "USA"] || ["New York"])[0]);
+  const mergedCountries = countries.some((c) => c.toLowerCase() === "pakistan")
+    ? countries
+    : [...countries, "Pakistan"];
+  const mergedCitiesByCountry: Record<string, string[]> = {
+    ...citiesByCountry,
+    Pakistan:
+      citiesByCountry.Pakistan && citiesByCountry.Pakistan.length > 0
+        ? citiesByCountry.Pakistan
+        : ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad"],
+  };
+
+  const [country, setCountry] = useState(mergedCountries[0] || "USA");
+  const [useCustomCountry, setUseCustomCountry] = useState(false);
+  const [city, setCity] = useState(
+    (mergedCitiesByCountry[mergedCountries[0] || "USA"] || ["New York"])[0]
+  );
+  const [useCustomCity, setUseCustomCity] = useState(false);
   const [category, setCategory] = useState(categories[0] || "Dental Clinic");
   const [sourceMode, setSourceMode] = useState<"openstreetmap_free" | "google_places" | "apollo" | "hybrid">("openstreetmap_free");
   const [importingCsv, setImportingCsv] = useState(false);
@@ -122,14 +137,37 @@ export function LeadFinderTab({
     }
   };
 
-  const availableCities = citiesByCountry[country] || ["New York", "London", "Toronto", "Sydney", "Dubai"];
+  const availableCities = mergedCitiesByCountry[country] || [];
 
   const handleCountryChange = (nextCountry: string) => {
-    setCountry(nextCountry);
-    const nextCities = citiesByCountry[nextCountry] || [];
-    if (nextCities.length > 0 && !nextCities.includes(city)) {
-      setCity(nextCities[0]);
+    if (nextCountry === "__custom__") {
+      setUseCustomCountry(true);
+      setCountry("");
+      setUseCustomCity(true);
+      setCity("");
+      return;
     }
+    setUseCustomCountry(false);
+    setCountry(nextCountry);
+    const nextCities = mergedCitiesByCountry[nextCountry] || [];
+    if (nextCities.length > 0) {
+      setUseCustomCity(false);
+      if (!nextCities.includes(city)) {
+        setCity(nextCities[0]);
+      }
+    } else {
+      setUseCustomCity(true);
+    }
+  };
+
+  const handleCitySelectChange = (nextCity: string) => {
+    if (nextCity === "__custom__") {
+      setUseCustomCity(true);
+      setCity("");
+      return;
+    }
+    setUseCustomCity(false);
+    setCity(nextCity);
   };
 
   return (
@@ -180,23 +218,33 @@ export function LeadFinderTab({
           <div>
             <label className="block font-semibold text-slate-300 mb-1.5">Country</label>
             <select
-              value={country}
+              value={useCustomCountry ? "__custom__" : country}
               onChange={(e) => handleCountryChange(e.target.value)}
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
             >
-              {countries.map((c) => (
+              {mergedCountries.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
+              <option value="__custom__">Other / Custom Country...</option>
             </select>
+            {useCustomCountry && (
+              <input
+                type="text"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="Type any country (e.g. Germany)"
+                className="mt-2 w-full rounded-lg border border-blue-500/50 bg-slate-950 px-3 py-1.5 text-white"
+              />
+            )}
           </div>
 
           <div>
             <label className="block font-semibold text-slate-300 mb-1.5">City</label>
             <select
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
+              value={useCustomCity || availableCities.length === 0 ? "__custom__" : city}
+              onChange={(e) => handleCitySelectChange(e.target.value)}
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
             >
               {availableCities.map((ct) => (
@@ -204,7 +252,17 @@ export function LeadFinderTab({
                   {ct}
                 </option>
               ))}
+              <option value="__custom__">Other / Custom City...</option>
             </select>
+            {(useCustomCity || availableCities.length === 0) && (
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Type any city (e.g. Multan, Berlin)"
+                className="mt-2 w-full rounded-lg border border-blue-500/50 bg-slate-950 px-3 py-1.5 text-white"
+              />
+            )}
           </div>
 
           <div>
@@ -248,11 +306,11 @@ export function LeadFinderTab({
 
           <button
             type="button"
-            disabled={searching}
+            disabled={searching || !country.trim() || !city.trim()}
             onClick={() =>
               onSearch({
-                country,
-                city,
+                country: country.trim(),
+                city: city.trim(),
                 category,
                 source_mode: sourceMode,
                 max_results: 8,
@@ -397,7 +455,9 @@ export function LeadFinderTab({
               {leads.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-slate-400">
-                    No leads discovered yet. Enable Google Places / Apollo in Control Panel and run a search above.
+                    {sourceMode === "openstreetmap_free"
+                      ? "No leads discovered yet. Free OpenStreetMap ($0) is ready — click 'Hunt Real Leads' above to discover businesses."
+                      : "No leads discovered yet. Enable Google Places / Apollo in Control Panel and run a search above."}
                   </td>
                 </tr>
               ) : (
