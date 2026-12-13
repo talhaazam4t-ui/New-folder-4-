@@ -17,10 +17,19 @@ RUN npm ci
 COPY frontend/ ./
 
 # Build static assets (exported to /build/frontend/out)
+ARG NEXT_PUBLIC_SUPABASE_URL=""
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY=""
+ARG NEXT_PUBLIC_API_BASE_URL=""
+ARG NEXT_PUBLIC_LIVEKIT_URL=""
+
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
     NEXT_PUBLIC_APP_NAME="Talox Tech Stream" \
     NEXT_PUBLIC_BACKEND_URL="" \
+    NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL} \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY} \
+    NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
+    NEXT_PUBLIC_LIVEKIT_URL=${NEXT_PUBLIC_LIVEKIT_URL} \
     NODE_OPTIONS="--max-old-space-size=2048"
 
 RUN npm run build
@@ -51,8 +60,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy compiled Python dependencies from backend-builder
 COPY --from=backend-builder /install /usr/local
 
-# Copy backend application and operational scripts
+# Copy backend application, lead engine, and operational scripts
 COPY backend/app ./app
+COPY backend/lead_engine ./lead_engine
 COPY scripts ./scripts
 
 # Copy compiled frontend static assets from frontend-builder into /app/static
