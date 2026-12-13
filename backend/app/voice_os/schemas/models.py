@@ -306,3 +306,43 @@ class CallArtifactWebhookPayload(BaseModel):
     amd_result: Optional[Literal["human", "machine", "unknown"]] = None
     duration_seconds: int = Field(default=0, ge=0, le=86400)
     handled_by: Optional[Literal["ai_agent", "human_rep", "transferred_to_human"]] = None
+
+
+class OnboardingProgressWebhookPayload(BaseModel):
+    """Progressive stage save from AI Onboarding Voice Agent."""
+
+    session_id: str
+    tenant_id: str
+    stage: str = Field(min_length=2, max_length=64)
+    section_data: Dict[str, Any] = Field(default_factory=dict)
+    transcript_turns: Optional[List[Dict[str, Any]]] = None
+
+
+class OnboardingFinalizeWebhookPayload(BaseModel):
+    """Final validation & auto-apply trigger from AI Onboarding Voice Agent."""
+
+    session_id: str
+    tenant_id: str
+    client_confirmed: bool = False
+    final_section_data: Dict[str, Any] = Field(default_factory=dict)
+    transcript_turns: Optional[List[Dict[str, Any]]] = None
+
+
+class OnboardingEscalateWebhookPayload(BaseModel):
+    """Mid-call human escalation trigger from AI Onboarding Voice Agent."""
+
+    session_id: str
+    tenant_id: str
+    call_id: Optional[str] = None
+    livekit_room_name: Optional[str] = None
+    target_phone_e164: E164Phone
+    reason: str = Field(min_length=2, max_length=600)
+    partial_extracted_data: Dict[str, Any] = Field(default_factory=dict)
+
+
+class HandoffResolveRequest(BaseModel):
+    """Resolve a human handoff queue item and optionally apply edited onboarding data."""
+
+    resolution_notes: Optional[str] = Field(default=None, max_length=1000)
+    extracted_data: Optional[Dict[str, Any]] = None
+    apply_to_tenant: bool = True

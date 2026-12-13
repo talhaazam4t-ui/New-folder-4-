@@ -87,6 +87,23 @@ class VoiceOsSettings(BaseSettings):
         alias="VOS_SIP_RATE_PER_MINUTE_USD",
     )
 
+    # AI Onboarding Outbound & Human Handoff
+    onboarding_outbound_did: Optional[str] = Field(
+        default=None,
+        alias="ONBOARDING_OUTBOUND_DID",
+    )
+    admin_human_rep_phone_e164: Optional[str] = Field(
+        default=None,
+        alias="ADMIN_HUMAN_REP_PHONE_E164",
+    )
+    onboarding_retry_delay_seconds: int = Field(
+        default=900,
+        ge=60,
+        le=86400,
+        alias="ONBOARDING_RETRY_DELAY_SECONDS",
+    )
+    telnyx_sip_trunk_id: str = Field(default="", alias="TELNYX_SIP_TRUNK_ID")
+
 
 @lru_cache(maxsize=1)
 def get_voice_os_settings() -> VoiceOsSettings:

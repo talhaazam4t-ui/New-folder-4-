@@ -189,6 +189,25 @@ services:
       - ./infra/radicale/config:/config/config:ro
       - vos_radicale_data:/data
 
+  # Phase 4 Lightweight AI Onboarding Outbound Dispatcher (~60-90MB RAM)
+  onboarding-dispatcher:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.voice-os
+    container_name: vos-onboarding-dispatcher
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 96m
+    depends_on:
+      redis:
+        condition: service_healthy
+      livekit-sip:
+        condition: service_started
+    env_file:
+      - path: .env.voice-os
+        required: false
+    command: ["python", "-m", "app.voice_os.services.onboarding_dispatcher"]
+
   # Phase 5 Worker Placeholder (uncomment once Phase 5 is added)
   # lead-engine-worker:
   #   build:

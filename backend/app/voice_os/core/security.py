@@ -138,6 +138,18 @@ async def require_super_admin(
     return auth
 
 
+async def require_super_admin_or_human_rep(
+    auth: VosAuthContext = Depends(get_vos_current_user),
+) -> VosAuthContext:
+    """Allow Super Admin or an authenticated human_rep agent."""
+    if not auth.is_super_admin and auth.role != "human_rep":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "HUMAN_REP_REQUIRED", "message": "Super Admin or human_rep role required"},
+        )
+    return auth
+
+
 async def require_tenant_member(
     auth: VosAuthContext = Depends(get_vos_current_user),
 ) -> VosAuthContext:

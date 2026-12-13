@@ -1,10 +1,12 @@
-"""LiveKit Agents CLI entrypoint for the Voice OS real-time worker."""
+"""LiveKit Agents CLI entrypoint routing inbound, onboarding, and outbound calls."""
 
+import json
 import logging
 import signal
 import sys
-from typing import Any
+from typing import Any, Dict
 
+from voice_worker.agent.onboarding_agent import OnboardingAgentSession
 from voice_worker.agent.receptionist import ReceptionistSession
 from voice_worker.config import get_worker_settings
 
@@ -16,11 +18,25 @@ except Exception:
     agents = None
 
 
+def create_session_for_room(room_metadata: Dict[str, Any] | str) -> Any:
+    """Instantiate the correct Voice OS agent session based on room_metadata['call_type']."""
+    meta = json.loads(room_metadata) if isinstance(room_metadata, str) else dict(room_metadata or {})
+    call_type = str(meta.get("call_type") or "inbound").strip().lower()
+
+    if call_type == "outbound_onboarding":
+        return OnboardingAgentSession(room_metadata=meta)
+    if call_type == "outbound_lead":
+        # Phase 5 hook: safely falls back to ReceptionistSession until LeadOutreachAgent is attached
+        logger.info("Dispatching outbound_lead via clean fallback until Phase 5 attaches LeadOutreachAgent")
+        return ReceptionistSession(room_metadata=meta)
+    return ReceptionistSession(room_metadata=meta)
+
+
 async def entrypoint(ctx: Any) -> None:
     """LiveKit Agent job entrypoint invoked per inbound/outbound SIP room."""
     await ctx.connect()
     room_metadata = getattr(ctx.room, "metadata", "") or "{}"
-    session = ReceptionistSession(room_metadata=room_metadata)
+    session = create_session_for_room(room_metadata)
 
     def _handle_participant(participant: Any) -> None:
         identity = getattr(participant, "identity", "")
@@ -37,7 +53,10 @@ async def entrypoint(ctx: Any) -> None:
     try:
         await session.start_opening_disclosure()
     finally:
-        await session.finalize_and_report_call()
+        if isinstance(session, OnboardingAgentSession):
+            await session.finalize_on_disconnect()
+        else:
+            await session.finalize_and_report_call()
 
 
 def _install_sigterm_handler() -> None:

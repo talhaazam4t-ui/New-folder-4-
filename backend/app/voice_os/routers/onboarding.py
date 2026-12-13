@@ -48,6 +48,7 @@ async def start_onboarding_session(
     )
 
     queued = False
+    handoff_item_id = None
     if payload.requested_mode == "ai_call":
         queued = await voice_os_redis.rpush(
             "queue:onboarding_calls",
@@ -57,6 +58,31 @@ async def start_onboarding_session(
                 "target_phone_e164": payload.target_phone_e164,
             },
         )
+    elif payload.requested_mode == "human_call":
+        handoff_row = await user_db.insert(
+            "vos_human_handoff_queue",
+            {
+                "tenant_id": auth.tenant_id,
+                "onboarding_session_id": session_row.get("id"),
+                "request_type": "onboarding_human_call",
+                "priority": "normal",
+                "status": "pending",
+                "target_phone_e164": payload.target_phone_e164,
+                "context_summary": "Client requested a live human representative for onboarding.",
+            },
+        )
+        handoff_item_id = handoff_row.get("id")
+        await voice_os_redis.publish(
+            "events:human_handoff",
+            {
+                "event": "handoff_queued",
+                "queue_item_id": handoff_item_id,
+                "tenant_id": auth.tenant_id,
+                "onboarding_session_id": session_row.get("id"),
+                "request_type": "onboarding_human_call",
+                "priority": "normal",
+            },
+        )
 
     await log_vos_audit_event(
         action="vos_onboarding_started",
@@ -64,10 +90,18 @@ async def start_onboarding_session(
         target_id=str(session_row.get("id") or ""),
         actor_user_id=auth.user_id,
         tenant_id=auth.tenant_id,
-        details={"requested_mode": payload.requested_mode, "queued": queued},
+        details={
+            "requested_mode": payload.requested_mode,
+            "queued": queued,
+            "handoff_item_id": handoff_item_id,
+        },
         ip_address=ip_addr,
     )
-    return {"session": session_row, "queued_for_ai_call": queued}
+    return {
+        "session": session_row,
+        "queued_for_ai_call": queued,
+        "handoff_item_id": handoff_item_id,
+    }
 
 
 @router.get("/sessions")
