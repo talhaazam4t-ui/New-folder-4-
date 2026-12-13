@@ -196,6 +196,11 @@ export const voiceOsApi = {
         `/client/calls/${encodeURIComponent(callId)}/takeover-token`,
         { method: "POST" }
       ),
+    startWebTestSession: () =>
+      request<{ call_id: string; room_name: string; token: string; livekit_url: string }>(
+        "/client/web-test-session",
+        { method: "POST" }
+      ),
     analyticsSummary: () => request<VosAnalyticsSummary>("/client/analytics/summary"),
   },
   onboarding: {
@@ -209,6 +214,17 @@ export const voiceOsApi = {
         "/onboarding/start",
         { method: "POST", body: JSON.stringify(body) }
       ),
+    startWebSession: (body?: { target_phone_e164?: string; business_hint?: string }) =>
+      request<{
+        session: VosOnboardingSession;
+        call_id: string;
+        room_name: string;
+        token: string;
+        livekit_url: string;
+      }>("/onboarding/web-session", {
+        method: "POST",
+        body: JSON.stringify(body || {}),
+      }),
     listSessions: () => request<{ items: VosOnboardingSession[]; count: number }>("/onboarding/sessions"),
     applySession: (sessionId: string) =>
       request<{ applied: boolean; tenant_config: VosTenantConfig }>(

@@ -8,6 +8,8 @@ interface LiveCallConsoleProps {
   token: string;
   roomName: string;
   livekitUrl?: string;
+  mode?: "takeover" | "ai_session";
+  title?: string;
   onDisconnect?: () => void;
 }
 
@@ -17,7 +19,14 @@ interface ParticipantSummary {
   isAiAgent: boolean;
 }
 
-export function LiveCallConsole({ token, roomName, livekitUrl, onDisconnect }: LiveCallConsoleProps) {
+export function LiveCallConsole({
+  token,
+  roomName,
+  livekitUrl,
+  mode = "takeover",
+  title,
+  onDisconnect,
+}: LiveCallConsoleProps) {
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected" | "error">("connecting");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
@@ -30,8 +39,10 @@ export function LiveCallConsole({ token, roomName, livekitUrl, onDisconnect }: L
 
   useEffect(() => {
     let active = true;
+    const rawUrl = (livekitUrl || "").trim();
+    const isLocalhostUrl = rawUrl.startsWith("ws://127.0.0.1") || rawUrl.startsWith("ws://localhost");
     const targetUrl = (
-      livekitUrl ||
+      (!isLocalhostUrl && rawUrl) ||
       process.env.NEXT_PUBLIC_LIVEKIT_URL ||
       "wss://voice.teloxtech.stream"
     ).trim();
@@ -72,6 +83,7 @@ export function LiveCallConsole({ token, roomName, livekitUrl, onDisconnect }: L
     (async () => {
       try {
         await room.connect(targetUrl, token);
+        await room.startAudio().catch(() => {});
         const mic = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true });
         localTrackRef.current = mic;
         await room.localParticipant.publishTrack(mic);
@@ -135,7 +147,9 @@ export function LiveCallConsole({ token, roomName, livekitUrl, onDisconnect }: L
             }`}
           />
           <div>
-            <p className="text-sm font-semibold">LiveKit Softphone — {roomName}</p>
+            <p className="text-sm font-semibold">
+              {title || (mode === "ai_session" ? `AI Browser Voice — ${roomName}` : `LiveKit Softphone — ${roomName}`)}
+            </p>
             <p className="text-xs text-slate-300 capitalize">
               {status === "error" ? errorMsg : `${status} • ${mins}:${secs}`}
             </p>
@@ -180,7 +194,11 @@ export function LiveCallConsole({ token, roomName, livekitUrl, onDisconnect }: L
             >
               <Radio className="h-3 w-3" />
               {p.identity}
-              {p.isAiAgent && status === "connected" ? " (AI Muted on Takeover)" : ""}
+              {p.isAiAgent && status === "connected"
+                ? mode === "ai_session"
+                  ? " (AI Voice Active — Speak into your microphone)"
+                  : " (AI Muted on Takeover)"
+                : ""}
             </span>
           ))}
         </div>

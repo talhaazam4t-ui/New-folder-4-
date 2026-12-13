@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Headphones, PhoneCall, Sparkles, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Headphones, Mic, PhoneCall, Sparkles, Wrench } from "lucide-react";
 import { useVoiceOsAuth } from "@/context/VoiceOsAuthContext";
 import { BusinessHoursEditor } from "@/components/voice-os/forms/BusinessHoursEditor";
 import { FaqsEditor } from "@/components/voice-os/forms/FaqsEditor";
 import { ServicesEditor } from "@/components/voice-os/forms/ServicesEditor";
+import { LiveCallConsole } from "@/components/voice-os/voice/LiveCallConsole";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
 import { voiceOsApi } from "@/lib/voice-os/api";
 import type { VosDaySchedule, VosFaqItem, VosOnboardingSession, VosServiceItem } from "@/lib/voice-os/types";
@@ -32,6 +33,11 @@ export default function VoiceOsOnboardingPage() {
   const [mode, setMode] = useState<"ai_call" | "human_call" | "manual_form">("ai_call");
   const [sessions, setSessions] = useState<VosOnboardingSession[]>([]);
   const [starting, setStarting] = useState(false);
+  const [webVoiceSession, setWebVoiceSession] = useState<{
+    token: string;
+    roomName: string;
+    livekitUrl: string;
+  } | null>(null);
 
   // Manual form state
   const [businessName, setBusinessName] = useState("");
@@ -79,13 +85,44 @@ export default function VoiceOsOnboardingPage() {
   }, [tenantConfig]);
 
   const activeSession = sessions[0] || null;
-  const isPolling = Boolean(activeSession && (activeSession.status === "scheduled" || activeSession.status === "in_progress"));
+  const isPolling = Boolean(
+    webVoiceSession ||
+      (activeSession && (activeSession.status === "scheduled" || activeSession.status === "in_progress"))
+  );
 
   useEffect(() => {
     if (!isPolling) return;
-    const timer = setInterval(() => void loadSessions(), 5000);
+    const timer = setInterval(() => void loadSessions(), 4000);
     return () => clearInterval(timer);
   }, [isPolling, loadSessions]);
+
+  const handleStartBrowserVoice = async () => {
+    setStarting(true);
+    try {
+      const res = await voiceOsApi.onboarding.startWebSession({
+        target_phone_e164: phone.trim() || undefined,
+      });
+      setWebVoiceSession({
+        token: res.token,
+        roomName: res.room_name,
+        livekitUrl: res.livekit_url,
+      });
+      pushToast({
+        kind: "success",
+        title: "Browser AI Onboarding Connected",
+        message: "Allow microphone access and say hello to start setup.",
+      });
+      await loadSessions();
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Failed to start browser voice onboarding",
+        message: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setStarting(false);
+    }
+  };
 
   const handleStartCall = async (selectedMode: "ai_call" | "human_call") => {
     if (!consent) {
@@ -143,8 +180,48 @@ export default function VoiceOsOnboardingPage() {
         </span>
         <h2 className="mt-2 text-2xl font-bold text-slate-900">Voice OS Receptionist Setup</h2>
         <p className="text-sm text-slate-600">
-          Get called by our AI Onboarding Specialist in 2 minutes, speak with a human representative, or configure manually.
+          Talk to our AI Onboarding Specialist directly in your browser ($0/min worldwide), request a phone callback, or configure manually.
         </p>
+      </div>
+
+      {/* Primary Free Worldwide Option: Talk to AI Onboarding Agent in Browser */}
+      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Mic className="h-4 w-4 text-emerald-700" />
+              <h3 className="text-base font-bold text-slate-900">
+                Talk to AI Onboarding Agent in Browser ($0 / Worldwide)
+              </h3>
+            </div>
+            <p className="text-xs text-slate-600">
+              Speak directly using your microphone. The AI explains all TeloxTech services, collects your business hours, services &amp; FAQs, and saves everything automatically.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={starting || Boolean(webVoiceSession)}
+            onClick={() => void handleStartBrowserVoice()}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 transition"
+          >
+            <Mic className="h-4 w-4" />
+            {webVoiceSession ? "Voice Session Active" : starting ? "Connecting..." : "Start Voice Onboarding in Browser"}
+          </button>
+        </div>
+
+        {webVoiceSession && (
+          <LiveCallConsole
+            mode="ai_session"
+            title="TeloxTech AI Onboarding Assistant (Speak to Start)"
+            token={webVoiceSession.token}
+            roomName={webVoiceSession.roomName}
+            livekitUrl={webVoiceSession.livekitUrl}
+            onDisconnect={() => {
+              setWebVoiceSession(null);
+              void Promise.all([loadSessions(), refresh()]);
+            }}
+          />
+        )}
       </div>
 
       {/* Contact phone + 3 setup modes */}

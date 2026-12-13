@@ -1,18 +1,22 @@
 """Tenant Client Voice OS router (profile, calls, takeover token, CRM analytics, consent)."""
 
+import json
+import uuid
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from app.voice_os.core.audit import log_vos_audit_event
+from app.voice_os.core.config import get_voice_os_settings
 from app.voice_os.core.security import (
     VosAuthContext,
     get_request_ip,
+    get_service_db,
     get_vos_current_user,
     require_crm_tier,
     require_tenant_member,
 )
-from app.voice_os.core.supabase_client import get_user_supabase_client
+from app.voice_os.core.supabase_client import SupabaseRestClient, get_user_supabase_client
 from app.voice_os.schemas.models import (
     ClientSettingsUpdateRequest,
     ConsentRecordCreateRequest,
@@ -196,6 +200,93 @@ async def mint_live_takeover_token(
         ip_address=await get_request_ip(request),
     )
     return {"token": token, "room_name": room_name, "identity": identity}
+
+
+@router.post("/web-test-session", status_code=status.HTTP_201_CREATED)
+async def start_web_test_session(
+    request: Request,
+    auth: VosAuthContext = Depends(require_tenant_member),
+    service_db: SupabaseRestClient = Depends(get_service_db),
+) -> Dict[str, Any]:
+    """Launch an in-browser LiveKit WebRTC test call to the tenant's live AI Receptionist."""
+    cfg = get_voice_os_settings()
+    user_db = get_user_supabase_client(auth.jwt_token)
+    tenant_cfg = auth.tenant_config or await user_db.select_one(
+        "vos_tenant_configs",
+        filters={"tenant_id": str(auth.tenant_id)},
+    )
+    if not tenant_cfg:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant config not found")
+
+    room_name = f"web-test-{str(auth.tenant_id)[:8]}-{uuid.uuid4().hex[:8]}"
+    callee = str(tenant_cfg.get("business_phone_e164") or cfg.telnyx_outbound_caller_id or "+12056099466")
+
+    call_row = await service_db.insert(
+        "vos_calls",
+        {
+            "tenant_id": str(auth.tenant_id),
+            "voice_provider": "open_source",
+            "direction": "inbound",
+            "caller_e164": "web-browser",
+            "callee_e164": callee,
+            "handled_by": "ai_agent",
+            "livekit_room_name": room_name,
+            "status": "in_progress",
+        },
+    )
+    call_id = str(call_row.get("id") or room_name)
+
+    await livekit_service.create_room(
+        name=room_name,
+        metadata=json.dumps(
+            {
+                "call_type": "inbound",
+                "tenant_id": str(auth.tenant_id),
+                "call_id": call_id,
+                "livekit_room_name": room_name,
+                "business_name": tenant_cfg.get("business_name"),
+                "stt_engine": tenant_cfg.get("stt_engine"),
+                "tts_engine": tenant_cfg.get("tts_engine"),
+                "voice_id": tenant_cfg.get("voice_id"),
+                "llm_model": tenant_cfg.get("llm_model"),
+                "language": tenant_cfg.get("language"),
+                "timezone": tenant_cfg.get("timezone"),
+                "enable_rnnoise": bool(tenant_cfg.get("enable_rnnoise", True)),
+                "enable_silero_vad": bool(tenant_cfg.get("enable_silero_vad", True)),
+                "greeting_message": tenant_cfg.get("greeting_message"),
+                "custom_system_prompt": tenant_cfg.get("custom_system_prompt"),
+                "business_hours": tenant_cfg.get("business_hours") or {},
+                "services": tenant_cfg.get("services") or [],
+                "faqs": tenant_cfg.get("faqs") or [],
+                "payment_links_enabled": bool(tenant_cfg.get("payment_links_enabled", False)),
+                "human_fallback_phone_e164": tenant_cfg.get("human_fallback_phone_e164"),
+            }
+        ),
+    )
+
+    identity = f"web_tester_{auth.user_id[:8]}"
+    token = livekit_service.mint_access_token(
+        room_name=room_name,
+        identity=identity,
+        name=auth.email or "Receptionist Tester",
+        ttl_seconds=1800,
+    )
+    await log_vos_audit_event(
+        action="vos_web_receptionist_test_started",
+        target_table="vos_calls",
+        target_id=call_id,
+        actor_user_id=auth.user_id,
+        tenant_id=auth.tenant_id,
+        details={"livekit_room_name": room_name, "identity": identity},
+        ip_address=await get_request_ip(request),
+        service_db=service_db,
+    )
+    return {
+        "call_id": call_id,
+        "room_name": room_name,
+        "token": token,
+        "livekit_url": cfg.livekit_url,
+    }
 
 
 @router.get("/analytics")

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Calendar, CreditCard, PhoneCall, Radio, Settings, Sparkles, Target, BarChart3 } from "lucide-react";
+import { Calendar, CreditCard, Mic, PhoneCall, Radio, Settings, Sparkles, Target, BarChart3 } from "lucide-react";
 import { useVoiceOsAuth } from "@/context/VoiceOsAuthContext";
 import { LiveCallConsole } from "@/components/voice-os/voice/LiveCallConsole";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
@@ -13,7 +13,14 @@ export default function VoiceOsClientHomePage() {
   const { tenantConfig, phoneNumbers, refresh } = useVoiceOsAuth();
   const { pushToast } = useVosToast();
   const [calls, setCalls] = useState<VosCall[]>([]);
-  const [liveTakeover, setLiveTakeover] = useState<{ token: string; roomName: string } | null>(null);
+  const [liveTakeover, setLiveTakeover] = useState<{
+    token: string;
+    roomName: string;
+    livekitUrl?: string;
+    mode?: "takeover" | "ai_session";
+    title?: string;
+  } | null>(null);
+  const [startingTest, setStartingTest] = useState(false);
 
   const loadCalls = useCallback(async () => {
     try {
@@ -65,6 +72,40 @@ export default function VoiceOsClientHomePage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={startingTest}
+            onClick={async () => {
+              setStartingTest(true);
+              try {
+                const res = await voiceOsApi.client.startWebTestSession();
+                setLiveTakeover({
+                  token: res.token,
+                  roomName: res.room_name,
+                  livekitUrl: res.livekit_url,
+                  mode: "ai_session",
+                  title: `Live Browser Test — ${tenantConfig.business_name} AI Receptionist`,
+                });
+                pushToast({
+                  kind: "success",
+                  title: "Browser AI Test Call Connected",
+                  message: "Speak into your microphone to test your AI Receptionist.",
+                });
+              } catch (err) {
+                pushToast({
+                  kind: "error",
+                  title: "Failed to start browser test",
+                  message: err instanceof Error ? err.message : undefined,
+                });
+              } finally {
+                setStartingTest(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 transition"
+          >
+            <Mic className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{startingTest ? "Connecting..." : "Test AI Receptionist Live (Browser Mic)"}</span>
+          </button>
           <Link
             href="/voice-os/onboarding"
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition"
@@ -166,7 +207,13 @@ export default function VoiceOsClientHomePage() {
         <LiveCallConsole
           token={liveTakeover.token}
           roomName={liveTakeover.roomName}
-          onDisconnect={() => setLiveTakeover(null)}
+          livekitUrl={liveTakeover.livekitUrl}
+          mode={liveTakeover.mode || "takeover"}
+          title={liveTakeover.title}
+          onDisconnect={() => {
+            setLiveTakeover(null);
+            void loadCalls();
+          }}
         />
       )}
 

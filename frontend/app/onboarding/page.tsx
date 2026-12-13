@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import {
   getActiveTenant,
@@ -787,7 +788,7 @@ export default function OnboardingPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setStep(1)}
@@ -824,6 +825,28 @@ export default function OnboardingPage() {
               3. Connect Accounts
             </button>
           </div>
+        </div>
+
+        {/* Top Voice Onboarding Assistant Banner */}
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <PhoneCall className="h-5 w-5 text-emerald-400 shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-white">
+                Prefer Voice Setup? Talk to Our AI Onboarding Assistant in Your Browser
+              </p>
+              <p className="text-xs text-slate-300">
+                Our AI assistant explains every TeloxTech service, interviews you in 2 minutes, and saves your business setup automatically ($0/min).
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/voice-os/onboarding"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition shrink-0"
+          >
+            Start AI Voice Onboarding
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
         {preselectedService && (
