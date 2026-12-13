@@ -16,17 +16,26 @@ from app.voice_os.core.config import get_voice_os_settings
 class SupabaseRestClient:
     """Lightweight async PostgREST + Auth Admin HTTP client."""
 
-    def __init__(self, base_url: str, api_key: str, bearer_token: str) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        bearer_token: str,
+        *,
+        is_service_client: bool = False,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.bearer_token = bearer_token
+        self.is_service_client = is_service_client
 
     def _headers(self, prefer: Optional[str] = None) -> Dict[str, str]:
         headers = {
             "apikey": self.api_key,
-            "Authorization": f"Bearer {self.bearer_token}",
             "Content-Type": "application/json",
         }
+        if self.bearer_token and not self.bearer_token.startswith("sb_secret_"):
+            headers["Authorization"] = f"Bearer {self.bearer_token}"
         if prefer:
             headers["Prefer"] = prefer
         return headers
@@ -39,6 +48,14 @@ class SupabaseRestClient:
             message = body.get("message") or body.get("error_description") or resp.text
         except Exception:
             message = resp.text or f"Supabase error {resp.status_code}"
+        if resp.status_code == 401 and self.is_service_client:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "SUPABASE_SERVICE_KEY_INVALID",
+                    "message": f"Supabase service-role authentication failed: {message}",
+                },
+            )
         if resp.status_code in (401, 403):
             raise HTTPException(
                 status_code=resp.status_code,
@@ -160,6 +177,8 @@ class SupabaseRestClient:
         """Check PostgREST reachability against vos_tenant_configs head."""
         if not self.base_url or "mock-project.supabase.co" in self.base_url:
             return {"ok": False, "configured": False, "detail": "SUPABASE_URL not configured"}
+        if not self.api_key or self.api_key in ("mock-service-role-key", "mock-anon-key"):
+            return {"ok": False, "configured": False, "detail": "SUPABASE_SERVICE_ROLE_KEY not configured"}
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(
@@ -183,6 +202,7 @@ def get_user_supabase_client(jwt_token: str) -> SupabaseRestClient:
         base_url=cfg.supabase_url,
         api_key=cfg.supabase_anon_key,
         bearer_token=jwt_token,
+        is_service_client=False,
     )
 
 
@@ -193,4 +213,5 @@ def get_service_supabase_client() -> SupabaseRestClient:
         base_url=cfg.supabase_url,
         api_key=cfg.supabase_service_role_key,
         bearer_token=cfg.supabase_service_role_key,
+        is_service_client=True,
     )

@@ -2,7 +2,29 @@
     email {$CADDY_ADMIN_EMAIL}
 }
 
-{$VOICE_DOMAIN} {
+{$APP_DOMAIN:teloxtech.stream} {
+    encode gzip zstd
+
+    reverse_proxy 127.0.0.1:10000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
+
+www.{$APP_DOMAIN:teloxtech.stream} {
+    redir https://{$APP_DOMAIN:teloxtech.stream}{uri} permanent
+}
+
+{$VOICE_DOMAIN:voice.teloxtech.stream} {
     encode gzip zstd
 
     # WebRTC LiveKit WebSocket + Signal endpoint
@@ -20,17 +42,3 @@
         Referrer-Policy "strict-origin-when-cross-origin"
     }
 }
-
-# Optional: Serve compiled Next.js static export (/frontend/out) from VPS Caddy
-# {$FRONTEND_DOMAIN:app.teloxtech.stream} {
-#     encode gzip zstd
-#     root * /var/www/voice-os/out
-#     try_files {path} {path}/index.html /index.html
-#     file_server
-#     header {
-#         Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-#         X-Content-Type-Options "nosniff"
-#         X-Frame-Options "DENY"
-#         Referrer-Policy "strict-origin-when-cross-origin"
-#     }
-# }
