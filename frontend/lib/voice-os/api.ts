@@ -1,4 +1,4 @@
-import { getActiveTenant, getAuthToken } from "@/lib/auth";
+import { clearActiveTenant, getActiveTenant, getAuthToken } from "@/lib/auth";
 import { getVoiceOsSupabaseClient } from "@/lib/voice-os/supabase";
 import type {
   VosAdminCallMonitoringResponse,
@@ -59,7 +59,7 @@ export async function resolveAccessToken(): Promise<string | null> {
   return getAuthToken();
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}/api/v1/voice-os${path}`;
   const token = await resolveAccessToken();
@@ -72,7 +72,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  if (activeTenant?.id && !headers.has("X-Tenant-ID")) {
+  const sentTenantHeader = Boolean(activeTenant?.id && !headers.has("X-Tenant-ID"));
+  if (sentTenantHeader && activeTenant?.id) {
     headers.set("X-Tenant-ID", activeTenant.id);
   }
 
@@ -101,6 +102,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       (parsed?.detail as string) ||
       res.statusText ||
       `HTTP ${res.status}`;
+    if (
+      res.status === 403 &&
+      !retried &&
+      sentTenantHeader &&
+      (errObj?.code === "TENANT_ACCESS_DENIED" || msg.toLowerCase().includes("does not belong to requested tenant"))
+    ) {
+      clearActiveTenant();
+      const nextHeaders = new Headers(init.headers || {});
+      nextHeaders.delete("X-Tenant-ID");
+      return request<T>(path, { ...init, headers: nextHeaders }, true);
+    }
     throw new VosApiError(res.status, msg, errObj?.details ?? parsed?.detail ?? parsed);
   }
 

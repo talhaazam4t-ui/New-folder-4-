@@ -164,14 +164,70 @@ async def get_vos_current_user(
             columns="*",
             filters={"tenant_id": tenant_id},
         )
-        if tenant_config is None and not is_super_admin:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={
-                    "code": "TENANT_ACCESS_DENIED",
-                    "message": "Authenticated user does not belong to requested tenant",
-                },
-            )
+        if tenant_config is None:
+            if is_super_admin:
+                fallback_cfg = await user_client.select_one(
+                    "vos_tenant_configs",
+                    columns="*",
+                    filters={"slug": "teloxtech", "status": "active"},
+                )
+                if not fallback_cfg:
+                    fallback_cfg = await user_client.select_one(
+                        "vos_tenant_configs",
+                        columns="*",
+                        filters={"status": "active"},
+                    )
+                if fallback_cfg and fallback_cfg.get("tenant_id"):
+                    tenant_config = fallback_cfg
+                    tenant_id = str(fallback_cfg["tenant_id"])
+            else:
+                membership = await user_client.select_one(
+                    "tenant_members",
+                    columns="tenant_id,role",
+                    filters={"user_id": user_id, "tenant_id": tenant_id},
+                )
+                if membership and membership.get("tenant_id"):
+                    service_db = get_service_supabase_client()
+                    try:
+                        base_tenant = await service_db.select_one(
+                            "tenants",
+                            columns="id,name,slug",
+                            filters={"id": tenant_id},
+                        )
+                        b_name = str((base_tenant or {}).get("name") or "My Business")
+                        b_slug = str((base_tenant or {}).get("slug") or f"tenant-{tenant_id[:8]}")
+                        try:
+                            tenant_config = await service_db.insert(
+                                "vos_tenant_configs",
+                                {
+                                    "tenant_id": tenant_id,
+                                    "business_name": b_name,
+                                    "slug": b_slug,
+                                    "plan_tier": "starter",
+                                    "status": "active",
+                                    "monthly_minute_limit": 300,
+                                    "onboarding_status": "pending",
+                                    "active_mode": "ai_agent",
+                                    "primary_voice_provider": "open_source",
+                                    "onboarding_voice_provider": "open_source",
+                                },
+                            )
+                        except Exception:
+                            tenant_config = await user_client.select_one(
+                                "vos_tenant_configs",
+                                columns="*",
+                                filters={"tenant_id": tenant_id},
+                            )
+                    except Exception:
+                        tenant_config = None
+                if tenant_config is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail={
+                            "code": "TENANT_ACCESS_DENIED",
+                            "message": "Authenticated user does not belong to requested tenant",
+                        },
+                    )
 
     return VosAuthContext(
         user_id=user_id,

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import {
+  clearActiveTenant,
   getActiveTenant,
   getAuthToken,
   setActiveTenant,
@@ -399,8 +400,8 @@ export default function OnboardingPage() {
           setStep(2);
           return;
         }
-        setError(patchRes.error?.message || "Failed to update company workspace settings.");
-        return;
+        // Clear stale or unauthorized workspace reference so user can create a fresh workspace
+        clearActiveTenant();
       }
 
       const res = await apiRequest("/api/v1/tenants", {
@@ -876,6 +877,25 @@ export default function OnboardingPage() {
         {/* STEP 1: INDUSTRY & WORKSPACE SELECTION */}
         {step === 1 && (
           <form onSubmit={handleStep1Submit} className="space-y-5">
+            {getActiveTenant()?.id && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-300">
+                <span>
+                  Active Workspace: <strong className="text-white">{getActiveTenant()?.name}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearActiveTenant();
+                    setName("");
+                    setSlug("");
+                    setError(null);
+                  }}
+                  className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-slate-700 transition"
+                >
+                  + Switch / Create New Workspace
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-300">Company Name</label>
