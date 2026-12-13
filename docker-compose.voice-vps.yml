@@ -136,7 +136,7 @@ services:
           level: info
 
   asterisk:
-    image: andrius/asterisk:20-current
+    image: andrius/asterisk:20
     container_name: vos-asterisk
     restart: unless-stopped
     network_mode: host
