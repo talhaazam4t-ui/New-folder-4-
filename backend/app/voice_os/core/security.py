@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Tuple
 
@@ -133,8 +134,9 @@ async def get_vos_current_user(
     tenant_id = (x_tenant_id or app_meta.get("tenant_id") or payload.get("tenant_id") or "").strip() or None
     user_client = get_user_supabase_client(postgrest_token)
 
+    tenant_config: Optional[Dict[str, Any]] = None
     if not tenant_id:
-        if not is_super_admin:
+        if not is_super_admin and jwt_role != "human_rep":
             membership = await user_client.select_one(
                 "tenant_members",
                 columns="tenant_id,role",
@@ -142,7 +144,68 @@ async def get_vos_current_user(
             )
             if membership and membership.get("tenant_id"):
                 tenant_id = str(membership["tenant_id"])
-        else:
+            else:
+                service_db = get_service_supabase_client()
+                try:
+                    profile = await service_db.select_one(
+                        "profiles",
+                        columns="id,email,full_name",
+                        filters={"id": user_id},
+                    )
+                    if profile and profile.get("id"):
+                        existing_member = await service_db.select_one(
+                            "tenant_members",
+                            columns="tenant_id",
+                            filters={"user_id": user_id},
+                        )
+                        if existing_member and existing_member.get("tenant_id"):
+                            tenant_id = str(existing_member["tenant_id"])
+                        else:
+                            raw_label = str(profile.get("full_name") or (email or "Client").split("@")[0]).strip()
+                            base_name = f"{raw_label or 'Client'} Workspace"
+                            base_slug = f"ws-{user_id[:8]}"
+                            slug_taken = await service_db.select_one("tenants", columns="id", filters={"slug": base_slug})
+                            if slug_taken:
+                                base_slug = f"ws-{user_id[:8]}-{uuid.uuid4().hex[:4]}"
+                            new_tenant = await service_db.insert(
+                                "tenants",
+                                {
+                                    "name": base_name,
+                                    "slug": base_slug,
+                                    "contact_email": profile.get("email") or email,
+                                    "industry": "General",
+                                    "status": "pending_approval",
+                                },
+                            )
+                            new_tid = str(new_tenant["id"])
+                            await service_db.insert(
+                                "tenant_members",
+                                {
+                                    "tenant_id": new_tid,
+                                    "user_id": user_id,
+                                    "role": "owner",
+                                    "status": "active",
+                                },
+                            )
+                            tenant_config = await service_db.insert(
+                                "vos_tenant_configs",
+                                {
+                                    "tenant_id": new_tid,
+                                    "business_name": base_name,
+                                    "slug": base_slug,
+                                    "plan_tier": "starter",
+                                    "status": "active",
+                                    "monthly_minute_limit": 300,
+                                    "onboarding_status": "pending",
+                                    "active_mode": "ai_agent",
+                                    "primary_voice_provider": "open_source",
+                                    "onboarding_voice_provider": "open_source",
+                                },
+                            )
+                            tenant_id = new_tid
+                except Exception:
+                    pass
+        elif is_super_admin:
             default_cfg = await user_client.select_one(
                 "vos_tenant_configs",
                 columns="tenant_id",
@@ -157,8 +220,7 @@ async def get_vos_current_user(
             if default_cfg and default_cfg.get("tenant_id"):
                 tenant_id = str(default_cfg["tenant_id"])
 
-    tenant_config: Optional[Dict[str, Any]] = None
-    if tenant_id:
+    if tenant_id and tenant_config is None:
         tenant_config = await user_client.select_one(
             "vos_tenant_configs",
             columns="*",
