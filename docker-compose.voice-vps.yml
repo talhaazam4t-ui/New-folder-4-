@@ -1,0 +1,189 @@
+# Voice OS Telecom & Media Stack for Ubuntu 22.04/24.04 VPS ($0-$20/mo)
+# Default core profile runs cleanly on 2-4 GB RAM:
+#   redis + livekit + livekit-sip + asterisk + caddy + prometheus
+# Optional scale/alternative profiles:
+#   --profile freeswitch  (Alternative SIP engine instead of Asterisk)
+#   --profile scale-sbc   (Kamailio SIP load-balancer/SBC)
+#   --profile xtts-gpu    (Coqui XTTS-v2 zero-shot voice cloning server)
+
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: vos-redis
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - redis-server
+      - --bind
+      - 127.0.0.1
+      - --port
+      - "6379"
+      - --requirepass
+      - ${REDIS_PASSWORD:-change_me_redis_password}
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - volatile-lru
+    volumes:
+      - vos_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -h 127.0.0.1 -p 6379 -a \"${REDIS_PASSWORD:-change_me_redis_password}\" ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  livekit:
+    image: livekit/livekit-server:v1.7.2
+    container_name: vos-livekit
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: --config /etc/livekit.yaml --node-ip ${VPS_PUBLIC_IP:-127.0.0.1}
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-devkey}: ${LIVEKIT_API_SECRET:-devsecret_change_me_32_chars_minimum}"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change_me_redis_password}
+    volumes:
+      - ./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:7880/ > /dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  livekit-sip:
+    image: livekit/sip:v1.5.0
+    container_name: vos-livekit-sip
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      livekit:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SIP_CONFIG_BODY: ""
+      LIVEKIT_URL: http://127.0.0.1:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-devsecret_change_me_32_chars_minimum}
+    command: --config /etc/sip.yaml
+    volumes:
+      - ./infra/livekit/sip.yaml:/etc/sip.yaml:ro
+
+  asterisk:
+    image: andrius/asterisk:20-current
+    container_name: vos-asterisk
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - path: .env.voice-os
+        required: false
+    entrypoint: ["/bin/sh", "/usr/local/bin/entrypoint.sh"]
+    volumes:
+      - ./infra/asterisk/pjsip.conf.template:/etc/asterisk/templates/pjsip.conf.template:ro
+      - ./infra/asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./infra/asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
+      - ./infra/asterisk/modules.conf:/etc/asterisk/modules.conf:ro
+      - ./infra/asterisk/entrypoint.sh:/usr/local/bin/entrypoint.sh:ro
+      - vos_asterisk_logs:/var/log/asterisk
+
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: vos-caddy
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      VOICE_DOMAIN: ${VOICE_DOMAIN:-voice.teloxtech.stream}
+      CADDY_ADMIN_EMAIL: ${CADDY_ADMIN_EMAIL:-admin@teloxtech.stream}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - vos_caddy_data:/data
+      - vos_caddy_config:/config
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: vos-prometheus
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.listen-address=127.0.0.1:9090
+      - --storage.tsdb.retention.time=14d
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - vos_prometheus_data:/prometheus
+
+  # Optional Alternative SIP Engine (stop asterisk before starting --profile freeswitch)
+  freeswitch:
+    image: safarov/freeswitch:latest
+    container_name: vos-freeswitch
+    profiles: ["freeswitch"]
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - path: .env.voice-os
+        required: false
+    volumes:
+      - ./infra/freeswitch/sip_profiles/external/telnyx.xml:/etc/freeswitch/sip_profiles/external/telnyx.xml:ro
+      - ./infra/freeswitch/dialplan/public.xml:/etc/freeswitch/dialplan/public.xml:ro
+
+  # Optional SIP Load Balancer / SBC for horizontal Asterisk/FreeSWITCH scaling
+  kamailio:
+    image: ghcr.io/kamailio/kamailio-ci:5.8-alpine
+    container_name: vos-kamailio
+    profiles: ["scale-sbc"]
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - path: .env.voice-os
+        required: false
+    volumes:
+      - ./infra/kamailio/kamailio.cfg:/etc/kamailio/kamailio.cfg:ro
+
+  # Optional GPU TTS Server (Coqui XTTS-v2) for custom cloned voices
+  xtts-server:
+    image: ghcr.io/coqui-ai/tts:latest
+    container_name: vos-xtts
+    profiles: ["xtts-gpu"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8020:8020"
+    volumes:
+      - vos_xtts_models:/root/.local/share/tts
+
+  # ---------------------------------------------------------------------------
+  # Phase 3-5 Worker Placeholders (uncomment once Phase 3 & Phase 5 are added)
+  # ---------------------------------------------------------------------------
+  # voice-worker:
+  #   build:
+  #     context: ./backend/voice_worker
+  #     dockerfile: Dockerfile.worker
+  #   container_name: vos-voice-worker
+  #   restart: unless-stopped
+  #   network_mode: host
+  #   env_file:
+  #     - .env.voice-os
+  #   volumes:
+  #     - vos_models_cache:/models
+  #
+  # lead-engine-worker:
+  #   build:
+  #     context: ./backend/lead_engine
+  #     dockerfile: Dockerfile.leads
+  #   container_name: vos-lead-worker
+  #   restart: unless-stopped
+  #   network_mode: host
+  #   env_file:
+  #     - .env.voice-os
+
+volumes:
+  vos_redis_data:
+  vos_asterisk_logs:
+  vos_caddy_data:
+  vos_caddy_config:
+  vos_prometheus_data:
+  vos_xtts_models:
+  vos_models_cache:

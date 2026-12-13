@@ -1,0 +1,11 @@
+<include>
+  <context name="public">
+    <extension name="voice_os_inbound_to_livekit">
+      <condition field="destination_number" expression="^(\+?[1-9]\d{6,14})$">
+        <action application="set" data="hangup_after_bridge=true"/>
+        <action application="set" data="continue_on_fail=true"/>
+        <action application="bridge" data="sofia/gateway/livekit_sip/$1"/>
+      </condition>
+    </extension>
+  </context>
+</include>
