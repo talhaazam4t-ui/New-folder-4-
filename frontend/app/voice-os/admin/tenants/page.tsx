@@ -5,6 +5,7 @@ import { Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useVoiceOsAuth } from "@/context/VoiceOsAuthContext";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
 import { ConfirmDestructiveModal } from "@/components/voice-os/modals/ConfirmDestructiveModal";
+import { AgentPromptSetupForm } from "@/components/voice-os/prompts/AgentPromptSetupForm";
 import { voiceOsApi } from "@/lib/voice-os/api";
 import type { VosPlanTier, VosTenantConfig } from "@/lib/voice-os/types";
 
@@ -329,6 +330,16 @@ export default function VoiceOsAdminTenantsPage() {
             <button type="submit" className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white">
               Save Changes
             </button>
+            <div className="pt-2 border-t border-slate-200">
+              <AgentPromptSetupForm
+                tenantConfig={selected}
+                mode="admin"
+                onSaved={async (compiledPrompt, updatedConfig) => {
+                  setSelected({ ...updatedConfig, custom_system_prompt: compiledPrompt });
+                  await loadTenants();
+                }}
+              />
+            </div>
           </form>
         </div>
       )}

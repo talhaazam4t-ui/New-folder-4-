@@ -348,6 +348,26 @@ export interface VosAdminCallMonitoringResponse {
   };
 }
 
+export interface VosPromptTemplate {
+  id?: string;
+  slug: string;
+  industry_name: string;
+  description: string;
+  template_body: string;
+  placeholders: string[];
+  sort_order: number;
+}
+
+export interface VosPromptVariables {
+  business_name: string;
+  agent_name: string;
+  business_hours: string;
+  services_offered: string;
+  booking_link: string;
+  transfer_number: string;
+  custom_notes: string;
+}
+
 export interface VosMeResponse {
   user: {
     id: string;

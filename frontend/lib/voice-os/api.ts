@@ -17,6 +17,8 @@ import type {
   VosOpenSlot,
   VosPaymentLink,
   VosPhoneNumber,
+  VosPromptTemplate,
+  VosPromptVariables,
   VosSystemHealth,
   VosTenantConfig,
 } from "@/lib/voice-os/types";
@@ -152,6 +154,30 @@ export const voiceOsApi = {
     listAuditLogs: (tenantId?: string) =>
       request<{ items: VosAuditLog[]; count: number }>(
         `/admin/audit-logs${tenantId ? `?tenant_id=${encodeURIComponent(tenantId)}` : ""}`
+      ),
+    saveTenantPromptSetup: (
+      tenantId: string,
+      body: { template_slug: string; variables: VosPromptVariables; edited_prompt?: string }
+    ) =>
+      request<{ saved: boolean; custom_system_prompt: string; tenant_config: VosTenantConfig }>(
+        `/admin/tenants/${encodeURIComponent(tenantId)}/prompt-setup`,
+        { method: "POST", body: JSON.stringify(body) }
+      ),
+  },
+  promptTemplates: {
+    list: () => request<{ items: VosPromptTemplate[]; count: number }>("/prompt-templates"),
+    preview: (templateSlug: string, variables: VosPromptVariables) =>
+      request<{ template_slug: string; industry_name: string; compiled_prompt: string }>(
+        "/prompt-templates/preview",
+        {
+          method: "POST",
+          body: JSON.stringify({ template_slug: templateSlug, variables }),
+        }
+      ),
+    saveClientSetup: (body: { template_slug: string; variables: VosPromptVariables; edited_prompt?: string }) =>
+      request<{ saved: boolean; custom_system_prompt: string; tenant_config: VosTenantConfig }>(
+        "/client/prompt-setup",
+        { method: "POST", body: JSON.stringify(body) }
       ),
   },
   client: {

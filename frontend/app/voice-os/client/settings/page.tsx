@@ -6,11 +6,12 @@ import { useVoiceOsAuth } from "@/context/VoiceOsAuthContext";
 import { BusinessHoursEditor } from "@/components/voice-os/forms/BusinessHoursEditor";
 import { FaqsEditor } from "@/components/voice-os/forms/FaqsEditor";
 import { ServicesEditor } from "@/components/voice-os/forms/ServicesEditor";
+import { AgentPromptSetupForm } from "@/components/voice-os/prompts/AgentPromptSetupForm";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
 import { voiceOsApi } from "@/lib/voice-os/api";
 import type { VosTenantConfig } from "@/lib/voice-os/types";
 
-type TabKey = "business" | "services" | "audio" | "booking";
+type TabKey = "business" | "prompt" | "services" | "audio" | "booking";
 
 export default function VoiceOsClientSettingsPage() {
   const { tenantConfig, refresh } = useVoiceOsAuth();
@@ -81,6 +82,7 @@ export default function VoiceOsClientSettingsPage() {
         {(
           [
             ["business", "Business Info & Hours"],
+            ["prompt", "Agent Prompt Setup"],
             ["services", "Services & FAQs"],
             ["audio", "Voice & Audio Quality"],
             ["booking", "Open-Source Calendar & CalDAV"],
@@ -99,7 +101,17 @@ export default function VoiceOsClientSettingsPage() {
         ))}
       </div>
 
-      <form onSubmit={handleSave} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-5">
+      {tab === "prompt" ? (
+        <AgentPromptSetupForm
+          tenantConfig={draft}
+          mode="client"
+          onSaved={async (compiledPrompt, updatedConfig) => {
+            setDraft({ ...updatedConfig, custom_system_prompt: compiledPrompt });
+            await refresh();
+          }}
+        />
+      ) : (
+        <form onSubmit={handleSave} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-5">
         {tab === "business" && (
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -300,7 +312,8 @@ export default function VoiceOsClientSettingsPage() {
           <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Save Configuration"}
         </button>
-      </form>
+        </form>
+      )}
     </div>
   );
 }

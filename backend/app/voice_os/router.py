@@ -15,6 +15,7 @@ from app.voice_os.routers import (
     leads,
     onboarding,
     payments,
+    prompt_templates,
     webhooks,
 )
 from app.voice_os.services.livekit_service import livekit_service
@@ -28,6 +29,7 @@ router.include_router(human_handoff.router)
 router.include_router(leads.router)
 router.include_router(onboarding.router)
 router.include_router(payments.router)
+router.include_router(prompt_templates.router)
 router.include_router(campaigns.router)
 router.include_router(webhooks.router)
 
