@@ -1,9 +1,10 @@
 """Authentication, strict RBAC, tier enforcement, and webhook signature verification."""
 
+from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -33,20 +34,51 @@ class VosAuthContext:
     tenant_config: Optional[Dict[str, Any]] = field(default=None)
 
 
-def decode_vos_jwt(token: str) -> Optional[Dict[str, Any]]:
-    """Verify Bearer JWT using Voice OS SUPABASE_JWT_SECRET or app fallback."""
+def _decode_vos_jwt_with_origin(token: str) -> Tuple[Optional[Dict[str, Any]], bool]:
+    """Decode Bearer JWT and report whether it was signed with SUPABASE_JWT_SECRET."""
     cfg = get_voice_os_settings()
     if cfg.supabase_jwt_secret:
         try:
-            return jwt.decode(
+            payload = jwt.decode(
                 token,
                 cfg.supabase_jwt_secret,
                 algorithms=["HS256"],
                 options={"verify_aud": False, "require_exp": True, "require_sub": True},
             )
+            return payload, True
         except JWTError:
             pass
-    return decode_access_token(token)
+    return decode_access_token(token), False
+
+
+def decode_vos_jwt(token: str) -> Optional[Dict[str, Any]]:
+    """Verify Bearer JWT using Voice OS SUPABASE_JWT_SECRET or app fallback."""
+    payload, _ = _decode_vos_jwt_with_origin(token)
+    return payload
+
+
+def _mint_scoped_supabase_rls_jwt(
+    *,
+    user_id: str,
+    email: Optional[str],
+    effective_role: str,
+    jwt_secret: str,
+) -> str:
+    """Mint a short-lived Supabase-compatible RLS JWT for verified TaloxTech login tokens."""
+    now = datetime.now(timezone.utc)
+    claims: Dict[str, Any] = {
+        "sub": user_id,
+        "aud": "authenticated",
+        "role": "authenticated",
+        "email": email or "",
+        "app_metadata": {
+            "provider": "talox_session",
+            "role": effective_role,
+        },
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(seconds=60)).timestamp()),
+    }
+    return jwt.encode(claims, jwt_secret, algorithm="HS256")
 
 
 async def get_vos_user_db(
@@ -69,7 +101,7 @@ async def get_vos_current_user(
         )
 
     token = credentials.credentials
-    payload = decode_vos_jwt(token)
+    payload, is_supabase_jwt = _decode_vos_jwt_with_origin(token)
     if not payload or not payload.get("sub"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -87,8 +119,19 @@ async def get_vos_current_user(
     is_super_admin = bool((email and email in allowed_admins) or jwt_role == "super_admin")
     effective_role = "super_admin" if is_super_admin else jwt_role
 
+    postgrest_token = (
+        _mint_scoped_supabase_rls_jwt(
+            user_id=user_id,
+            email=email,
+            effective_role=effective_role,
+            jwt_secret=cfg.supabase_jwt_secret,
+        )
+        if (not is_supabase_jwt and cfg.supabase_jwt_secret)
+        else token
+    )
+
     tenant_id = (x_tenant_id or app_meta.get("tenant_id") or payload.get("tenant_id") or "").strip() or None
-    user_client = get_user_supabase_client(token)
+    user_client = get_user_supabase_client(postgrest_token)
 
     if not tenant_id and not is_super_admin:
         membership = await user_client.select_one(
@@ -120,7 +163,7 @@ async def get_vos_current_user(
         email=email,
         role=effective_role,
         tenant_id=tenant_id,
-        jwt_token=token,
+        jwt_token=postgrest_token,
         is_super_admin=is_super_admin,
         tenant_config=tenant_config,
     )

@@ -445,3 +445,59 @@ def test_open_source_calendar_bridge_zero_calcom() -> None:
     assert "9:00 AM" not in displays  # blocked by 9:00-9:30 booking (14:00 UTC = 9:00 AM EST)
     assert "9:30 AM" not in displays  # blocked by 10-minute buffer
     assert "10:00 AM" in displays
+
+
+@pytest.mark.asyncio
+async def test_talox_app_jwt_bridges_to_scoped_supabase_rls_jwt(
+    voice_os_env,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.config import settings as app_settings
+    from app.core.security import create_access_token
+
+    fake_db, _ = voice_os_env
+    tenant_id = "11111111-1111-1111-1111-111111111111"
+    user_id = "99999999-9999-9999-9999-999999999999"
+    fake_db.tables["tenant_members"].append({"user_id": user_id, "tenant_id": tenant_id, "role": "owner"})
+
+    captured_tokens: List[str] = []
+
+    def _capture_client(jwt_token: str):
+        captured_tokens.append(jwt_token)
+        return fake_db
+
+    monkeypatch.setattr(vos_security, "get_user_supabase_client", _capture_client)
+    monkeypatch.setattr(app_settings, "supabase_jwt_secret", "test-voice-os-jwt-secret")
+
+    talox_login_jwt = create_access_token(
+        data={
+            "sub": user_id,
+            "email": "client@starterclinic.com",
+            "name": "Starter Owner",
+            "is_super_admin": False,
+        }
+    )
+
+    auth_ctx = await vos_security.get_vos_current_user(
+        credentials=HTTPAuthorizationCredentials(scheme="Bearer", credentials=talox_login_jwt),
+        x_tenant_id=tenant_id,
+    )
+
+    assert auth_ctx.user_id == user_id
+    assert auth_ctx.email == "client@starterclinic.com"
+    assert auth_ctx.tenant_id == tenant_id
+    assert auth_ctx.jwt_token != talox_login_jwt
+    assert captured_tokens == [auth_ctx.jwt_token]
+
+    decoded_rls = jwt.decode(
+        auth_ctx.jwt_token,
+        "test-voice-os-jwt-secret",
+        algorithms=["HS256"],
+        options={"verify_aud": False},
+    )
+    assert decoded_rls["sub"] == user_id
+    assert decoded_rls["role"] == "authenticated"
+    assert decoded_rls["aud"] == "authenticated"
+    assert decoded_rls["email"] == "client@starterclinic.com"
+    assert "tenant_id" not in decoded_rls.get("app_metadata", {})
