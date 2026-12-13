@@ -130,6 +130,19 @@ class LiveKitService:
             payload["metadata"] = metadata
         return await self._twirp_post("SIP", "CreateSIPDispatchRule", payload)
 
+    async def create_room(
+        self,
+        *,
+        name: str,
+        metadata: Optional[str] = None,
+        empty_timeout: int = 120,
+    ) -> Dict[str, Any]:
+        """Pre-create a LiveKit room with tenant-scoped JSON metadata before SIP dial."""
+        payload: Dict[str, Any] = {"name": name, "empty_timeout": empty_timeout}
+        if metadata:
+            payload["metadata"] = metadata
+        return await self._twirp_post("RoomService", "CreateRoom", payload)
+
     async def create_sip_participant(
         self,
         *,

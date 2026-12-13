@@ -133,14 +133,29 @@ async def get_vos_current_user(
     tenant_id = (x_tenant_id or app_meta.get("tenant_id") or payload.get("tenant_id") or "").strip() or None
     user_client = get_user_supabase_client(postgrest_token)
 
-    if not tenant_id and not is_super_admin:
-        membership = await user_client.select_one(
-            "tenant_members",
-            columns="tenant_id,role",
-            filters={"user_id": user_id},
-        )
-        if membership and membership.get("tenant_id"):
-            tenant_id = str(membership["tenant_id"])
+    if not tenant_id:
+        if not is_super_admin:
+            membership = await user_client.select_one(
+                "tenant_members",
+                columns="tenant_id,role",
+                filters={"user_id": user_id},
+            )
+            if membership and membership.get("tenant_id"):
+                tenant_id = str(membership["tenant_id"])
+        else:
+            default_cfg = await user_client.select_one(
+                "vos_tenant_configs",
+                columns="tenant_id",
+                filters={"slug": "teloxtech", "status": "active"},
+            )
+            if not default_cfg:
+                default_cfg = await user_client.select_one(
+                    "vos_tenant_configs",
+                    columns="tenant_id",
+                    filters={"status": "active"},
+                )
+            if default_cfg and default_cfg.get("tenant_id"):
+                tenant_id = str(default_cfg["tenant_id"])
 
     tenant_config: Optional[Dict[str, Any]] = None
     if tenant_id:

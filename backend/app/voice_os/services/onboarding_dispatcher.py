@@ -173,6 +173,21 @@ class OnboardingDispatcher:
         )
 
         try:
+            if hasattr(lk, "create_room"):
+                await lk.create_room(
+                    name=room_name,
+                    metadata=json.dumps(
+                        {
+                            "call_type": "outbound_onboarding",
+                            "tenant_id": tenant_id,
+                            "session_id": session_id,
+                            "call_id": call_row.get("id"),
+                            "livekit_room_name": room_name,
+                            "target_phone_e164": target_phone,
+                            "existing_extracted_data": session.get("extracted_data") or {},
+                        }
+                    ),
+                )
             sip_res = await lk.create_sip_participant(
                 sip_trunk_id=cfg.telnyx_sip_trunk_id or "telnyx-outbound",
                 sip_call_to=target_phone,
