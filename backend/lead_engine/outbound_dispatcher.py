@@ -1,6 +1,7 @@
 """Human-Approved Enterprise Outbound AI Dialing Dispatcher with DNC, Window & Cap Enforcement."""
 
 import asyncio
+import json
 import logging
 import uuid
 from datetime import datetime, time, timedelta, timezone
@@ -201,6 +202,27 @@ class OutboundDispatcher:
             )
 
             try:
+                room_metadata = {
+                    "call_type": "outbound_lead",
+                    "tenant_id": tenant_id,
+                    "campaign_id": camp_id,
+                    "lead_id": lead_id,
+                    "call_id": str(call_row.get("id") or ""),
+                    "livekit_room_name": room_name,
+                    "business_name": str(tenant_cfg.get("business_name") or "TeloxTech"),
+                    "lead_business_name": str(eligible_lead.get("business_name") or "Prospect"),
+                    "lead_category": str(eligible_lead.get("category") or camp.get("niche_keyword") or ""),
+                    "lead_city": str(eligible_lead.get("city") or camp.get("location_query") or ""),
+                    "lead_phone_e164": str(eligible_lead.get("phone_e164") or ""),
+                    "lead_website_summary": str(eligible_lead.get("website_summary") or ""),
+                    "lead_notes": str(eligible_lead.get("notes") or ""),
+                    "campaign_script_prompt": str(camp.get("script_prompt") or ""),
+                    "allow_in_call_payment_link": bool(camp.get("allow_in_call_payment_link", False)),
+                    "payment_links_enabled": bool(tenant_cfg.get("payment_links_enabled", False)),
+                    "transfer_hot_leads_to_human": bool(camp.get("transfer_hot_leads_to_human", True)),
+                }
+                if hasattr(lk, "create_room"):
+                    await lk.create_room(name=room_name, metadata=json.dumps(room_metadata))
                 await lk.create_sip_participant(
                     sip_trunk_id=cfg.telnyx_sip_trunk_id or "telnyx-outbound",
                     sip_call_to=str(eligible_lead["phone_e164"]),

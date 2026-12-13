@@ -56,10 +56,12 @@ class VoiceWorkerSettings(BaseSettings):
     groq_llm_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_LLM_MODEL")
 
     # TTS Engine toggles
-    tts_provider: Literal["kokoro", "piper", "edge_tts", "xtts"] = Field(
-        default="kokoro",
+    tts_provider: Literal["piper", "kokoro", "edge_tts", "xtts"] = Field(
+        default="piper",
         alias="TTS_PROVIDER",
     )
+    piper_model_name: str = Field(default="en_US-amy-medium", alias="PIPER_MODEL_NAME")
+    force_fast_tts: bool = Field(default=True, alias="FORCE_FAST_TTS")
     kokoro_default_voice: str = Field(default="af_bella", alias="KOKORO_DEFAULT_VOICE")
     xtts_api_url: str = Field(default="http://127.0.0.1:8020", alias="XTTS_API_URL")
 

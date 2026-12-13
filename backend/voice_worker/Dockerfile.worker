@@ -24,6 +24,16 @@ RUN cat <<'EOF' > /usr/local/bin/start-voice-worker.sh
 #!/bin/sh
 set -eu
 mkdir -p "${MODEL_CACHE_DIR:-/models}"
+if [ ! -f "${MODEL_CACHE_DIR}/en_US-amy-medium.onnx" ]; then
+  echo "Downloading fast Piper ONNX voice (en_US-amy-medium) to ${MODEL_CACHE_DIR}..."
+  curl -fsSL -L -o "${MODEL_CACHE_DIR}/en_US-amy-medium.onnx" \
+    "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx" || true
+fi
+if [ ! -f "${MODEL_CACHE_DIR}/en_US-amy-medium.onnx.json" ]; then
+  echo "Downloading fast Piper ONNX config (en_US-amy-medium.onnx.json) to ${MODEL_CACHE_DIR}..."
+  curl -fsSL -L -o "${MODEL_CACHE_DIR}/en_US-amy-medium.onnx.json" \
+    "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json" || true
+fi
 if [ ! -f "${MODEL_CACHE_DIR}/kokoro-v1.0.onnx" ]; then
   echo "Downloading Kokoro-82M ONNX weights to ${MODEL_CACHE_DIR}..."
   curl -fsSL -L -o "${MODEL_CACHE_DIR}/kokoro-v1.0.onnx" \

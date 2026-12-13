@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import datetime, timezone
+import json
 from typing import Any, Dict, List
 
 import httpx
@@ -15,6 +16,7 @@ from app.voice_os.core.config import get_voice_os_settings
 from app.voice_os.routers import campaigns as vos_campaigns_router
 from app.voice_os.routers import leads as vos_leads_router
 from app.voice_os.routers import webhooks as vos_webhooks_router
+from app.voice_os.services.hot_lead_bridge import build_personalized_call_brief, resolve_industry_playbook
 from lead_engine.osm_taxonomy import resolve_osm_tags
 from lead_engine.outbound_dispatcher import OutboundDispatcher
 from lead_engine.web_enricher import enrich_business_website, normalize_phone_e164
@@ -230,9 +232,17 @@ def test_outbound_dispatcher_dnc_window_cap_and_dnc_webhook(phase5_env) -> None:
     )
 
     class StubLiveKit:
+        def __init__(self) -> None:
+            self.created_rooms: List[Dict[str, Any]] = []
+
+        async def create_room(self, *, name: str, metadata: str = "", **_kwargs):
+            self.created_rooms.append({"name": name, "metadata": json.loads(metadata) if metadata else {}})
+            return {"name": name}
+
         async def create_sip_participant(self, **_kwargs):
             return {"participant_id": "sip-lead-1"}
 
+    stub_lk = StubLiveKit()
     dispatcher = OutboundDispatcher()
 
     # Outside calling window (22:00 EST -> 03:00 UTC next day) skips cleanly
@@ -240,7 +250,7 @@ def test_outbound_dispatcher_dnc_window_cap_and_dnc_webhook(phase5_env) -> None:
     off_res = asyncio.run(
         dispatcher.run_once(
             service_db=fake_db,
-            lk_service=StubLiveKit(),  # type: ignore[arg-type]
+            lk_service=stub_lk,  # type: ignore[arg-type]
             redis_client=fake_redis,
             now_utc=after_hours,
         )
@@ -252,7 +262,7 @@ def test_outbound_dispatcher_dnc_window_cap_and_dnc_webhook(phase5_env) -> None:
     ok_res = asyncio.run(
         dispatcher.run_once(
             service_db=fake_db,
-            lk_service=StubLiveKit(),  # type: ignore[arg-type]
+            lk_service=stub_lk,  # type: ignore[arg-type]
             redis_client=fake_redis,
             now_utc=in_window,
         )
@@ -260,6 +270,9 @@ def test_outbound_dispatcher_dnc_window_cap_and_dnc_webhook(phase5_env) -> None:
     assert ok_res[0]["dispatched"] is True
     assert ok_res[0]["lead_id"] == "lead-ok"
     assert fake_db.tables["vos_leads"][0]["status"] == "do_not_call"
+    assert len(stub_lk.created_rooms) == 1
+    assert stub_lk.created_rooms[0]["metadata"]["call_type"] == "outbound_lead"
+    assert stub_lk.created_rooms[0]["metadata"]["lead_id"] == "lead-ok"
 
     # Simulate daily_call_cap reached (cap = 2, placed = 2)
     fake_db.tables["vos_outreach_campaigns"][0]["calls_placed_today"] = 2
@@ -300,7 +313,31 @@ def test_outbound_dispatcher_dnc_window_cap_and_dnc_webhook(phase5_env) -> None:
             "call_type": "outbound_lead",
             "tenant_id": "33333333-3333-3333-3333-333333333333",
             "lead_id": "lead-ok",
+            "lead_business_name": "Clean Cool Air LLC",
+            "lead_category": "HVAC",
             "business_name": "Enterprise HVAC Partner",
         }
     )
     assert isinstance(sess, LeadOutreachAgentSession)
+    opener = sess.prepare_opening_disclosure()
+    assert "Clean Cool Air LLC" in opener
+    assert len(opener.split()) <= 24
+    assert sess.tcpa_disclosure_played is True
+
+    end_res = asyncio.run(sess.execute_tool("end_call", {"reason": "Prospect said goodbye"}))
+    assert end_res["ended"] is True
+    assert sess.should_end_call is True
+
+    playbook = resolve_industry_playbook("Personal Injury Law Firm")
+    assert playbook["industry_key"] == "law"
+    brief = asyncio.run(
+        build_personalized_call_brief(
+            business_name="Smith Law",
+            category="Personal Injury Law Firm",
+            city="Austin",
+            strategy_prompt="Anchor lost retainers.",
+            use_ai=False,
+        )
+    )
+    assert brief["industry_key"] == "law"
+    assert "OBJECTION PLAYBOOK" in brief["summary_block"]

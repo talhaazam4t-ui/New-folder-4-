@@ -21,6 +21,7 @@ from voice_worker.agent.prompt_builder import build_receptionist_system_prompt
 from voice_worker.agent.receptionist import ReceptionistSession
 from voice_worker.pipeline.amd_dsp import AnsweringMachineDetector
 from voice_worker.pipeline.audio_denoise import AudioDenoiser
+from voice_worker.pipeline.llm import is_farewell_utterance
 from voice_worker.pipeline.stt import VoiceSttEngine, pcm16_to_wav_bytes, resample_pcm16
 from voice_worker.pipeline.tts import VoiceTtsEngine, chunk_pcm_20ms
 from voice_worker.pipeline.vad import SileroVadEngine
@@ -221,12 +222,17 @@ def test_voice_pipeline_denoise_vad_amd_stt_and_tts() -> None:
     assert "book tomorrow" in transcript
 
     tts = VoiceTtsEngine()
+    assert tts.select_engine(requested_engine="piper", language="en") == "piper"
     assert tts.select_engine(requested_engine="kokoro", language="en") == "kokoro"
     assert tts.select_engine(requested_engine="kokoro", language="ur") == "edge_tts"
+    assert tts.select_engine(requested_engine="piper", language="en", text="سلام") == "edge_tts"
     pcm_out = asyncio.run(tts.synthesize_pcm("Appointment confirmed for Tuesday.", language="en", tts_engine="piper"))
     assert len(pcm_out) > 0
     frames = chunk_pcm_20ms(pcm_out, sample_rate=24000)
     assert all(len(f) == 960 for f in frames)
+    assert is_farewell_utterance("Okay, bye!") is True
+    assert is_farewell_utterance("Allah hafiz") is True
+    assert is_farewell_utterance("I want to book an appointment for tomorrow at 3pm") is False
 
 
 def test_prompt_isolation_receptionist_session_and_call_artifact(booking_env) -> None:
@@ -251,6 +257,10 @@ def test_prompt_isolation_receptionist_session_and_call_artifact(booking_env) ->
     )
     asyncio.run(session.start_opening_disclosure())
     assert session.tcpa_disclosure_played is True
+    assert len(session.prepare_opening_disclosure().split()) <= 26
+
+    end_res = asyncio.run(session.toolkit.execute_tool("end_call", {"reason": "Caller said goodbye"}))
+    assert end_res["ended"] is True
 
     session.on_dtmf_received("1")
     assert session.dtmf_inputs[0]["digit"] == "1"

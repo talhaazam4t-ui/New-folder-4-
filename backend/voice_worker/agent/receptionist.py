@@ -11,7 +11,7 @@ from voice_worker.agent.tools import ReceptionistToolkit
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
 from voice_worker.pipeline.amd_dsp import AnsweringMachineDetector
 from voice_worker.pipeline.audio_denoise import AudioDenoiser
-from voice_worker.pipeline.llm import VoiceLlmEngine
+from voice_worker.pipeline.llm import VoiceLlmEngine, is_farewell_utterance
 from voice_worker.pipeline.memory import ConversationMemory
 from voice_worker.pipeline.stt import VoiceSttEngine
 from voice_worker.pipeline.tts import VoiceTtsEngine
@@ -90,19 +90,25 @@ class ReceptionistSession:
         self.tcpa_disclosure_played: bool = False
         self.ai_muted: bool = False
         self.human_takeover_active: bool = False
+        self.should_end_call: bool = False
         self.handled_by: str = "ai_agent"
         self.amd_result: Optional[str] = None
         self.dtmf_inputs: List[Dict[str, Any]] = []
         self.started_monotonic: float = time.monotonic()
 
-    async def start_opening_disclosure(self) -> List[bytes]:
-        """Synthesize initial TCPA disclosure + tenant greeting and mark tcpa_disclosure_played."""
+    def prepare_opening_disclosure(self) -> str:
+        """Build crisp TCPA disclosure + tenant greeting and record in conversation memory."""
         greeting = str(
             self.tenant_config.get("greeting_message")
             or f"Hello, thank you for calling {self.tenant_config.get('business_name', 'our office')}. This call may be recorded. How can I help you today?"
         )
         self.tcpa_disclosure_played = True
         self.memory.add_turn("assistant", greeting)
+        return greeting
+
+    async def start_opening_disclosure(self) -> List[bytes]:
+        """Synthesize initial TCPA disclosure + tenant greeting and mark tcpa_disclosure_played."""
+        greeting = self.prepare_opening_disclosure()
         frames: List[bytes] = []
         async for frame in self.tts.stream_pcm_20ms(
             greeting,
@@ -159,6 +165,8 @@ class ReceptionistSession:
         """Generate spoken response for a caller utterance unless muted by human takeover."""
         if self.ai_muted or self.human_takeover_active:
             return ""
+        if is_farewell_utterance(transcript):
+            self.should_end_call = True
         self.memory.add_turn("user", transcript)
         messages = self.memory.build_messages(self.system_prompt)
         llm_res = await self.llm.complete(
@@ -175,6 +183,8 @@ class ReceptionistSession:
                 result = await self.toolkit.execute_tool(tool_name, fn.get("arguments") or "{}")
                 if tool_name == "transfer_to_human" and result.get("transfer_initiated"):
                     self.handled_by = "transferred_to_human"
+                if tool_name == "end_call" and result.get("ended"):
+                    self.should_end_call = True
                 messages.append(
                     {
                         "role": "tool",
@@ -190,6 +200,8 @@ class ReceptionistSession:
         else:
             reply = llm_res["content"]
 
+        if self.should_end_call and not reply:
+            reply = "Thank you for calling. Have a great day, goodbye!"
         if reply:
             self.memory.add_turn("assistant", reply)
         return reply

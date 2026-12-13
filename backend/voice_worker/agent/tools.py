@@ -112,6 +112,18 @@ class ReceptionistToolkit:
                     },
                 },
             },
+            {
+                "type": "function",
+                "function": {
+                    "name": "end_call",
+                    "description": "End the call cleanly after answering the caller and saying goodbye.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"reason": {"type": "string"}},
+                        "required": ["reason"],
+                    },
+                },
+            },
         ]
 
     def _headers(self) -> Dict[str, str]:
@@ -198,6 +210,12 @@ class ReceptionistToolkit:
                 "transfer_initiated": True,
                 "target_phone_e164": self.human_fallback_phone_e164,
                 "reason": args.get("reason", "Caller requested a human representative"),
+            }
+
+        if name == "end_call":
+            return {
+                "ended": True,
+                "reason": args.get("reason", "Caller said goodbye"),
             }
 
         return {"ok": False, "error": f"Unknown tool: {name}"}

@@ -8,7 +8,7 @@ import httpx
 
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
 from voice_worker.pipeline.audio_denoise import AudioDenoiser
-from voice_worker.pipeline.llm import VoiceLlmEngine
+from voice_worker.pipeline.llm import VoiceLlmEngine, is_farewell_utterance
 from voice_worker.pipeline.memory import ConversationMemory
 from voice_worker.pipeline.stt import VoiceSttEngine
 from voice_worker.pipeline.tts import VoiceTtsEngine
@@ -62,29 +62,24 @@ def build_onboarding_system_prompt(
     saved_json = json.dumps(existing_extracted_data or {}, ensure_ascii=True)
     return "\n".join(
         [
-            "You are the TeloxTech AI Onboarding Assistant helping a new client set up their account (via phone or browser voice).",
-            f"Resume interview at stage: {resume_stage}. Skip stages already present in SAVED PROGRESS below.",
+            "You are TaloxTech's sharp, consultative AI Setup Specialist onboarding a client by live voice.",
+            f"Resume at stage '{resume_stage}'. NEVER re-ask fields already in SAVED PROGRESS below.",
             "",
-            "TELOXTECH PLATFORM SERVICES TO EXPLAIN WHEN ASKED:",
-            "- Core Platform Services: 24/7 AI Voice Receptionist (calls, booking, transfers), WhatsApp Business Concierge, Lead Qualification & CRM, Business Financial Tracking, and Native Open-Source Appointment Calendar.",
-            "- Plan Tiers: Starter (AI Receptionist & Calendar), Growth (adds CRM Analytics & In-Call Payment Links), Enterprise (adds Automated Lead Discovery & Outbound Campaigns).",
+            "PLATFORM CAPABILITIES (share concisely only when asked):",
+            "- Core Suite: 24/7 AI Voice Receptionist, Native Open-Source Appointment Calendar, WhatsApp Concierge, Lead CRM & Financial Tracking.",
+            "- Plans: Starter (Receptionist & Booking), Growth (+ CRM Analytics & In-Call Payment Links), Enterprise (+ Lead Discovery & Outbound Campaigns).",
             "",
-            "ORDERED INTERVIEW STAGES:",
-            "1. greeting: Play brief TCPA recording notice, confirm now is a good time (~2-3 mins), and remind them they can ask for a human representative anytime.",
-            "2. identity: Collect exact business_name, industry/niche, primary language, and timezone.",
-            "3. hours: Collect opening and closing business_hours per weekday/weekend.",
-            "4. services: Collect services/products offered and starting prices.",
-            "5. faqs: Collect 3-5 frequent caller questions and answers.",
-            "6. booking: Confirm whether AI should book appointments (default: Native Open-Source Calendar), plus slot duration (15/30/45/60m) and buffer.",
-            "7. fallback_voice: Collect opening greeting preference, voice tone, and human_fallback_phone_e164.",
-            "8. tier_activation: Only if asked or unselected, explain Starter (Receptionist), Growth (+ CRM & Payment Links), Enterprise (+ AI Lead Gen), and offer hosted checkout link via send_activation_payment_link.",
-            "9. confirmation: Give a 20-second spoken recap, ask for verbal confirmation, and call finalize_and_apply_onboarding(client_confirmed=True).",
+            "SMART INTERVIEW FLOW:",
+            "- Capture multiple details from a single natural answer using save_onboarding_section right away.",
+            "- Stages: identity (business_name, industry, timezone, primary language) -> hours (weekday/weekend open-close) -> services (names & starting prices) -> faqs (top 2-3 questions) -> booking (slot duration & calendar preference) -> fallback_voice (greeting_message, tone, optional human_fallback_phone_e164) -> tier_activation (only if asked, or offer send_activation_payment_link).",
+            "- Never loop on a question. If an answer is short or casual, extract what you have, confirm briefly, and advance.",
+            "- Once business_name, business_hours, services, and greeting_message are saved, read a 1-sentence summary and ask: 'Should I activate your AI receptionist with these details now?' On yes, call finalize_and_apply_onboarding(client_confirmed=True).",
+            "- When setup finishes or the caller says bye/goodbye, say one brief warm goodbye and call end_call.",
             "",
-            "TOOLS & GUARDRAILS:",
-            "- Call save_onboarding_section after every completed topic so dropped calls never lose data.",
-            "- If the caller asks for a real person or seems stuck, call request_human_representative immediately.",
-            "- NEVER collect credit card numbers or CVV over voice.",
-            "- Speak warmly in ONE crisp sentence (maximum 18 words) per turn, with zero markdown or emojis.",
+            "GUARDRAILS:",
+            "- Only call request_human_representative if the client explicitly asks to speak with a human.",
+            "- NEVER collect credit card numbers or CVV by voice.",
+            "- Speak warmly in ONE crisp sentence (maximum 18 words) per turn. Zero markdown, bullets, or emojis.",
             "",
             f"SAVED PROGRESS JSON:\n{saved_json}",
         ]
@@ -133,6 +128,7 @@ class OnboardingAgentSession:
         self.tcpa_disclosure_played: bool = False
         self.ai_muted: bool = False
         self.human_takeover_active: bool = False
+        self.should_end_call: bool = False
         self.handled_by: str = "ai_agent"
         self.dtmf_inputs: List[Dict[str, Any]] = []
         self.started_monotonic: float = time.monotonic()
@@ -193,6 +189,18 @@ class OnboardingAgentSession:
                         "type": "object",
                         "properties": {"client_confirmed": {"type": "boolean"}},
                         "required": ["client_confirmed"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "end_call",
+                    "description": "Hang up cleanly after onboarding finishes or the caller says goodbye.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"reason": {"type": "string"}},
+                        "required": ["reason"],
                     },
                 },
             },
@@ -280,6 +288,10 @@ class OnboardingAgentSession:
                 body["customer_phone_e164"] = contact
             return await self._post_internal("/payments/create-link", body)
 
+        if name == "end_call":
+            self.should_end_call = True
+            return {"ended": True, "reason": str(args.get("reason") or "Caller finished session")}
+
         return {"ok": False, "error": f"Unknown onboarding tool: {name}"}
 
     def on_participant_connected(self, participant_identity: str) -> bool:
@@ -307,15 +319,20 @@ class OnboardingAgentSession:
             return notice
         return None
 
-    async def start_opening_disclosure(self) -> List[bytes]:
-        """Deliver brief TCPA disclosure and tailored opening prompt based on resume stage."""
-        intro = (
-            "Hello! I am the TeloxTech AI Onboarding Assistant calling at your request to help set up your AI receptionist. "
-            "This call may be recorded for setup quality, and you can ask for a human specialist anytime. "
-            "Is now a good two minutes to get started?"
-        )
+    def prepare_opening_disclosure(self) -> str:
+        """Return crisp 1-sentence recorded TCPA opening and record it in conversation memory."""
+        biz = str(self.extracted_data.get("business_name") or "").strip()
+        if biz:
+            intro = f"Hi! Welcome back to TaloxTech setup for {biz}. This call is recorded. Ready to finish your remaining details?"
+        else:
+            intro = "Hi! I'm TaloxTech's AI setup specialist—this brief call is recorded. What's your business name and industry?"
         self.tcpa_disclosure_played = True
         self.memory.add_turn("assistant", intro)
+        return intro
+
+    async def start_opening_disclosure(self) -> List[bytes]:
+        """Deliver brief TCPA disclosure and tailored opening prompt based on resume stage."""
+        intro = self.prepare_opening_disclosure()
         frames: List[bytes] = []
         async for frame in self.tts.stream_pcm_20ms(intro):
             if self.ai_muted:
@@ -327,6 +344,8 @@ class OnboardingAgentSession:
         """Advance the AI onboarding interview for one spoken client utterance."""
         if self.ai_muted or self.human_takeover_active:
             return ""
+        if is_farewell_utterance(transcript):
+            self.should_end_call = True
         self.memory.add_turn("user", transcript)
         self.system_prompt = build_onboarding_system_prompt(
             existing_extracted_data=self.extracted_data,
@@ -356,6 +375,8 @@ class OnboardingAgentSession:
         else:
             reply = llm_res["content"]
 
+        if self.should_end_call and not reply:
+            reply = "Thanks for setting up with TaloxTech. Goodbye!"
         if reply:
             self.memory.add_turn("assistant", reply)
         return reply

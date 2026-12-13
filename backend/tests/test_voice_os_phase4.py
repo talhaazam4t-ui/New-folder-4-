@@ -355,5 +355,14 @@ def test_onboarding_agent_resume_stage_and_worker_routing() -> None:
     )
     assert isinstance(session, OnboardingAgentSession)
     assert session.current_stage == "hours"
+    opener = session.prepare_opening_disclosure()
+    assert "Acme Clinic" in opener
+    assert len(opener.split()) <= 24
+    assert session.tcpa_disclosure_played is True
+
+    end_res = asyncio.run(session.execute_tool("end_call", {"reason": "User said bye"}))
+    assert end_res["ended"] is True
+    assert session.should_end_call is True
+
     assert session.on_participant_connected("human_rep_42") is True
     assert session.ai_muted is True

@@ -9,7 +9,7 @@ import httpx
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
 from voice_worker.pipeline.amd_dsp import AnsweringMachineDetector
 from voice_worker.pipeline.audio_denoise import AudioDenoiser
-from voice_worker.pipeline.llm import VoiceLlmEngine
+from voice_worker.pipeline.llm import VoiceLlmEngine, is_farewell_utterance
 from voice_worker.pipeline.memory import ConversationMemory
 from voice_worker.pipeline.stt import VoiceSttEngine
 from voice_worker.pipeline.tts import VoiceTtsEngine
@@ -17,9 +17,11 @@ from voice_worker.pipeline.vad import SileroVadEngine
 
 
 def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
-    """Build polite, compliant B2B outreach instructions scoped strictly to one prospect."""
-    company = str(meta.get("business_name") or "TeloxTech Partner").strip()
+    """Build sharp, consultative, compliant B2B outreach instructions scoped to one prospect."""
+    company = str(meta.get("business_name") or "TaloxTech Partner").strip()
     lead_biz = str(meta.get("lead_business_name") or "the business").strip()
+    lead_cat = str(meta.get("lead_category") or "local service").strip()
+    lead_city = str(meta.get("lead_city") or "your area").strip()
     site_summary = str(meta.get("lead_website_summary") or "No public website summary available.").strip()
     lead_notes = str(meta.get("lead_notes") or "").strip()
     offer = str(meta.get("offer_summary") or "AI voice receptionist & booking automation").strip()
@@ -27,19 +29,27 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
 
     return "\n".join(
         [
-            f"You are calling {lead_biz} on behalf of {company}.",
+            f"You are a sharp, consultative AI sales specialist calling {lead_biz} ({lead_cat} in {lead_city}) on behalf of {company}.",
             f"Offer summary: {offer}",
             f"Personalized call brief & opening hook:\n{site_summary}",
             f"Approved closing idea & notes: {lead_notes or 'Use ROI-first value framing and offer a live 60-second demo.'}",
-            f"Custom campaign guidance: {script_hint or 'Keep call concise, helpful, and conversational.'}",
+            f"Custom campaign guidance: {script_hint or 'Keep call concise, diagnostic, helpful, and natural.'}",
+            "",
+            "CONSULTATIVE SALES & OBJECTION MASTERY:",
+            "- Micro-Hook: Open by referencing their specific business/niche and ask 1 diagnostic question about missed after-hours or overflow calls.",
+            "- Price / 'Too expensive': Anchor ROI clearly—just 1 recovered client or job pays for the entire month, with risk-free Starter start.",
+            "- 'Already have staff / receptionist': Never criticize their staff—frame us as 24/7 after-hours, lunch-break, and peak overflow backup so zero hot leads hit voicemail.",
+            "- 'Send me an email / info': Agree warmly, confirm where to send it, and ask 1 curiosity question ('Do you lose more calls after hours or during peak daytime?') to earn a 10-minute live demo slot.",
+            "- Skeptical about AI voice: Point out naturally that they are speaking with this exact AI right now, hearing its real latency and clarity.",
+            "- Soft brush-off ('not interested'): Ask 1 respectful question; if they still decline, call record_lead_qualification, thank them briefly, and call end_call.",
             "",
             "COMPLIANCE, CLOSING & CONSENT-FIRST ONBOARDING RULES:",
-            "- Play a brief TCPA disclosure at start (this call may be recorded), identify yourself transparently, and ask if now is an okay 30-second moment.",
-            "- If voicemail is detected, leave a single concise 12-second callback message and end call as 'voicemail'.",
-            "- If the prospect says 'don't call again', 'remove my number', or 'do not call', IMMEDIATELY call `mark_lead_do_not_call`, apologize politely, and end the call.",
-            "- CONSENT-FIRST ONBOARDING: Do NOT start onboarding, book an onboarding slot, or send a payment link unless the prospect explicitly agrees (e.g., 'yes, let's get started' or 'send me the link').",
-            "- Never collect credit card numbers over voice. Only use `send_payment_link` after explicit consent and if allow_in_call_payment_link is enabled.",
-            "- Adapt warmly to tone, speak 1-2 short spoken sentences at a time, zero markdown/emojis.",
+            "- If voicemail is detected, leave one 12-second callback message and call end_call.",
+            "- If the prospect says 'don't call again', 'remove my number', or 'do not call', IMMEDIATELY call mark_lead_do_not_call, give one brief polite apology, and let the call end.",
+            "- CONSENT-FIRST ONBOARDING: Do NOT book onboarding/demo slots, transfer, or send a payment link until the decision-maker explicitly says yes.",
+            "- Never collect credit card numbers over voice. Only use send_payment_link after explicit consent when allow_in_call_payment_link is enabled.",
+            "- When the prospect says goodbye or the call wraps up, say one brief warm sentence and call end_call.",
+            "- Speak in 1-2 short natural sentences (max 22 words per turn). Zero markdown, bullets, or emojis.",
         ]
     )
 
@@ -75,7 +85,7 @@ class LeadOutreachAgentSession:
         self._http_client = http_client
 
         self.denoiser = AudioDenoiser()
-        self.vad = SileroVadEngine(min_speech_duration=0.15, min_silence_duration=0.55, activation_threshold=0.55)
+        self.vad = SileroVadEngine(min_speech_duration=0.14, min_silence_duration=0.38, activation_threshold=0.52)
         self.amd = AnsweringMachineDetector()
         self.stt = VoiceSttEngine(self.settings)
         self.llm = VoiceLlmEngine(self.settings)
@@ -86,6 +96,7 @@ class LeadOutreachAgentSession:
         self.tcpa_disclosure_played: bool = False
         self.ai_muted: bool = False
         self.human_takeover_active: bool = False
+        self.should_end_call: bool = False
         self.handled_by: str = "ai_agent"
         self.amd_result: Optional[str] = None
         self.call_outcome: str = "not_interested"
@@ -198,6 +209,18 @@ class LeadOutreachAgentSession:
                     },
                 },
             },
+            {
+                "type": "function",
+                "function": {
+                    "name": "end_call",
+                    "description": "End the outbound call cleanly after finishing the conversation or farewell.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"reason": {"type": "string"}},
+                        "required": ["reason"],
+                    },
+                },
+            },
         ]
 
     async def _post_internal(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -226,7 +249,7 @@ class LeadOutreachAgentSession:
             self.call_outcome = "dnc"
             self.lead_score = 0
             self.notes = reason
-            self.ai_muted = True
+            self.should_end_call = True
             return await self._post_internal(
                 "/webhooks/internal/lead-call-result",
                 {
@@ -287,6 +310,10 @@ class LeadOutreachAgentSession:
             self.notes = str(args.get("callback_iso_or_note") or "")
             return {"scheduled": True, "note": self.notes}
 
+        if name == "end_call":
+            self.should_end_call = True
+            return {"ended": True, "reason": str(args.get("reason") or "Prospect ended call")}
+
         return {"ok": True, "tool": name, "args": args}
 
     def on_participant_connected(self, participant_identity: str) -> bool:
@@ -302,14 +329,16 @@ class LeadOutreachAgentSession:
         if clean:
             self.dtmf_inputs.append({"digit": clean, "at_offset_sec": round(time.monotonic() - self.started_monotonic, 2)})
 
-    async def start_opening_disclosure(self) -> List[bytes]:
-        company = str(self.meta.get("business_name") or "our team")
-        intro = (
-            f"Hi there, this is an automated assistant calling on behalf of {company}. "
-            "This brief call may be recorded. Do you have thirty seconds to see if our solution helps your team?"
-        )
+    def prepare_opening_disclosure(self) -> str:
+        """Return crisp 1-sentence recorded TCPA opener for outbound prospect and record in memory."""
+        lead_biz = str(self.meta.get("lead_business_name") or "your team").strip()
+        intro = f"Hi, this is TaloxTech's AI assistant calling for {lead_biz}—this brief call is recorded. Got 20 seconds?"
         self.tcpa_disclosure_played = True
         self.memory.add_turn("assistant", intro)
+        return intro
+
+    async def start_opening_disclosure(self) -> List[bytes]:
+        intro = self.prepare_opening_disclosure()
         frames: List[bytes] = []
         async for frame in self.tts.stream_pcm_20ms(intro):
             if self.ai_muted:
@@ -321,6 +350,8 @@ class LeadOutreachAgentSession:
         """Respond to a prospect utterance and run qualification/DNC tools when triggered."""
         if self.ai_muted or self.human_takeover_active:
             return ""
+        if is_farewell_utterance(transcript):
+            self.should_end_call = True
         self.memory.add_turn("user", transcript)
         messages = self.memory.build_messages(self.system_prompt)
         llm_res = await self.llm.complete(
@@ -346,6 +377,12 @@ class LeadOutreachAgentSession:
         else:
             reply = llm_res["content"]
 
+        if self.should_end_call and not reply:
+            reply = (
+                "Understood, I've removed your number and won't call again. Goodbye!"
+                if self.dnc_marked
+                else "Thanks for your time today. Have a great day, goodbye!"
+            )
         if reply:
             self.memory.add_turn("assistant", reply)
         return reply

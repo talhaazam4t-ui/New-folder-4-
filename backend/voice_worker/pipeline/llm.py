@@ -9,6 +9,48 @@ import httpx
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
 
 
+_FAREWELL_PHRASES = {
+    "bye",
+    "bye bye",
+    "byebye",
+    "goodbye",
+    "good bye",
+    "ok bye",
+    "okay bye",
+    "alright bye",
+    "thanks bye",
+    "thank you bye",
+    "thanks goodbye",
+    "thank you goodbye",
+    "see you",
+    "see you later",
+    "talk later",
+    "hang up",
+    "end call",
+    "end the call",
+    "cut the call",
+    "allah hafiz",
+    "khuda hafiz",
+}
+
+
+def is_farewell_utterance(text: str) -> bool:
+    """Return True when a short caller utterance is a standalone farewell or hang-up command."""
+    cleaned = re.sub(r"[^\w\s]", " ", (text or "").lower())
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return False
+    words = cleaned.split()
+    if len(words) > 7:
+        return False
+    if cleaned in _FAREWELL_PHRASES:
+        return True
+    return any(
+        cleaned.endswith(f" {phrase}") or phrase == cleaned
+        for phrase in ("bye", "goodbye", "good bye", "hang up", "end call", "end the call", "allah hafiz", "khuda hafiz")
+    )
+
+
 def sanitize_spoken_text(raw: str) -> str:
     """Strip markdown formatting, bullet points, and emojis for crisp voice synthesis."""
     text = re.sub(r"[*_`#>]+", "", raw or "")

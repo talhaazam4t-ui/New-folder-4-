@@ -15,7 +15,7 @@ from voice_worker.agent.lead_outreach_agent import LeadOutreachAgentSession
 from voice_worker.agent.onboarding_agent import OnboardingAgentSession
 from voice_worker.agent.receptionist import ReceptionistSession
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
-from voice_worker.pipeline.tts import prewarm_kokoro
+from voice_worker.pipeline.tts import prewarm_kokoro, prewarm_piper
 from voice_worker.pipeline.vad import SileroVadEngine
 
 logger = logging.getLogger("voice_worker.main")
@@ -127,11 +127,16 @@ async def _resolve_room_metadata(ctx: Any, cfg: VoiceWorkerSettings) -> Dict[str
 
 def _session_audio_prefs(session: Any, cfg: VoiceWorkerSettings) -> Dict[str, Any]:
     tcfg = getattr(session, "tenant_config", None) or getattr(session, "meta", None) or {}
+    requested_tts = str(tcfg.get("tts_engine") or "").strip().lower()
+    if cfg.force_fast_tts and cfg.tts_provider == "piper" and requested_tts in ("", "kokoro"):
+        effective_tts = "piper"
+    else:
+        effective_tts = requested_tts or cfg.tts_provider
     return {
         "language": str(tcfg.get("language") or "en"),
         "voice_id": tcfg.get("voice_id") or cfg.kokoro_default_voice,
         "stt_engine": tcfg.get("stt_engine") or cfg.stt_provider,
-        "tts_engine": tcfg.get("tts_engine") or cfg.tts_provider,
+        "tts_engine": effective_tts,
         "enable_rnnoise": bool(tcfg.get("enable_rnnoise", True)),
     }
 
@@ -238,6 +243,15 @@ async def entrypoint(ctx: Any) -> None:
             if reply and not session.ai_muted:
                 logger.info("Agent Reply [%s]: %s", session.tenant_id, reply)
                 await _speak_text(reply)
+            if getattr(session, "should_end_call", False):
+                logger.info("Auto-ending call for tenant %s after farewell.", session.tenant_id)
+                await asyncio.sleep(0.45)
+                disconnect_event.set()
+                try:
+                    if hasattr(ctx.room, "disconnect"):
+                        await ctx.room.disconnect()
+                except Exception as exc:
+                    logger.debug("Room disconnect cleanup note: %s", exc)
         except Exception as exc:
             logger.error("Voice utterance pipeline error for tenant %s: %s", session.tenant_id, exc)
 
@@ -362,8 +376,12 @@ async def entrypoint(ctx: Any) -> None:
     _spawn(_watch_redis_call_events())
 
     try:
-        opening_frames = await session.start_opening_disclosure()
-        await _play_24k_frames(opening_frames)
+        if hasattr(session, "prepare_opening_disclosure"):
+            opening_text = session.prepare_opening_disclosure()
+            await _speak_text(opening_text)
+        else:
+            opening_frames = await session.start_opening_disclosure()
+            await _play_24k_frames(opening_frames)
         await disconnect_event.wait()
     finally:
         disconnect_event.set()
@@ -390,7 +408,7 @@ def _install_sigterm_handler() -> None:
 
 
 def prewarm(proc: Any) -> None:
-    """Preload Silero VAD & Kokoro-82M ONNX weights once per idle worker process."""
+    """Preload Silero VAD, fast Piper ONNX (and Kokoro when needed) once per idle worker process."""
     cfg = get_worker_settings()
     try:
         vad_ok = SileroVadEngine().try_load_livekit_vad() is not None
@@ -398,14 +416,22 @@ def prewarm(proc: Any) -> None:
         logger.warning("Silero VAD prewarm failed: %s", exc)
         vad_ok = False
     try:
-        kokoro_ok = prewarm_kokoro(cfg.model_cache_dir, cfg.kokoro_default_voice)
+        piper_ok = prewarm_piper(cfg.model_cache_dir, cfg.piper_model_name)
     except Exception as exc:
-        logger.warning("Kokoro TTS prewarm failed: %s", exc)
-        kokoro_ok = False
+        logger.warning("Piper TTS prewarm failed: %s", exc)
+        piper_ok = False
+    kokoro_ok = False
+    if cfg.tts_provider == "kokoro" or not piper_ok:
+        try:
+            kokoro_ok = prewarm_kokoro(cfg.model_cache_dir, cfg.kokoro_default_voice)
+        except Exception as exc:
+            logger.warning("Kokoro TTS prewarm failed: %s", exc)
+            kokoro_ok = False
     if hasattr(proc, "userdata") and isinstance(proc.userdata, dict):
         proc.userdata["vad_prewarmed"] = vad_ok
+        proc.userdata["piper_prewarmed"] = piper_ok
         proc.userdata["kokoro_prewarmed"] = kokoro_ok
-    logger.info("Worker process prewarm complete (vad=%s, kokoro=%s)", vad_ok, kokoro_ok)
+    logger.info("Worker process prewarm complete (vad=%s, piper=%s, kokoro=%s)", vad_ok, piper_ok, kokoro_ok)
 
 
 def main() -> None:
