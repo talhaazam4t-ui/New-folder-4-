@@ -82,24 +82,36 @@ class VoiceSttEngine:
         return " ".join(seg.text.strip() for seg in segments if seg.text).strip()
 
     async def _transcribe_via_groq(self, wav_bytes: bytes, language: str) -> str:
-        api_key = (self.settings.groq_api_key or "").strip()
-        if not api_key:
+        keys = [
+            k.strip()
+            for k in (self.settings.groq_api_key or "", self.settings.groq_second_api_key or "")
+            if k and k.strip()
+        ]
+        if not keys:
             raise RuntimeError("GROQ_API_KEY is not configured for groq_whisper STT")
-        files = {"file": ("audio.wav", wav_bytes, "audio/wav")}
         data = {
             "model": "whisper-large-v3-turbo",
             "language": language or "en",
             "response_format": "json",
         }
+        last_exc: Optional[Exception] = None
         async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(
-                "https://api.groq.com/openai/v1/audio/transcriptions",
-                headers={"Authorization": f"Bearer {api_key}"},
-                data=data,
-                files=files,
-            )
-        resp.raise_for_status()
-        return str((resp.json() or {}).get("text") or "").strip()
+            for api_key in keys:
+                try:
+                    files = {"file": ("audio.wav", wav_bytes, "audio/wav")}
+                    resp = await client.post(
+                        "https://api.groq.com/openai/v1/audio/transcriptions",
+                        headers={"Authorization": f"Bearer {api_key}"},
+                        data=data,
+                        files=files,
+                    )
+                    resp.raise_for_status()
+                    return str((resp.json() or {}).get("text") or "").strip()
+                except Exception as exc:
+                    last_exc = exc
+        if last_exc is not None:
+            raise last_exc
+        return ""
 
     async def transcribe_pcm(
         self,
@@ -117,7 +129,11 @@ class VoiceSttEngine:
 
         provider = provider_override or self.settings.stt_provider
         if provider == "groq_whisper":
-            return await self._transcribe_via_groq(wav_bytes, language)
+            try:
+                return await self._transcribe_via_groq(wav_bytes, language)
+            except Exception:
+                if WhisperModel is None or provider_override == "groq_whisper":
+                    raise
 
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(

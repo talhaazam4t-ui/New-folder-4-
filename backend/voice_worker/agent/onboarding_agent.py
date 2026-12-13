@@ -319,6 +319,43 @@ class OnboardingAgentSession:
             frames.append(frame)
         return frames
 
+    async def process_user_utterance(self, transcript: str) -> str:
+        """Advance the AI onboarding interview for one spoken client utterance."""
+        if self.ai_muted or self.human_takeover_active:
+            return ""
+        self.memory.add_turn("user", transcript)
+        self.system_prompt = build_onboarding_system_prompt(
+            existing_extracted_data=self.extracted_data,
+            resume_stage=self.current_stage,
+        )
+        messages = self.memory.build_messages(self.system_prompt)
+        llm_res = await self.llm.complete(
+            messages=messages,
+            tools=self.tool_definitions(),
+        )
+        tool_calls = llm_res.get("tool_calls") or []
+        if tool_calls:
+            messages.append(llm_res["raw_message"])
+            for call in tool_calls:
+                fn = call.get("function") or {}
+                tool_name = str(fn.get("name") or "")
+                result = await self.execute_tool(tool_name, fn.get("arguments") or "{}")
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": str(call.get("id") or tool_name),
+                        "content": json.dumps(result),
+                    }
+                )
+            follow = await self.llm.complete(messages=messages)
+            reply = follow["content"]
+        else:
+            reply = llm_res["content"]
+
+        if reply:
+            self.memory.add_turn("assistant", reply)
+        return reply
+
     async def finalize_on_disconnect(self) -> Dict[str, Any]:
         """Always persist collected progress & transcript safely when call ends."""
         return await self._post_internal(

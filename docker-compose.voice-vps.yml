@@ -231,9 +231,16 @@ services:
       redis:
         condition: service_healthy
     env_file:
+      - path: .env
+        required: false
       - path: .env.voice-os
         required: false
     environment:
+      LIVEKIT_URL: "ws://127.0.0.1:7880"
+      LIVEKIT_API_URL: "http://127.0.0.1:7880"
+      LIVEKIT_API_KEY: "${LIVEKIT_API_KEY:-devkey}"
+      LIVEKIT_API_SECRET: "${LIVEKIT_API_SECRET:-devsecret_change_me_32_chars_minimum}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD:-change_me_redis_password}@127.0.0.1:6379/0"
       BACKEND_API_URL: ${RENDER_API_BASE_URL:-http://127.0.0.1:10000}/api/v1/voice-os
       MODEL_CACHE_DIR: ${MODEL_CACHE_DIR:-/models}
     volumes:
@@ -266,8 +273,16 @@ services:
       livekit-sip:
         condition: service_started
     env_file:
+      - path: .env
+        required: false
       - path: .env.voice-os
         required: false
+    environment:
+      REDIS_URL: "redis://:${REDIS_PASSWORD:-change_me_redis_password}@127.0.0.1:6379/0"
+      LIVEKIT_URL: "ws://127.0.0.1:7880"
+      LIVEKIT_API_URL: "http://127.0.0.1:7880"
+      LIVEKIT_API_KEY: "${LIVEKIT_API_KEY:-devkey}"
+      LIVEKIT_API_SECRET: "${LIVEKIT_API_SECRET:-devsecret_change_me_32_chars_minimum}"
     command: ["python", "-m", "app.voice_os.services.onboarding_dispatcher"]
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import pathlib; assert pathlib.Path('/app/app/voice_os/services/onboarding_dispatcher.py').exists()\""]
@@ -290,8 +305,16 @@ services:
       livekit-sip:
         condition: service_started
     env_file:
+      - path: .env
+        required: false
       - path: .env.voice-os
         required: false
+    environment:
+      REDIS_URL: "redis://:${REDIS_PASSWORD:-change_me_redis_password}@127.0.0.1:6379/0"
+      LIVEKIT_URL: "ws://127.0.0.1:7880"
+      LIVEKIT_API_URL: "http://127.0.0.1:7880"
+      LIVEKIT_API_KEY: "${LIVEKIT_API_KEY:-devkey}"
+      LIVEKIT_API_SECRET: "${LIVEKIT_API_SECRET:-devsecret_change_me_32_chars_minimum}"
 
 volumes:
   vos_redis_data:

@@ -31,7 +31,7 @@ class VoiceOsRedisClient:
         if not url or aioredis is None:
             return None
         if self._client is None:
-            self._client = aioredis.from_url(url, decode_responses=True, socket_timeout=5.0)
+            self._client = aioredis.from_url(url, decode_responses=True, socket_timeout=30.0)
         return self._client
 
     async def ping(self) -> Dict[str, Any]:

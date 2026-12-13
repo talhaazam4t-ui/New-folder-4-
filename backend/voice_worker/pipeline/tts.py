@@ -4,6 +4,7 @@ import array
 import asyncio
 import math
 import re
+import shutil
 from pathlib import Path
 from typing import Any, AsyncIterator, List, Optional
 
@@ -124,7 +125,32 @@ class VoiceTtsEngine:
             async for chunk in comm.stream():
                 if chunk.get("type") == "audio":
                     mp3_buf.extend(chunk["data"])
-            return bytes(mp3_buf)
+            mp3_bytes = bytes(mp3_buf)
+            if mp3_bytes and shutil.which("ffmpeg"):
+                proc = await asyncio.create_subprocess_exec(
+                    "ffmpeg",
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "mp3",
+                    "-i",
+                    "pipe:0",
+                    "-f",
+                    "s16le",
+                    "-ac",
+                    "1",
+                    "-ar",
+                    str(sample_rate),
+                    "pipe:1",
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                pcm_decoded, _ = await proc.communicate(input=mp3_bytes)
+                if proc.returncode == 0 and pcm_decoded:
+                    return pcm_decoded
+            return mp3_bytes
 
         # Deterministic synthetic PCM fallback (used in offline/CI unit tests without model weights)
         duration_sec = min(1.5, max(0.12, len(text) * 0.02))

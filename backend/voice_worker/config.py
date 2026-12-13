@@ -44,6 +44,7 @@ class VoiceWorkerSettings(BaseSettings):
     )
     whisper_model_size: str = Field(default="base", alias="WHISPER_MODEL_SIZE")
     groq_api_key: Optional[str] = Field(default=None, alias="GROQ_API_KEY")
+    groq_second_api_key: Optional[str] = Field(default=None, alias="GROQ_SECOND_API_KEY")
 
     # LLM Engine toggles
     llm_provider: Literal["deepseek", "groq"] = Field(
@@ -52,7 +53,7 @@ class VoiceWorkerSettings(BaseSettings):
     )
     deepseek_api_key: Optional[str] = Field(default=None, alias="DEEPSEEK_API_KEY")
     deepseek_model: str = Field(default="deepseek-chat", alias="DEEPSEEK_MODEL")
-    groq_llm_model: str = Field(default="llama-3.3-70b-versatile", alias="GROQ_LLM_MODEL")
+    groq_llm_model: str = Field(default="openai/gpt-oss-20b", alias="GROQ_LLM_MODEL")
 
     # TTS Engine toggles
     tts_provider: Literal["kokoro", "piper", "edge_tts", "xtts"] = Field(
