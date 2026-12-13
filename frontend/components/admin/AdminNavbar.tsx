@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { getCurrentUser, clearSession, UserSession } from "@/lib/auth";
 import { LogOut, Terminal, Activity, Menu } from "lucide-react";
+import { AdminCommandSearch } from "@/components/admin/ui/AdminCommandSearch";
 
 export interface AdminNavbarProps {
   onMenuClick?: () => void;
@@ -66,6 +67,7 @@ export function AdminNavbar({ onMenuClick }: AdminNavbarProps = {}) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <AdminCommandSearch />
         <div className="hidden sm:flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-400 border border-emerald-500/20">
           <Activity className="h-3.5 w-3.5 animate-pulse text-emerald-400" />
           <span>Cluster Healthy</span>

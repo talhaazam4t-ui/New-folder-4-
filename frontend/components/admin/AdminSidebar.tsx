@@ -70,24 +70,19 @@ export function AdminSidebar({
   }, [onMobileClose]);
 
   const effectiveTab =
-    activeTab !== undefined ? activeTab : currentPath === "/admin" ? "platform" : "";
+    activeTab !== undefined ? activeTab : currentPath === "/admin" ? "overview" : "";
 
   const platformItems = [
-    { id: "platform", label: "Global Overview", icon: ShieldAlert },
-    { id: "tenants", label: "Tenant Directory", icon: Building2 },
-    { id: "services", label: "Service Catalog", icon: Layers },
-    { id: "governance", label: "Enterprise & Quotas", icon: Terminal },
+    { id: "overview", label: "Overview & Approvals", icon: ShieldAlert },
+    { id: "clients", label: "Clients & Workspaces", icon: Building2 },
+    { id: "services", label: "7 Services & Pricing", icon: Layers },
   ];
 
   const operationsItems = [
-    { id: "voice_os", label: "Voice OS Operations", icon: Radio },
-    { id: "agents", label: "Agent Controls", icon: Cpu },
-    { id: "leads", label: "Lead Gen & Outreach", icon: Megaphone },
-    { id: "integrations", label: "Integrations & OAuth", icon: Link2 },
-    { id: "voice_settings", label: "Legacy Voice (Retell)", icon: PhoneCall },
-    { id: "approvals", label: "Approval Center", icon: CheckCheck },
-    { id: "prompts", label: "Prompt Manager", icon: FileCode2 },
-    { id: "monitoring", label: "System Health & Logs", icon: Activity },
+    { id: "voice_os", label: "Voice OS & Prompts", icon: Radio },
+    { id: "leads", label: "Lead Finder & Growth", icon: Megaphone },
+    { id: "integrations", label: "Integrations & Settings", icon: Link2 },
+    { id: "monitoring", label: "Health & Audit Logs", icon: Activity },
   ];
 
   const renderAdminTabButton = (
