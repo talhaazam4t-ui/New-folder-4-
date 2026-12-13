@@ -925,6 +925,53 @@ export default function AdminDashboardPage() {
           {/* TAB 1: PLATFORM & CLIENTS MANAGEMENT */}
           {activeTab === "platform" && (
             <div className="space-y-6">
+              {/* Primary Open-Source Voice OS Operations Console */}
+              <div className="rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/60 via-slate-950 to-slate-950 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300 border border-emerald-500/30">
+                      Primary Voice Engine
+                    </span>
+                    <h2 className="text-base font-bold text-white">Open-Source Voice OS Operations</h2>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Manage SignalWire SIP numbers (+12056099466), provision Voice OS tenants, handle live human handoffs, and inspect audit logs.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href="/voice-os/admin"
+                    className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition"
+                  >
+                    Voice OS Overview
+                  </a>
+                  <a
+                    href="/voice-os/admin/tenants"
+                    className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 transition"
+                  >
+                    + Provision Tenant
+                  </a>
+                  <a
+                    href="/voice-os/admin/numbers"
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
+                  >
+                    Manage SIP DIDs
+                  </a>
+                  <a
+                    href="/voice-os/admin/handoff"
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
+                  >
+                    Live Handoff Queue
+                  </a>
+                  <a
+                    href="/voice-os/admin/audit"
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
+                  >
+                    Audit Logs
+                  </a>
+                </div>
+              </div>
+
               {/* Bank Transfer Payment Approvals Queue */}
               <div className="rounded-xl border border-emerald-500/30 bg-slate-950 p-6 space-y-4">
                 <div className="flex items-center justify-between">
@@ -2231,26 +2278,27 @@ export default function AdminDashboardPage() {
                 </div>
               )}
 
-              {/* Secure Admin Settings: Master Voice AI Credentials (Retell AI, Telnyx, Cal.com) */}
-              <div
+              {/* Legacy / Fallback Receptionist Settings (Retell AI + Telnyx TeXML — Disabled by Default) */}
+              <details
                 id="admin-voice-settings-section"
-                className="rounded-xl border border-emerald-500/30 bg-slate-950 p-6 space-y-5"
+                className="rounded-xl border border-slate-800 bg-slate-950/70 p-5 space-y-5"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-4">
+                <summary className="cursor-pointer list-none flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-bold text-white flex items-center gap-2">
-                      <PhoneCall className="h-4 w-4 text-emerald-400" />
-                      Office Receptionist — Master Voice AI Credentials Vault
+                    <h2 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+                      <PhoneCall className="h-4 w-4 text-slate-400" />
+                      Legacy / Fallback Receptionist (Retell AI + Telnyx TeXML + Cal.com)
                     </h2>
-                    <p className="text-xs text-slate-400">
-                      Store master Retell AI, Telnyx, and Cal.com API keys securely with AES-Fernet encryption (automatically falls back to server environment variables when blank).
+                    <p className="text-xs text-slate-500">
+                      Disabled by default (`LEGACY_RECEPTIONIST_ENABLED=false`). Expand only for emergency fallback.
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-800 border border-slate-700 px-3 py-1 text-[11px] font-semibold text-slate-300">
                     <KeyRound className="h-3.5 w-3.5" />
-                    Encrypted at Rest
+                    Legacy Fallback (Click to Expand)
                   </span>
-                </div>
+                </summary>
+                <div className="pt-4 border-t border-slate-800 space-y-5">
 
                 {/* Live Masked Status Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
@@ -2464,7 +2512,8 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
                 </form>
-              </div>
+                </div>
+              </details>
 
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-4">

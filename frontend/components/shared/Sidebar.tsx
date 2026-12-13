@@ -107,18 +107,11 @@ export function Sidebar({
     { label: "Overview", href: "/dashboard", icon: LayoutDashboard, visible: true, group: "core" },
     { label: "Setup & Onboarding", href: "/onboarding", icon: Sparkles, visible: true, group: "core" },
     { label: "Billing & Packages", href: "/billing", icon: CreditCard, visible: true, group: "core" },
-    // Strictly Package-Gated Operational Modules
+    // Primary Open-Source Voice OS Receptionist (replaces legacy Retell receptionist)
     {
-      label: "Office Receptionist",
-      href: "/receptionist",
-      icon: PhoneCall,
-      visible: hasAny(["office_receptionist", "appointments"]),
-      group: "services",
-    },
-    {
-      label: "Open-Source Voice",
+      label: "AI Receptionist (Voice OS)",
       href: "/voice-os",
-      icon: Sparkles,
+      icon: PhoneCall,
       visible: true,
       group: "core",
     },

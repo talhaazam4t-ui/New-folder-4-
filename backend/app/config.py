@@ -244,7 +244,8 @@ class Settings(BaseSettings):
     google_places_api_key: Optional[str] = Field(default=None, alias="GOOGLE_PLACES_API_KEY")
     apollo_api_key: Optional[str] = Field(default=None, alias="APOLLO_API_KEY")
 
-    # Office Receptionist — AI Voice Agent (Retell AI, Telnyx, Cal.com)
+    # Office Receptionist — AI Voice Agent (Retell AI, Telnyx, Cal.com — Legacy Fallback)
+    legacy_receptionist_enabled: bool = Field(default=False, alias="LEGACY_RECEPTIONIST_ENABLED")
     retell_api_key: Optional[str] = Field(default=None, alias="RETELL_API_KEY")
     retell_base_url: str = Field(default="https://api.retellai.com", alias="RETELL_BASE_URL")
     retell_webhook_secret: Optional[str] = Field(default=None, alias="RETELL_WEBHOOK_SECRET")

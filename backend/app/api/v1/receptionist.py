@@ -4,6 +4,7 @@ import json
 import uuid
 from typing import Optional
 
+from app.config import settings
 from app.core.tenant_context import TenantContext
 from app.database.supabase import get_db
 from app.dependencies import get_current_tenant, require_permission
@@ -23,7 +24,20 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-router = APIRouter(prefix="/receptionist", tags=["Office Receptionist (AI Voice)"])
+def require_legacy_receptionist_enabled() -> None:
+    """Block legacy Retell/Telnyx receptionist routes unless explicitly enabled."""
+    if not settings.legacy_receptionist_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Legacy Retell/Telnyx receptionist is disabled. Use /api/v1/voice-os instead.",
+        )
+
+
+router = APIRouter(
+    prefix="/receptionist",
+    tags=["Office Receptionist (AI Voice — Legacy Disabled)"],
+    dependencies=[Depends(require_legacy_receptionist_enabled)],
+)
 
 
 @router.get("/config")

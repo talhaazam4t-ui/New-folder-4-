@@ -60,11 +60,35 @@ export default function VoiceOsAdminOverviewPage() {
           <p className="text-sm text-slate-600">Real-time health across Supabase, Redis, LiveKit SIP, and tenant fleets.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/voice-os/admin/handoff" className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white">
+          <Link
+            href="/voice-os/admin/tenants"
+            className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition"
+          >
+            + Provision Tenant
+          </Link>
+          <Link
+            href="/voice-os/admin/numbers"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            Manage SIP DIDs ({unassignedCount} free)
+          </Link>
+          <Link
+            href="/voice-os/admin/handoff"
+            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition"
+          >
             Handoff Queue ({pendingHandoffs})
           </Link>
-          <Link href="/voice-os/admin/numbers" className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700">
-            Unassigned DIDs ({unassignedCount})
+          <Link
+            href="/voice-os/admin/audit"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            Audit Logs
+          </Link>
+          <Link
+            href="/admin"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+          >
+            Main Admin
           </Link>
         </div>
       </div>
@@ -137,6 +161,55 @@ export default function VoiceOsAdminOverviewPage() {
             );
           })}
         </div>
+      </div>
+
+      {/* Tenant Fleet Quick Management */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-bold text-slate-900">Tenant Fleet Quick Controls</h3>
+          <Link href="/voice-os/admin/tenants" className="text-xs font-semibold text-emerald-700 hover:underline">
+            Manage All Tenants →
+          </Link>
+        </div>
+        {tenants.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center space-y-2">
+            <p className="text-xs text-slate-500">No Voice OS tenants provisioned yet.</p>
+            <Link
+              href="/voice-os/admin/tenants"
+              className="inline-flex rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition"
+            >
+              + Provision First Tenant
+            </Link>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {tenants.slice(0, 8).map((t) => (
+              <div key={t.tenant_id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <p className="font-bold text-slate-900">{t.business_name}</p>
+                  <p className="text-slate-500">
+                    {t.plan_tier.toUpperCase()} • {t.active_mode.replace("_", " ")} • {Number(t.minutes_used || 0).toFixed(1)}/{t.monthly_minute_limit} mins
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                      t.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {t.status}
+                  </span>
+                  <Link
+                    href={`/voice-os/admin/tenants?id=${t.tenant_id}`}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    Manage
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

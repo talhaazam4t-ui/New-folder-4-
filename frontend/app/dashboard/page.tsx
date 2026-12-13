@@ -1053,38 +1053,55 @@ export default function ClientDashboardPage() {
                 )}
 
                 {showReceptionistModule && (
-                  <div className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-6 shadow-sm flex flex-col justify-between space-y-4">
+                  <div className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 via-white to-white p-6 shadow-sm flex flex-col justify-between space-y-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
                             <PhoneCall className="h-4 w-4" />
                           </div>
                           <div>
                             <h3 className="text-base font-bold text-slate-900">
-                              Office Receptionist (AI Voice Agent)
+                              AI Voice Receptionist (Open-Source Voice OS)
                             </h3>
                             <p className="text-xs text-slate-500">
-                              24/7 Retell AI + Telnyx Voice + Cal.com Booking &amp; Call Logs
+                              24/7 SignalWire SIP + LiveKit Voice AI + Native .ICS Booking &amp; Live Takeover
                             </p>
                           </div>
                         </div>
                         <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
-                          Active
+                          Primary Active
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        View your assigned Telnyx AI phone number, Call Forwarding dial codes, live
-                        call transcripts, FAQs, and booked appointments in the Receptionist console.
+                        Manage your AI vs Human routing mode, run AI onboarding calls, inspect live call transcripts, and track booked appointments from Voice OS.
                       </p>
                     </div>
-                    <div>
+                    <div className="flex flex-wrap gap-2">
                       <a
-                        href="/receptionist"
+                        href="/voice-os/client"
                         className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition"
                       >
                         <PhoneCall className="h-3.5 w-3.5" />
-                        <span>Open AI Voice Receptionist Console →</span>
+                        <span>Open Voice OS Console →</span>
+                      </a>
+                      <a
+                        href="/voice-os/onboarding"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                      >
+                        <span>AI Onboarding Call</span>
+                      </a>
+                      <a
+                        href="/voice-os/client/appointments"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        <span>Appointments (.ICS)</span>
+                      </a>
+                      <a
+                        href="/voice-os/client/calls"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        <span>Call Logs</span>
                       </a>
                     </div>
                   </div>

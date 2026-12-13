@@ -25,6 +25,11 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
 
+@pytest.fixture(autouse=True)
+def _enable_legacy_receptionist_for_tests(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(settings, "legacy_receptionist_enabled", True)
+
+
 async def _register_and_create_tenant(
     client: AsyncClient,
     email: str,
