@@ -131,6 +131,13 @@ class ClientSettingsUpdateRequest(BaseModel):
     enable_rnnoise: Optional[bool] = None
     enable_silero_vad: Optional[bool] = None
     timezone: Optional[str] = None
+    booking_enabled: Optional[bool] = None
+    booking_slot_duration_minutes: Optional[Literal[15, 30, 45, 60]] = None
+    booking_buffer_minutes: Optional[int] = Field(default=None, ge=0, le=120)
+    booking_max_advance_days: Optional[int] = Field(default=None, ge=1, le=365)
+    caldav_enabled: Optional[bool] = None
+    caldav_calendar_url: Optional[str] = Field(default=None, max_length=500)
+    caldav_username: Optional[str] = Field(default=None, max_length=120)
 
     @field_validator("business_hours")
     @classmethod
@@ -153,6 +160,12 @@ class ClientSettingsUpdateRequest(BaseModel):
         if value is not None and value not in _VALID_TIMEZONES:
             raise ValueError(f"Unknown IANA timezone: {value}")
         return value
+
+
+class ModeToggleRequest(BaseModel):
+    """Toggle tenant voice agent mode between AI, Hybrid, and Human Rep."""
+
+    active_mode: AgentMode
 
 
 class DestructiveConfirmRequest(BaseModel):

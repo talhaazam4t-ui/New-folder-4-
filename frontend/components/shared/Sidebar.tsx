@@ -116,6 +116,13 @@ export function Sidebar({
       group: "services",
     },
     {
+      label: "Open-Source Voice",
+      href: "/voice-os",
+      icon: Sparkles,
+      visible: true,
+      group: "core",
+    },
+    {
       label: "Live CRM Inbox",
       href: "/inbox",
       icon: MessageSquare,
