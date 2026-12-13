@@ -1,0 +1,269 @@
+"""Strict Pydantic v2 schemas for Voice OS Phase 2 endpoints."""
+
+import re
+from enum import Enum
+from typing import Annotated, Any, Dict, List, Literal, Optional
+from zoneinfo import available_timezones
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+E164_REGEX = r"^\+[1-9]\d{6,14}$"
+E164Phone = Annotated[str, Field(pattern=E164_REGEX, description="E.164 phone number e.g. +14155550100")]
+SLUG_REGEX = r"^[a-z0-9][a-z0-9\-]{1,62}[a-z0-9]$"
+_VALID_TIMEZONES = available_timezones()
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+class PlanTier(str, Enum):
+    STARTER = "starter"
+    GROWTH = "growth"
+    ENTERPRISE = "enterprise"
+
+
+class VoiceProviderMode(str, Enum):
+    OPEN_SOURCE = "open_source"
+    RETELL_AI = "retell_ai"
+
+
+class AgentMode(str, Enum):
+    AI_AGENT = "ai_agent"
+    HUMAN_REP = "human_rep"
+    HYBRID = "hybrid"
+
+
+class ConsentJurisdiction(str, Enum):
+    US_TCPA = "us_tcpa"
+    EU_GDPR = "eu_gdpr"
+    CA_CASL = "ca_casl"
+    GLOBAL_DNC = "global_dnc"
+
+
+class DaySchedule(BaseModel):
+    """Single day open/close window in 24-hour HH:MM format."""
+
+    open: str = Field(default="09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    close: str = Field(default="17:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    closed: bool = False
+
+
+class ServiceItem(BaseModel):
+    """Business service offered by the tenant."""
+
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=600)
+    price: Optional[str] = Field(default=None, max_length=60)
+
+
+class FaqItem(BaseModel):
+    """Structured FAQ item answered by the AI receptionist."""
+
+    question: str = Field(min_length=2, max_length=300)
+    answer: str = Field(min_length=2, max_length=1200)
+
+
+class TenantCreateRequest(BaseModel):
+    """Super Admin request to provision a new Voice OS tenant config."""
+
+    tenant_id: Optional[str] = Field(default=None, description="Existing public.tenants UUID; auto-created if omitted")
+    business_name: str = Field(min_length=2, max_length=160)
+    slug: str = Field(pattern=SLUG_REGEX)
+    plan_tier: PlanTier = PlanTier.STARTER
+    monthly_minute_limit: int = Field(default=300, ge=0, le=500000)
+    primary_voice_provider: VoiceProviderMode = VoiceProviderMode.OPEN_SOURCE
+    onboarding_voice_provider: VoiceProviderMode = VoiceProviderMode.OPEN_SOURCE
+    timezone: str = "America/New_York"
+    language: str = Field(default="en", min_length=2, max_length=16)
+    owner_email: Optional[EmailStr] = None
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str) -> str:
+        if value not in _VALID_TIMEZONES:
+            raise ValueError(f"Unknown IANA timezone: {value}")
+        return value
+
+
+class TenantUpdateRequest(BaseModel):
+    """Super Admin update for Voice OS tenant entitlements, voice engines, or prompts."""
+
+    business_name: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    plan_tier: Optional[PlanTier] = None
+    status: Optional[Literal["active", "suspended", "trial"]] = None
+    monthly_minute_limit: Optional[int] = Field(default=None, ge=0, le=500000)
+    primary_voice_provider: Optional[VoiceProviderMode] = None
+    onboarding_voice_provider: Optional[VoiceProviderMode] = None
+    active_mode: Optional[AgentMode] = None
+    human_fallback_phone_e164: Optional[E164Phone] = None
+    business_phone_e164: Optional[E164Phone] = None
+    stt_engine: Optional[Literal["groq_whisper", "faster_whisper"]] = None
+    tts_engine: Optional[Literal["kokoro", "xtts", "piper", "edge_tts"]] = None
+    voice_id: Optional[str] = Field(default=None, min_length=2, max_length=80)
+    llm_model: Optional[str] = Field(default=None, min_length=2, max_length=80)
+    language: Optional[str] = Field(default=None, min_length=2, max_length=16)
+    enable_rnnoise: Optional[bool] = None
+    enable_silero_vad: Optional[bool] = None
+    greeting_message: Optional[str] = Field(default=None, max_length=1000)
+    custom_system_prompt: Optional[str] = Field(default=None, max_length=8000)
+    timezone: Optional[str] = None
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in _VALID_TIMEZONES:
+            raise ValueError(f"Unknown IANA timezone: {value}")
+        return value
+
+
+class ClientSettingsUpdateRequest(BaseModel):
+    """Tenant owner/member editable Voice OS receptionist profile & audio preferences."""
+
+    business_name: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    active_mode: Optional[AgentMode] = None
+    human_fallback_phone_e164: Optional[E164Phone] = None
+    business_phone_e164: Optional[E164Phone] = None
+    business_hours: Optional[Dict[str, DaySchedule]] = None
+    services: Optional[List[ServiceItem]] = None
+    faqs: Optional[List[FaqItem]] = None
+    greeting_message: Optional[str] = Field(default=None, max_length=1000)
+    custom_system_prompt: Optional[str] = Field(default=None, max_length=8000)
+    voice_id: Optional[str] = Field(default=None, min_length=2, max_length=80)
+    language: Optional[str] = Field(default=None, min_length=2, max_length=16)
+    enable_rnnoise: Optional[bool] = None
+    enable_silero_vad: Optional[bool] = None
+    timezone: Optional[str] = None
+
+    @field_validator("business_hours")
+    @classmethod
+    def validate_business_hours(
+        cls, value: Optional[Dict[str, DaySchedule]]
+    ) -> Optional[Dict[str, DaySchedule]]:
+        if value is None:
+            return None
+        normalized: Dict[str, DaySchedule] = {}
+        for day, sched in value.items():
+            key = day.strip().lower()
+            if key not in _WEEKDAYS:
+                raise ValueError(f"Invalid weekday key '{day}'; expected one of {_WEEKDAYS}")
+            normalized[key] = sched
+        return normalized
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in _VALID_TIMEZONES:
+            raise ValueError(f"Unknown IANA timezone: {value}")
+        return value
+
+
+class DestructiveConfirmRequest(BaseModel):
+    """Explicit confirmation payload for destructive Voice OS admin/campaign operations."""
+
+    confirm_destructive: Literal[True]
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class PhoneNumberCreateRequest(BaseModel):
+    """Register a SIP DID (Telnyx primary or VoIP.ms fallback)."""
+
+    e164_number: E164Phone
+    friendly_name: Optional[str] = Field(default=None, max_length=120)
+    sip_provider: Literal["telnyx", "voipms"] = "telnyx"
+    sip_trunk_username: Optional[str] = Field(default=None, max_length=120)
+    stir_shaken_verified: bool = False
+    a2p_10dlc_enabled: bool = False
+    routing_purpose: Literal["inbound_receptionist", "onboarding_outbound", "lead_outreach"] = "inbound_receptionist"
+    assigned_engine: VoiceProviderMode = VoiceProviderMode.OPEN_SOURCE
+
+
+class PhoneNumberAssignRequest(BaseModel):
+    """Assign an existing DID to a tenant."""
+
+    tenant_id: str = Field(min_length=8, max_length=64)
+    assigned_engine: VoiceProviderMode = VoiceProviderMode.OPEN_SOURCE
+
+
+class OnboardingStartRequest(BaseModel):
+    """Start an AI or Human onboarding call session."""
+
+    requested_mode: Literal["ai_call", "human_call", "manual_form"] = "ai_call"
+    target_phone_e164: E164Phone
+    auto_apply_to_profile: bool = True
+    consent_confirmed: Literal[True]
+
+
+class PaymentLinkCreateRequest(BaseModel):
+    """PCI-safe hosted checkout link request (never accepts card PAN/CVV)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    call_id: Optional[str] = None
+    provider: Literal["lemon_squeezy", "stripe"] = "lemon_squeezy"
+    amount_cents: int = Field(gt=0, le=50_000_000)
+    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    description: str = Field(default="Service Deposit", min_length=2, max_length=240)
+    customer_phone_e164: Optional[E164Phone] = None
+    customer_email: Optional[EmailStr] = None
+
+    @field_validator("description")
+    @classmethod
+    def reject_card_numbers_in_description(cls, value: str) -> str:
+        digits = re.sub(r"[^0-9]", "", value)
+        if len(digits) >= 13:
+            raise ValueError("Do not include card numbers in payment descriptions")
+        return value
+
+
+class CampaignCreateRequest(BaseModel):
+    """Enterprise outbound campaign creation (always initialized in draft state)."""
+
+    name: str = Field(min_length=2, max_length=160)
+    niche_keyword: str = Field(min_length=2, max_length=120)
+    location_query: str = Field(min_length=2, max_length=160)
+    calling_window_start: str = Field(default="09:00:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
+    calling_window_end: str = Field(default="17:30:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
+    daily_call_cap: int = Field(default=50, ge=1, le=2000)
+    script_prompt: Optional[str] = Field(default=None, max_length=4000)
+
+
+class CampaignApproveRequest(BaseModel):
+    """Explicit human compliance approval required before launching an outbound campaign."""
+
+    confirm_compliance: Literal[True]
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class ConsentRecordCreateRequest(BaseModel):
+    """Record GDPR / TCPA / CASL / DNC consent evidence."""
+
+    phone_e164: Optional[E164Phone] = None
+    email: Optional[EmailStr] = None
+    jurisdiction: ConsentJurisdiction
+    consent_type: Literal["opt_in", "opt_out", "erasure_request", "tcpa_recording_disclosure"]
+    consent_granted: bool
+    evidence_source: str = Field(min_length=2, max_length=200)
+
+
+class InboundDidLookupRequest(BaseModel):
+    """Asterisk / LiveKit SIP webhook payload to resolve tenant routing for an inbound DID."""
+
+    callee_e164: str = Field(min_length=7, max_length=24)
+    caller_e164: str = Field(min_length=4, max_length=24)
+    sip_call_id: Optional[str] = None
+    carrier: Literal["telnyx", "voipms"] = "telnyx"
+
+
+class LiveKitCallEventPayload(BaseModel):
+    """Call lifecycle / transcript / DTMF webhook payload from LiveKit or Voice Worker."""
+
+    call_id: Optional[str] = None
+    livekit_room_name: Optional[str] = None
+    tenant_id: Optional[str] = None
+    status: Optional[Literal["ringing", "in_progress", "completed", "failed", "no_answer", "busy", "voicemail"]] = None
+    handled_by: Optional[Literal["ai_agent", "human_rep", "transferred_to_human"]] = None
+    tcpa_disclosure_played: Optional[bool] = None
+    amd_result: Optional[Literal["human", "machine", "unknown"]] = None
+    dtmf_digit: Optional[str] = Field(default=None, pattern=r"^[0-9*#]$")
+    transcript_turns: Optional[List[Dict[str, Any]]] = None
+    summary: Optional[str] = None
+    sentiment: Optional[str] = None
+    duration_seconds: Optional[int] = Field(default=None, ge=0, le=86400)

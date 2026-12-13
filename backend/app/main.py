@@ -201,6 +201,10 @@ app.add_middleware(
 # Mount API v1 Endpoints
 app.include_router(api_v1_router)
 
+from app.voice_os.router import router as voice_os_router
+
+app.include_router(voice_os_router)
+
 
 @app.post("/api/webhooks/lemonsqueezy", tags=["Billing & Payments"])
 async def root_lemonsqueezy_webhook(
