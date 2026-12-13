@@ -154,21 +154,42 @@ services:
     volumes:
       - vos_xtts_models:/root/.local/share/tts
 
-  # ---------------------------------------------------------------------------
-  # Phase 3-5 Worker Placeholders (uncomment once Phase 3 & Phase 5 are added)
-  # ---------------------------------------------------------------------------
-  # voice-worker:
-  #   build:
-  #     context: ./backend/voice_worker
-  #     dockerfile: Dockerfile.worker
-  #   container_name: vos-voice-worker
-  #   restart: unless-stopped
-  #   network_mode: host
-  #   env_file:
-  #     - .env.voice-os
-  #   volumes:
-  #     - vos_models_cache:/models
-  #
+  # Phase 3 Real-Time Open-Source Voice AI Worker (RNNoise, Silero VAD, Whisper, DeepSeek/Groq, Kokoro)
+  voice-worker:
+    build:
+      context: ./backend/voice_worker
+      dockerfile: Dockerfile.worker
+    container_name: vos-voice-worker
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 1536m
+    depends_on:
+      livekit:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: .env.voice-os
+        required: false
+    environment:
+      BACKEND_API_URL: ${RENDER_API_BASE_URL:-https://teloxtech.stream}/api/v1/voice-os
+      MODEL_CACHE_DIR: ${MODEL_CACHE_DIR:-/models}
+    volumes:
+      - vos_models_cache:/models
+
+  # Optional lightweight Radicale CalDAV calendar sync server (~30-96MB RAM)
+  radicale:
+    image: tomsquest/docker-radicale:latest
+    container_name: vos-radicale
+    profiles: ["calendar"]
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 96m
+    volumes:
+      - ./infra/radicale/config:/config/config:ro
+      - vos_radicale_data:/data
+
+  # Phase 5 Worker Placeholder (uncomment once Phase 5 is added)
   # lead-engine-worker:
   #   build:
   #     context: ./backend/lead_engine
@@ -177,7 +198,8 @@ services:
   #   restart: unless-stopped
   #   network_mode: host
   #   env_file:
-  #     - .env.voice-os
+  #     - path: .env.voice-os
+  #       required: false
 
 volumes:
   vos_redis_data:
@@ -187,3 +209,4 @@ volumes:
   vos_prometheus_data:
   vos_xtts_models:
   vos_models_cache:
+  vos_radicale_data:

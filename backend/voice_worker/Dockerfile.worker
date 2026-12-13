@@ -1,0 +1,46 @@
+FROM python:3.11-slim AS runtime
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MODEL_CACHE_DIR=/models
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    libsndfile1 \
+    espeak-ng \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-worker.txt .
+RUN pip install --no-cache-dir -r requirements-worker.txt
+
+COPY . /app/voice_worker
+
+RUN useradd --create-home --shell /bin/bash workeruser \
+    && mkdir -p /models && chown -R workeruser:workeruser /models /app
+
+RUN cat <<'EOF' > /usr/local/bin/start-voice-worker.sh
+#!/bin/sh
+set -eu
+mkdir -p "${MODEL_CACHE_DIR:-/models}"
+if [ ! -f "${MODEL_CACHE_DIR}/kokoro-v1.0.onnx" ]; then
+  echo "Downloading Kokoro-82M ONNX weights to ${MODEL_CACHE_DIR}..."
+  curl -fsSL -L -o "${MODEL_CACHE_DIR}/kokoro-v1.0.onnx" \
+    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx" || true
+fi
+if [ ! -f "${MODEL_CACHE_DIR}/voices-v1.0.bin" ]; then
+  echo "Downloading Kokoro-82M voice embeddings to ${MODEL_CACHE_DIR}..."
+  curl -fsSL -L -o "${MODEL_CACHE_DIR}/voices-v1.0.bin" \
+    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" || true
+fi
+exec python -m voice_worker.worker_main start
+EOF
+RUN chmod +x /usr/local/bin/start-voice-worker.sh
+
+USER workeruser
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD python -c "import os, pathlib; assert pathlib.Path('/app/voice_worker/worker_main.py').exists()" || exit 1
+
+ENTRYPOINT ["/usr/local/bin/start-voice-worker.sh"]

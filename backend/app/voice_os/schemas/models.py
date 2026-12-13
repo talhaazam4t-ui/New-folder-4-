@@ -267,3 +267,42 @@ class LiveKitCallEventPayload(BaseModel):
     summary: Optional[str] = None
     sentiment: Optional[str] = None
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=86400)
+
+
+class AppointmentCreateRequest(BaseModel):
+    """Create a native open-source appointment for the authenticated tenant."""
+
+    customer_name: str = Field(min_length=2, max_length=160)
+    customer_phone_e164: E164Phone
+    customer_email: Optional[EmailStr] = None
+    service_name: str = Field(min_length=2, max_length=160)
+    start_time_iso: str = Field(min_length=10, max_length=64)
+    call_id: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    created_by: Literal["ai_agent", "dashboard", "human_rep"] = "dashboard"
+
+
+class AppointmentUpdateRequest(BaseModel):
+    """Reschedule or update status/notes on an appointment."""
+
+    start_time_iso: Optional[str] = Field(default=None, min_length=10, max_length=64)
+    status: Optional[Literal["confirmed", "rescheduled", "cancelled", "completed", "no_show"]] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class CallArtifactWebhookPayload(BaseModel):
+    """Post-call summary, transcript, DTMF, and TCPA artifact posted by Voice Worker."""
+
+    call_id: Optional[str] = None
+    livekit_room_name: Optional[str] = None
+    tenant_id: str
+    ai_summary: Optional[str] = None
+    caller_intent: Optional[str] = None
+    sentiment: Optional[str] = None
+    appointment_booked: Optional[bool] = None
+    transcript_turns: Optional[List[Dict[str, Any]]] = None
+    dtmf_inputs: Optional[List[Dict[str, Any]]] = None
+    tcpa_disclosure_played: bool = True
+    amd_result: Optional[Literal["human", "machine", "unknown"]] = None
+    duration_seconds: int = Field(default=0, ge=0, le=86400)
+    handled_by: Optional[Literal["ai_agent", "human_rep", "transferred_to_human"]] = None

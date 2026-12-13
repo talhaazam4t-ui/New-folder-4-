@@ -2,6 +2,9 @@
 
 from app.voice_os.schemas.models import (
     AgentMode,
+    AppointmentCreateRequest,
+    AppointmentUpdateRequest,
+    CallArtifactWebhookPayload,
     CampaignApproveRequest,
     CampaignCreateRequest,
     ClientSettingsUpdateRequest,
@@ -25,6 +28,9 @@ from app.voice_os.schemas.models import (
 
 __all__ = [
     "AgentMode",
+    "AppointmentCreateRequest",
+    "AppointmentUpdateRequest",
+    "CallArtifactWebhookPayload",
     "CampaignApproveRequest",
     "CampaignCreateRequest",
     "ClientSettingsUpdateRequest",

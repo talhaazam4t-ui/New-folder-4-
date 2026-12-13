@@ -6,12 +6,13 @@ from fastapi import APIRouter
 
 from app.voice_os.core.redis_client import voice_os_redis
 from app.voice_os.core.supabase_client import get_service_supabase_client
-from app.voice_os.routers import admin, campaigns, client, onboarding, payments, webhooks
+from app.voice_os.routers import admin, appointments, campaigns, client, onboarding, payments, webhooks
 from app.voice_os.services.livekit_service import livekit_service
 
 router = APIRouter(prefix="/api/v1/voice-os", tags=["Voice OS"])
 
 router.include_router(admin.router)
+router.include_router(appointments.router)
 router.include_router(client.router)
 router.include_router(onboarding.router)
 router.include_router(payments.router)

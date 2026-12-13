@@ -14,7 +14,11 @@ from app.voice_os.core.security import (
     verify_stripe_signature,
 )
 from app.voice_os.core.supabase_client import SupabaseRestClient
-from app.voice_os.schemas.models import InboundDidLookupRequest, LiveKitCallEventPayload
+from app.voice_os.schemas.models import (
+    CallArtifactWebhookPayload,
+    InboundDidLookupRequest,
+    LiveKitCallEventPayload,
+)
 from app.voice_os.services.payment_service import payment_service
 from app.voice_os.services.voip_routing import resolve_inbound_did_route
 
@@ -101,6 +105,76 @@ async def livekit_call_event(
             )
 
     return {"updated": True, "call": updated_call, "minutes_billed": minutes_added}
+
+
+@router.post("/internal/call-artifact", dependencies=[Depends(verify_internal_webhook_secret)])
+async def ingest_call_artifact(
+    payload: CallArtifactWebhookPayload,
+    service_db: SupabaseRestClient = Depends(get_service_db),
+) -> Dict[str, Any]:
+    """Persist post-call AI summary, transcript, DTMF inputs, and TCPA state from Voice Worker."""
+    cfg = get_voice_os_settings()
+    filters: Dict[str, str] = {"tenant_id": payload.tenant_id}
+    if payload.call_id:
+        filters["id"] = payload.call_id
+    elif payload.livekit_room_name:
+        filters["livekit_room_name"] = payload.livekit_room_name
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="call_id or livekit_room_name is required",
+        )
+
+    existing = await service_db.select_one("vos_calls", filters=filters)
+    if not existing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice OS call not found")
+
+    minutes_billed = round(payload.duration_seconds / 60.0, 2)
+    summary_text = payload.ai_summary or ""
+    if payload.caller_intent:
+        summary_text = f"[{payload.caller_intent}] {summary_text}".strip()
+
+    updates: Dict[str, Any] = {
+        "status": "completed",
+        "tcpa_disclosure_played": payload.tcpa_disclosure_played,
+        "duration_seconds": payload.duration_seconds,
+        "estimated_cost_usd": round(minutes_billed * cfg.vos_sip_rate_per_minute_usd, 4),
+        "ended_at": datetime.now(timezone.utc).isoformat(),
+    }
+    if summary_text:
+        updates["summary"] = summary_text
+    if payload.sentiment:
+        updates["sentiment"] = payload.sentiment
+    if payload.amd_result:
+        updates["amd_result"] = payload.amd_result
+    if payload.handled_by:
+        updates["handled_by"] = payload.handled_by
+    if payload.transcript_turns is not None:
+        updates["transcript"] = payload.transcript_turns
+    if payload.dtmf_inputs is not None:
+        updates["dtmf_inputs"] = payload.dtmf_inputs
+
+    rows = await service_db.update(
+        "vos_calls",
+        updates,
+        filters={"id": str(existing["id"]), "tenant_id": payload.tenant_id},
+    )
+    if minutes_billed > 0:
+        tenant_cfg = await service_db.select_one("vos_tenant_configs", filters={"tenant_id": payload.tenant_id})
+        if tenant_cfg:
+            current_used = float(tenant_cfg.get("minutes_used") or 0.0)
+            await service_db.update(
+                "vos_tenant_configs",
+                {"minutes_used": round(current_used + minutes_billed, 2)},
+                filters={"tenant_id": payload.tenant_id},
+            )
+
+    return {
+        "saved": True,
+        "call": rows[0] if rows else existing,
+        "minutes_billed": minutes_billed,
+        "appointment_booked": bool(payload.appointment_booked),
+    }
 
 
 @router.post("/lemonsqueezy")
