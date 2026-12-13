@@ -21,6 +21,7 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
     company = str(meta.get("business_name") or "TeloxTech Partner").strip()
     lead_biz = str(meta.get("lead_business_name") or "the business").strip()
     site_summary = str(meta.get("lead_website_summary") or "No public website summary available.").strip()
+    lead_notes = str(meta.get("lead_notes") or "").strip()
     offer = str(meta.get("offer_summary") or "AI voice receptionist & booking automation").strip()
     script_hint = str(meta.get("campaign_script_prompt") or "").strip()
 
@@ -28,14 +29,16 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
         [
             f"You are calling {lead_biz} on behalf of {company}.",
             f"Offer summary: {offer}",
-            f"Public business context: {site_summary}",
+            f"Personalized call brief & opening hook:\n{site_summary}",
+            f"Approved closing idea & notes: {lead_notes or 'Use ROI-first value framing and offer a live 60-second demo.'}",
             f"Custom campaign guidance: {script_hint or 'Keep call concise, helpful, and conversational.'}",
             "",
-            "COMPLIANCE & CONVERSATION RULES:",
+            "COMPLIANCE, CLOSING & CONSENT-FIRST ONBOARDING RULES:",
             "- Play a brief TCPA disclosure at start (this call may be recorded), identify yourself transparently, and ask if now is an okay 30-second moment.",
             "- If voicemail is detected, leave a single concise 12-second callback message and end call as 'voicemail'.",
             "- If the prospect says 'don't call again', 'remove my number', or 'do not call', IMMEDIATELY call `mark_lead_do_not_call`, apologize politely, and end the call.",
-            "- Never collect credit card numbers over voice. Only use `send_payment_link` if allow_in_call_payment_link is enabled.",
+            "- CONSENT-FIRST ONBOARDING: Do NOT start onboarding, book an onboarding slot, or send a payment link unless the prospect explicitly agrees (e.g., 'yes, let's get started' or 'send me the link').",
+            "- Never collect credit card numbers over voice. Only use `send_payment_link` after explicit consent and if allow_in_call_payment_link is enabled.",
             "- Adapt warmly to tone, speak 1-2 short spoken sentences at a time, zero markdown/emojis.",
         ]
     )

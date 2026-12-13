@@ -236,6 +236,25 @@ export const voiceOsApi = {
       ),
   },
   leads: {
+    huntUsaHotClients: (body: {
+      niche_keyword: string;
+      city_query: string;
+      custom_prompt?: string;
+      max_results?: number;
+      campaign_id?: string;
+      include_existing_hunter_leads?: boolean;
+    }) =>
+      request<{
+        strategy_prompt: string;
+        synced_count: number;
+        skipped_dnc: number;
+        discovery_job: VosDiscoveryJob;
+        queued: boolean;
+        requires_human_approval: boolean;
+      }>("/leads/hunt-usa-hot-clients", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     discover: (body: Record<string, unknown>) =>
       request<{ job: VosDiscoveryJob; queued: boolean }>("/leads/discover", {
         method: "POST",

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Ban, CheckSquare, Plus, Search, Upload, X } from "lucide-react";
+import { Ban, CheckSquare, Plus, Search, Sparkles, Upload, X } from "lucide-react";
 import { useVoiceOsAuth } from "@/context/VoiceOsAuthContext";
 import { TierLockedCard } from "@/components/voice-os/modals/TierLockedCard";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
@@ -28,6 +28,11 @@ export default function VoiceOsLeadsPage() {
   const [radiusMeters, setRadiusMeters] = useState(5000);
   const [maxResults, setMaxResults] = useState(50);
   const [enrichWeb, setEnrichWeb] = useState(true);
+
+  // 1-Click USA Hot Client Hunter state
+  const [usaPrompt, setUsaPrompt] = useState("");
+  const [huntingUsa, setHuntingUsa] = useState(false);
+  const [lastStrategy, setLastStrategy] = useState<string | null>(null);
 
   // Manual lead + DNC modals
   const [showManual, setShowManual] = useState(false);
@@ -85,6 +90,31 @@ export default function VoiceOsLeadsPage() {
     }
   };
 
+  const handleHuntUsaHotClients = async () => {
+    setHuntingUsa(true);
+    try {
+      const res = await voiceOsApi.leads.huntUsaHotClients({
+        niche_keyword: niche,
+        city_query: location,
+        custom_prompt: usaPrompt.trim() || undefined,
+        max_results: Math.min(maxResults, 50),
+        campaign_id: targetCampaignId || undefined,
+        include_existing_hunter_leads: true,
+      });
+      setLastStrategy(res.strategy_prompt);
+      pushToast({
+        kind: "success",
+        title: `USA Hot Leads Ready (${res.synced_count} synced + discovery queued)`,
+        message: "Review each personalized script & closing idea below before approving any call.",
+      });
+      await loadAll();
+    } catch (err) {
+      pushToast({ kind: "error", title: "USA Hot Client hunt failed", message: err instanceof Error ? err.message : undefined });
+    } finally {
+      setHuntingUsa(false);
+    }
+  };
+
   const handleBulkApprove = async () => {
     if (selectedIds.length === 0) return;
     try {
@@ -128,6 +158,41 @@ export default function VoiceOsLeadsPage() {
 
       {tab === "leads" ? (
         <>
+          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-emerald-600" />
+                  1-Click USA Hot Client Hunter → Voice OS (Human Approval Required)
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Auto-writes a high-converting USA B2B prompt (or uses yours), drafts personalized opening hooks &amp; closing strategies per lead, and holds every lead as <span className="font-semibold">Pending Approval</span> — Voice OS never dials without your review.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={huntingUsa}
+                onClick={() => void handleHuntUsaHotClients()}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 transition"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{huntingUsa ? "Hunting USA Clients..." : "Find USA Hot Clients & Draft Pitches"}</span>
+              </button>
+            </div>
+            <textarea
+              rows={2}
+              value={usaPrompt}
+              onChange={(e) => setUsaPrompt(e.target.value)}
+              placeholder="Optional custom strategy prompt (leave blank to auto-write a USA missed-call ROI hook + consent-first onboarding strategy)..."
+              className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-800"
+            />
+            {lastStrategy && (
+              <p className="text-[11px] text-emerald-800 bg-emerald-100/60 rounded-lg px-3 py-2">
+                <span className="font-bold">Active Strategy Prompt:</span> {lastStrategy}
+              </p>
+            )}
+          </div>
+
           <form onSubmit={handleDiscover} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Search className="h-4 w-4 text-emerald-600" />
@@ -308,6 +373,21 @@ export default function VoiceOsLeadsPage() {
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-900">{lead.business_name}</p>
                         <p className="text-xs text-slate-500">{lead.city || lead.category || lead.source}</p>
+                        {(lead.website_summary || lead.notes) && (
+                          <details className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700">
+                            <summary className="cursor-pointer font-semibold text-emerald-700">
+                              View Personalized Script &amp; Closing Idea
+                            </summary>
+                            {lead.website_summary && (
+                              <pre className="mt-1.5 whitespace-pre-wrap font-sans text-[11px] text-slate-700">
+                                {lead.website_summary}
+                              </pre>
+                            )}
+                            {lead.notes && (
+                              <p className="mt-1 font-medium text-slate-800">{lead.notes}</p>
+                            )}
+                          </details>
+                        )}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">{lead.phone_e164}</td>
                       <td className="px-4 py-3 text-xs font-semibold capitalize">

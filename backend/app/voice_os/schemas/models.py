@@ -372,6 +372,17 @@ class LeadDiscoverRequest(BaseModel):
     campaign_id: Optional[str] = None
 
 
+class HuntUsaHotClientsRequest(BaseModel):
+    """1-click USA Hot Client discovery + personalized Voice OS pitch/closing generator."""
+
+    niche_keyword: str = Field(default="hvac", min_length=2, max_length=120)
+    city_query: str = Field(default="Austin, TX", min_length=2, max_length=160)
+    custom_prompt: Optional[str] = Field(default=None, max_length=2000)
+    max_results: int = Field(default=15, ge=1, le=50)
+    campaign_id: Optional[str] = None
+    include_existing_hunter_leads: bool = True
+
+
 class LeadManualCreateRequest(BaseModel):
     """Add a single manual lead (normalized to E.164, saved with status='new')."""
 

@@ -13,10 +13,15 @@ from app.voice_os.core.security import VosAuthContext, get_request_ip, require_e
 from app.voice_os.core.supabase_client import get_user_supabase_client
 from app.voice_os.schemas.models import (
     DncCreateRequest,
+    HuntUsaHotClientsRequest,
     LeadBulkApproveRequest,
     LeadDiscoverRequest,
     LeadManualCreateRequest,
     LeadUpdateRequest,
+)
+from app.voice_os.services.hot_lead_bridge import (
+    build_personalized_call_brief,
+    generate_usa_hot_client_prompt,
 )
 from lead_engine.osm_taxonomy import resolve_osm_tags
 from lead_engine.web_enricher import normalize_phone_e164
@@ -316,3 +321,126 @@ async def add_dnc_entry(
         ip_address=await get_request_ip(request),
     )
     return dnc_row
+
+
+@router.post("/hunt-usa-hot-clients", status_code=status.HTTP_202_ACCEPTED)
+async def hunt_usa_hot_clients_for_voice_os(
+    payload: HuntUsaHotClientsRequest,
+    request: Request,
+    auth: VosAuthContext = Depends(require_enterprise_tier),
+) -> Dict[str, Any]:
+    """Find USA hot clients + draft personalized Voice OS scripts/closing strategies (requires human approval)."""
+    user_db = get_user_supabase_client(auth.jwt_token)
+    strategy_prompt = generate_usa_hot_client_prompt(
+        niche_keyword=payload.niche_keyword,
+        city_query=payload.city_query,
+        custom_prompt=payload.custom_prompt,
+    )
+
+    synced_leads: List[Dict[str, Any]] = []
+    skipped_dnc = 0
+
+    if payload.include_existing_hunter_leads:
+        existing_hunter = await user_db.select(
+            "hunter_leads",
+            filters={"tenant_id": str(auth.tenant_id), "do_not_disturb": "false"},
+            order="interest_score.desc",
+            limit=payload.max_results,
+        )
+        for hl in existing_hunter:
+            country = str(hl.get("country") or "").strip().lower()
+            if country and country not in ("us", "usa", "united states", "united states of america"):
+                continue
+            phone_e164 = normalize_phone_e164(str(hl.get("phone") or ""), "US")
+            if not phone_e164:
+                continue
+            if await _is_phone_suppressed(user_db, str(auth.tenant_id), phone_e164):
+                skipped_dnc += 1
+                continue
+            existing_vos = await user_db.select_one(
+                "vos_leads",
+                columns="id",
+                filters={"tenant_id": str(auth.tenant_id), "phone_e164": phone_e164},
+            )
+            if existing_vos:
+                continue
+
+            pain_points = hl.get("pain_points") if isinstance(hl.get("pain_points"), list) else []
+            brief = await build_personalized_call_brief(
+                business_name=str(hl.get("business_name") or "Prospect"),
+                category=str(hl.get("category") or payload.niche_keyword),
+                city=str(hl.get("city") or payload.city_query),
+                website_url=hl.get("website"),
+                pain_points=pain_points,
+                strategy_prompt=strategy_prompt,
+            )
+            inserted = await user_db.insert(
+                "vos_leads",
+                {
+                    "tenant_id": auth.tenant_id,
+                    "campaign_id": payload.campaign_id,
+                    "business_name": str(hl.get("business_name") or "USA Prospect")[:180],
+                    "phone_e164": phone_e164,
+                    "website_url": hl.get("website"),
+                    "email": hl.get("email"),
+                    "city": str(hl.get("city") or payload.city_query),
+                    "state_or_country": "USA",
+                    "category": str(hl.get("category") or payload.niche_keyword),
+                    "source": "talox_usa_hot_hunter",
+                    "status": "new",
+                    "lead_score": max(0, min(100, int(hl.get("interest_score") or 75))),
+                    "website_summary": brief["summary_block"],
+                    "notes": f"CLOSING IDEA: {brief['closing_strategy']}",
+                },
+            )
+            synced_leads.append(inserted)
+
+    tags = resolve_osm_tags(payload.niche_keyword)
+    job = await user_db.insert(
+        "vos_lead_discovery_jobs",
+        {
+            "tenant_id": auth.tenant_id,
+            "campaign_id": payload.campaign_id,
+            "niche_keyword": payload.niche_keyword,
+            "osm_tags": tags,
+            "location_query": payload.city_query,
+            "radius_meters": 10000,
+            "max_results": payload.max_results,
+            "enrich_websites": True,
+            "status": "queued",
+            "created_by_user_id": auth.user_id,
+        },
+    )
+    queued = await voice_os_redis.rpush(
+        "queue:lead_discovery",
+        {
+            "job_id": job.get("id"),
+            "tenant_id": auth.tenant_id,
+            "strategy_prompt": strategy_prompt,
+        },
+    )
+    await log_vos_audit_event(
+        action="vos_usa_hot_clients_hunted",
+        target_table="vos_lead_discovery_jobs",
+        target_id=str(job.get("id") or ""),
+        actor_user_id=auth.user_id,
+        tenant_id=auth.tenant_id,
+        details={
+            "niche": payload.niche_keyword,
+            "city": payload.city_query,
+            "synced_count": len(synced_leads),
+            "skipped_dnc": skipped_dnc,
+            "queued": queued,
+            "auto_call_enabled": False,
+        },
+        ip_address=await get_request_ip(request),
+    )
+    return {
+        "strategy_prompt": strategy_prompt,
+        "synced_leads": synced_leads,
+        "synced_count": len(synced_leads),
+        "skipped_dnc": skipped_dnc,
+        "discovery_job": job,
+        "queued": queued,
+        "requires_human_approval": True,
+    }
