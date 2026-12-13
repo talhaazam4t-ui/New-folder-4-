@@ -55,6 +55,11 @@ class ReceptionistSession:
             "enable_rnnoise",
             "enable_silero_vad",
             "greeting_message",
+            "custom_system_prompt",
+            "business_hours",
+            "services",
+            "faqs",
+            "payment_links_enabled",
             "human_fallback_phone_e164",
             "timezone",
         ):

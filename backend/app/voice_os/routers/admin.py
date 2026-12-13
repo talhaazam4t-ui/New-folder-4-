@@ -276,15 +276,106 @@ async def get_system_health(
     _admin: VosAuthContext = Depends(require_super_admin),
     service_db: SupabaseRestClient = Depends(get_service_db),
 ) -> Dict[str, Any]:
-    """Return dependency connectivity status (Supabase, Redis, LiveKit)."""
+    """Return dependency connectivity status (Supabase, Redis, LiveKit, SIP Trunk)."""
     supa = await service_db.health_check()
     rds = await voice_os_redis.ping()
     lk = await livekit_service.health_check()
+    sip = await livekit_service.sip_trunk_health_check()
     return {
         "supabase": supa,
         "redis": rds,
         "livekit": lk,
+        "sip_trunk": sip,
         "overall_ready": bool(supa.get("ok")),
+    }
+
+
+@router.get("/call-monitoring")
+async def get_call_monitoring(
+    limit: int = Query(default=50, ge=1, le=200),
+    _admin: VosAuthContext = Depends(require_super_admin),
+    service_db: SupabaseRestClient = Depends(get_service_db),
+) -> Dict[str, Any]:
+    """Return live call logs, basic analytics, failed call alerts, and SIP trunk health."""
+    calls: List[Dict[str, Any]] = await service_db.select(
+        "vos_calls",
+        order="started_at.desc",
+        limit=limit,
+    )
+    tenants: List[Dict[str, Any]] = await service_db.select(
+        "vos_tenant_configs",
+        columns="tenant_id,business_name,slug",
+    )
+    tenant_names = {str(t.get("tenant_id")): str(t.get("business_name") or t.get("slug") or "Unknown") for t in tenants}
+
+    total_calls = len(calls)
+    completed_calls = sum(1 for c in calls if c.get("status") == "completed")
+    failed_statuses = {"failed", "no_answer", "busy"}
+    failed_calls = sum(1 for c in calls if str(c.get("status") or "") in failed_statuses)
+    durations = [int(c.get("duration_seconds") or 0) for c in calls if int(c.get("duration_seconds") or 0) > 0]
+    avg_duration_seconds = round(sum(durations) / len(durations), 1) if durations else 0.0
+    success_rate_pct = round((completed_calls / total_calls) * 100.0, 1) if total_calls else 0.0
+    failed_rate_pct = round((failed_calls / total_calls) * 100.0, 1) if total_calls else 0.0
+
+    enriched_calls: List[Dict[str, Any]] = []
+    alerts: List[Dict[str, Any]] = []
+    for c in calls:
+        tid = str(c.get("tenant_id") or "")
+        t_name = tenant_names.get(tid, tid[:8] if tid else "Platform")
+        status_val = str(c.get("status") or "unknown")
+        summary_val = str(c.get("summary") or "").strip()
+        transcript_turns = list(c.get("transcript") or [])
+        preview = ""
+        if transcript_turns:
+            last_turn = transcript_turns[-1]
+            if isinstance(last_turn, dict):
+                preview = f"{last_turn.get('role', 'agent')}: {last_turn.get('content', '')}".strip()
+        if not preview and summary_val:
+            preview = summary_val
+
+        enriched_calls.append(
+            {
+                **c,
+                "tenant_name": t_name,
+                "transcript_preview": preview[:180] if preview else "No transcript captured yet.",
+            }
+        )
+
+        is_error_summary = any(
+            kw in summary_val.lower() for kw in ("error", "401", "404", "timeout", "rejected", "failed")
+        )
+        if status_val in failed_statuses or is_error_summary:
+            default_reason = {
+                "failed": "Call failed (SIP 401/404 or media pipeline timeout)",
+                "no_answer": "Destination did not answer within ring timeout",
+                "busy": "Destination returned SIP 486 Busy Here",
+            }.get(status_val, "Pipeline warning detected")
+            alerts.append(
+                {
+                    "call_id": c.get("id"),
+                    "tenant_name": t_name,
+                    "direction": c.get("direction"),
+                    "caller_e164": c.get("caller_e164"),
+                    "callee_e164": c.get("callee_e164"),
+                    "status": status_val,
+                    "reason": summary_val or default_reason,
+                    "started_at": c.get("started_at"),
+                }
+            )
+
+    sip_health = await livekit_service.sip_trunk_health_check()
+    return {
+        "calls": enriched_calls,
+        "analytics": {
+            "total_calls": total_calls,
+            "completed_calls": completed_calls,
+            "failed_calls": failed_calls,
+            "avg_duration_seconds": avg_duration_seconds,
+            "success_rate_pct": success_rate_pct,
+            "failed_rate_pct": failed_rate_pct,
+        },
+        "alerts": alerts,
+        "sip_trunk": sip_health,
     }
 
 

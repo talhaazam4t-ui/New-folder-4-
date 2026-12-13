@@ -302,7 +302,50 @@ export interface VosSystemHealth {
   supabase: { ok: boolean; configured: boolean; detail?: string };
   redis: { ok: boolean; configured: boolean; detail?: string };
   livekit: { ok: boolean; configured: boolean; detail?: string };
+  sip_trunk?: {
+    ok: boolean;
+    configured: boolean;
+    inbound_trunks?: number;
+    outbound_trunks?: number;
+    detail?: string;
+  };
   overall_ready: boolean;
+}
+
+export interface VosAdminCallLog extends VosCall {
+  tenant_name: string;
+  transcript_preview: string;
+}
+
+export interface VosAdminCallAlert {
+  call_id: string;
+  tenant_name: string;
+  direction: string;
+  caller_e164: string;
+  callee_e164: string;
+  status: string;
+  reason: string;
+  started_at: string;
+}
+
+export interface VosAdminCallMonitoringResponse {
+  calls: VosAdminCallLog[];
+  analytics: {
+    total_calls: number;
+    completed_calls: number;
+    failed_calls: number;
+    avg_duration_seconds: number;
+    success_rate_pct: number;
+    failed_rate_pct: number;
+  };
+  alerts: VosAdminCallAlert[];
+  sip_trunk: {
+    ok: boolean;
+    configured: boolean;
+    inbound_trunks?: number;
+    outbound_trunks?: number;
+    detail?: string;
+  };
 }
 
 export interface VosMeResponse {

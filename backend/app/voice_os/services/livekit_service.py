@@ -151,6 +151,31 @@ class LiveKitService:
         }
         return await self._twirp_post("SIP", "CreateSIPParticipant", payload)
 
+    async def sip_trunk_health_check(self) -> Dict[str, Any]:
+        """Verify LiveKit SIP trunk registration state via Twirp without exposing secrets."""
+        cfg = get_voice_os_settings()
+        base = (cfg.livekit_api_url or "").strip().rstrip("/")
+        if not base or cfg.livekit_api_secret == "devsecret_change_me_32_chars_minimum":
+            return {"ok": False, "configured": False, "detail": "LiveKit SIP credentials not configured"}
+        try:
+            inbound = await self._twirp_post("SIP", "ListSIPInboundTrunk", {})
+            outbound = await self._twirp_post("SIP", "ListSIPOutboundTrunk", {})
+            in_items = list(inbound.get("items") or [])
+            out_items = list(outbound.get("items") or [])
+            connected = len(in_items) > 0 and len(out_items) > 0
+            detail = f"Connected ({len(in_items)} inbound, {len(out_items)} outbound)"
+            if not connected:
+                detail = f"Trunk missing ({len(in_items)} inbound, {len(out_items)} outbound)"
+            return {
+                "ok": connected,
+                "configured": True,
+                "inbound_trunks": len(in_items),
+                "outbound_trunks": len(out_items),
+                "detail": detail,
+            }
+        except Exception as exc:
+            return {"ok": False, "configured": True, "detail": f"SIP Twirp error: {exc}"}
+
     async def health_check(self) -> Dict[str, Any]:
         """Verify LiveKit server HTTP reachability without breaking when local VPS is offline."""
         cfg = get_voice_os_settings()

@@ -1,6 +1,7 @@
 import { getActiveTenant, getAuthToken } from "@/lib/auth";
 import { getVoiceOsSupabaseClient } from "@/lib/voice-os/supabase";
 import type {
+  VosAdminCallMonitoringResponse,
   VosAnalyticsSummary,
   VosAppointment,
   VosAuditLog,
@@ -107,6 +108,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const voiceOsApi = {
   admin: {
     systemHealth: () => request<VosSystemHealth>("/admin/system-health"),
+    callMonitoring: (limit = 50) =>
+      request<VosAdminCallMonitoringResponse>(`/admin/call-monitoring?limit=${limit}`),
     listTenants: (params?: { plan_tier?: string; primary_voice_provider?: string }) => {
       const qs = new URLSearchParams();
       if (params?.plan_tier) qs.set("plan_tier", params.plan_tier);
