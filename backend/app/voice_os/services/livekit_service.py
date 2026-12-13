@@ -93,6 +93,25 @@ class LiveKitService:
         }
         return await self._twirp_post("SIP", "CreateSIPInboundTrunk", trunk_payload)
 
+    async def create_sip_outbound_trunk(
+        self,
+        *,
+        name: str,
+        address: str,
+        numbers: List[str],
+        transport: int = 2,
+    ) -> Dict[str, Any]:
+        """Register an outbound SIP trunk on LiveKit SIP pointing to local Asterisk (127.0.0.1:5060)."""
+        trunk_payload: Dict[str, Any] = {
+            "trunk": {
+                "name": name,
+                "address": address,
+                "numbers": numbers,
+                "transport": transport,
+            }
+        }
+        return await self._twirp_post("SIP", "CreateSIPOutboundTrunk", trunk_payload)
+
     async def create_sip_dispatch_rule(
         self,
         *,

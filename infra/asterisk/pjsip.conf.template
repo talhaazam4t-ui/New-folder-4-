@@ -1,11 +1,11 @@
 ; Asterisk 20 PJSIP Template for Voice OS (rendered by entrypoint.sh)
-; Carriers: Telnyx SIP (Primary, STIR/SHAKEN) + VoIP.ms (Fallback)
+; Primary Carrier: SignalWire SIP (STIR/SHAKEN, DID +12056099466)
 ; Local Bridge: LiveKit SIP on 127.0.0.1:5062
 
 [global]
 type=global
 user_agent=TeloxTech-VoiceOS-Asterisk20
-endpoint_identifier_order=username,ip,anonymous
+endpoint_identifier_order=ip,username,anonymous
 
 [transport-udp]
 type=transport
@@ -30,92 +30,55 @@ local_net=172.16.0.0/12
 local_net=192.168.0.0/16
 
 ; ------------------------------------------------------------------------------
-; Telnyx SIP Trunk (Primary - US STIR/SHAKEN Ready)
+; Primary Carrier Trunk — SignalWire SIP
 ; ------------------------------------------------------------------------------
-[telnyx-reg]
+[signalwire-reg]
 type=registration
 transport=transport-udp
-outbound_auth=telnyx-auth
-server_uri=sip:__TELNYX_SIP_HOST__
-client_uri=sip:__TELNYX_SIP_USERNAME__@__TELNYX_SIP_HOST__
+outbound_auth=signalwire-auth
+server_uri=sip:__SIP_HOST__
+client_uri=sip:__SIP_USERNAME__@__SIP_HOST__
+contact_user=__ACTIVE_DID_E164__
 retry_interval=60
+expiration=600
 
-[telnyx-auth]
+[signalwire-auth]
 type=auth
 auth_type=userpass
-username=__TELNYX_SIP_USERNAME__
-password=__TELNYX_SIP_PASSWORD__
+username=__SIP_USERNAME__
+password=__SIP_PASSWORD__
 
-[telnyx-aor]
+[signalwire-aor]
 type=aor
-contact=sip:__TELNYX_SIP_HOST__:5060
+contact=sip:__SIP_HOST__:5060
 qualify_frequency=30
 
-[telnyx-endpoint]
+[signalwire-endpoint]
 type=endpoint
 transport=transport-udp
-context=from-pstn-telnyx
+context=from-pstn-signalwire
 disallow=all
 allow=ulaw
 allow=alaw
 allow=opus
-outbound_auth=telnyx-auth
-aors=telnyx-aor
-direct_media=no
-rtp_symmetric=yes
-force_rport=yes
-rewrite_contact=yes
-dtmf_mode=rfc4733
-from_domain=__TELNYX_SIP_HOST__
-
-[telnyx-identify]
-type=identify
-endpoint=telnyx-endpoint
-match=__TELNYX_SIP_HOST__
-match=192.76.120.10
-match=64.16.250.10
-
-; ------------------------------------------------------------------------------
-; VoIP.ms SIP Trunk (Fallback Carrier)
-; ------------------------------------------------------------------------------
-[voipms-reg]
-type=registration
-transport=transport-udp
-outbound_auth=voipms-auth
-server_uri=sip:__VOIPMS_SIP_HOST__
-client_uri=sip:__VOIPMS_SIP_USERNAME__@__VOIPMS_SIP_HOST__
-retry_interval=60
-
-[voipms-auth]
-type=auth
-auth_type=userpass
-username=__VOIPMS_SIP_USERNAME__
-password=__VOIPMS_SIP_PASSWORD__
-
-[voipms-aor]
-type=aor
-contact=sip:__VOIPMS_SIP_HOST__:5060
-qualify_frequency=30
-
-[voipms-endpoint]
-type=endpoint
-transport=transport-udp
-context=from-pstn-voipms
-disallow=all
-allow=ulaw
-allow=alaw
-outbound_auth=voipms-auth
-aors=voipms-aor
+outbound_auth=signalwire-auth
+aors=signalwire-aor
+from_user=__SIP_USERNAME__
+from_domain=__SIP_HOST__
+send_pai=yes
+send_rpid=yes
+trust_id_outbound=yes
 direct_media=no
 rtp_symmetric=yes
 force_rport=yes
 rewrite_contact=yes
 dtmf_mode=rfc4733
 
-[voipms-identify]
+[signalwire-identify]
 type=identify
-endpoint=voipms-endpoint
-match=__VOIPMS_SIP_HOST__
+endpoint=signalwire-endpoint
+match=__SIP_HOST__
+match=sip.signalwire.com
 
 ; ------------------------------------------------------------------------------
 ; Local LiveKit SIP Bridge (127.0.0.1:5062)
@@ -143,3 +106,4 @@ dtmf_mode=rfc4733
 type=identify
 endpoint=livekit-sip-endpoint
 match=127.0.0.1
+match=__VPS_PUBLIC_IP__
