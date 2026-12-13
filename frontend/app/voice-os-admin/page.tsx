@@ -7,12 +7,12 @@ export default function VoiceOsAdminAliasPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace("/voice-os/admin");
+    router.replace("/admin?tab=voice_os&section=overview");
   }, [router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-600">
-      Redirecting to Voice OS Admin Dashboard...
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-sm text-slate-300">
+      Redirecting to TeloxTech Admin Dashboard...
     </div>
   );
 }

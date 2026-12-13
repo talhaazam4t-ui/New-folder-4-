@@ -5,6 +5,10 @@ import { AdminNavbar } from "@/components/admin/AdminNavbar";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminEnterpriseGovernancePanel } from "@/components/admin/AdminEnterpriseGovernancePanel";
 import { PromptManagerPanel } from "@/components/admin/PromptManagerPanel";
+import {
+  VoiceOsAdminWorkspace,
+  type VoiceOsSection,
+} from "@/components/admin/voice-os/VoiceOsAdminWorkspace";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { apiRequest } from "@/lib/api";
 import { getAuthToken, isSuperAdminUser } from "@/lib/auth";
@@ -32,7 +36,15 @@ import {
   X,
 } from "lucide-react";
 
-type AdminTab = "platform" | "agents" | "leads" | "integrations" | "monitoring" | "governance" | "prompts";
+type AdminTab =
+  | "platform"
+  | "agents"
+  | "leads"
+  | "integrations"
+  | "monitoring"
+  | "governance"
+  | "prompts"
+  | "voice_os";
 
 const AVAILABLE_INDUSTRIES = [
   "Financing",
@@ -76,6 +88,7 @@ const INDUSTRY_AGENT_PROFILES: Record<string, string[]> = {
 export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("platform");
   const [sidebarItem, setSidebarItem] = useState<string>("platform");
+  const [voiceOsSection, setVoiceOsSection] = useState<VoiceOsSection>("overview");
   const [ops, setOps] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -336,9 +349,18 @@ export default function AdminDashboardPage() {
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
       const tabParam = urlParams.get("tab");
+      const sectionParam = urlParams.get("section");
       const connectedProvider = urlParams.get("connected");
       const statusParam = urlParams.get("status");
       const oauthError = urlParams.get("error");
+      if (
+        sectionParam &&
+        (["overview", "tenants", "numbers", "handoff", "audit"] as const).includes(
+          sectionParam as VoiceOsSection
+        )
+      ) {
+        setVoiceOsSection(sectionParam as VoiceOsSection);
+      }
       if (tabParam) {
         handleSidebarTabChange(tabParam);
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -398,6 +420,8 @@ export default function AdminDashboardPage() {
       setActiveTab("governance");
     } else if (itemId === "prompts") {
       setActiveTab("prompts");
+    } else if (itemId === "voice_os") {
+      setActiveTab("voice_os");
     } else {
       setActiveTab("monitoring");
     }
@@ -920,6 +944,20 @@ export default function AdminDashboardPage() {
               <ShieldAlert className="h-3.5 w-3.5" />
               <span>8. Prompt Manager</span>
             </button>
+            <button
+              onClick={() => {
+                setActiveTab("voice_os");
+                setSidebarItem("voice_os");
+              }}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                activeTab === "voice_os"
+                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/30"
+                  : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600 hover:text-white"
+              }`}
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              <span>9. Voice OS Operations</span>
+            </button>
           </div>
 
           {/* TAB 1: PLATFORM & CLIENTS MANAGEMENT */}
@@ -939,36 +977,61 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    href="/voice-os/admin"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoiceOsSection("overview");
+                      setActiveTab("voice_os");
+                      setSidebarItem("voice_os");
+                    }}
                     className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition"
                   >
                     Voice OS Overview
-                  </a>
-                  <a
-                    href="/voice-os/admin/tenants"
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoiceOsSection("tenants");
+                      setActiveTab("voice_os");
+                      setSidebarItem("voice_os");
+                    }}
                     className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 transition"
                   >
                     + Provision Tenant
-                  </a>
-                  <a
-                    href="/voice-os/admin/numbers"
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoiceOsSection("numbers");
+                      setActiveTab("voice_os");
+                      setSidebarItem("voice_os");
+                    }}
                     className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
                   >
                     Manage SIP DIDs
-                  </a>
-                  <a
-                    href="/voice-os/admin/handoff"
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoiceOsSection("handoff");
+                      setActiveTab("voice_os");
+                      setSidebarItem("voice_os");
+                    }}
                     className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
                   >
                     Live Handoff Queue
-                  </a>
-                  <a
-                    href="/voice-os/admin/audit"
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoiceOsSection("audit");
+                      setActiveTab("voice_os");
+                      setSidebarItem("voice_os");
+                    }}
                     className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
                   >
                     Audit Logs
-                  </a>
+                  </button>
                 </div>
               </div>
 
@@ -2785,6 +2848,10 @@ export default function AdminDashboardPage() {
           )}
 
           {activeTab === "prompts" && <PromptManagerPanel />}
+
+          {activeTab === "voice_os" && (
+            <VoiceOsAdminWorkspace initialSection={voiceOsSection} />
+          )}
         </main>
       </div>
 

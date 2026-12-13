@@ -11,6 +11,7 @@ import {
   CheckCheck,
   Activity,
   PhoneCall,
+  Radio,
   LogOut,
   Users,
   Terminal,
@@ -79,10 +80,11 @@ export function AdminSidebar({
   ];
 
   const operationsItems = [
+    { id: "voice_os", label: "Voice OS Operations", icon: Radio },
     { id: "agents", label: "Agent Controls", icon: Cpu },
     { id: "leads", label: "Lead Gen & Outreach", icon: Megaphone },
     { id: "integrations", label: "Integrations & OAuth", icon: Link2 },
-    { id: "voice_settings", label: "Voice AI Settings", icon: PhoneCall },
+    { id: "voice_settings", label: "Legacy Voice (Retell)", icon: PhoneCall },
     { id: "approvals", label: "Approval Center", icon: CheckCheck },
     { id: "prompts", label: "Prompt Manager", icon: FileCode2 },
     { id: "monitoring", label: "System Health & Logs", icon: Activity },
