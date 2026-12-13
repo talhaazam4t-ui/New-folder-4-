@@ -22,6 +22,7 @@ from app.database.models.revenue_intel import (
 )
 from app.database.supabase import get_db
 from app.dependencies import require_permission
+from app.services.cold_email_outreach_service import cold_email_outreach_service
 from app.services.ri_competitor_and_diagnosis_service import ri_competitor_and_diagnosis_service
 from app.services.ri_crawler_and_discovery_service import ri_crawler_and_discovery_service
 from app.services.ri_demo_studio_service import (
@@ -39,6 +40,7 @@ from app.services.ri_network_safety import check_domain_mx_records
 from app.services.ri_pdf_and_proposal_service import ri_pdf_and_proposal_service
 from app.services.ri_source_registry_service import ri_source_registry_service
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -763,6 +765,12 @@ async def list_outreach_approval_queue(
                 "status": item.status,
                 "reviewer_id": str(item.reviewer_id) if item.reviewer_id else None,
                 "reviewed_at": item.reviewed_at.isoformat() if item.reviewed_at else None,
+                "approved_by": str(item.approved_by) if item.approved_by else None,
+                "approved_at": item.approved_at.isoformat() if item.approved_at else None,
+                "provider_message_id": item.provider_message_id,
+                "error_message": item.error_message,
+                "retry_count": item.retry_count,
+                "is_dry_run": item.is_dry_run,
                 "rejection_reason": item.rejection_reason,
                 "scheduled_for": item.scheduled_for.isoformat() if item.scheduled_for else None,
                 "sent_at": item.sent_at.isoformat() if item.sent_at else None,
@@ -1060,6 +1068,81 @@ async def get_ri_tenant_settings(
     }
 
 
+class ApproveQueueRequest(BaseModel):
+    item_ids: List[uuid.UUID] = Field(..., min_length=1, max_length=100)
+    scheduled_for: Optional[datetime] = None
+
+
+@router.post("/outreach/approve-queue")
+async def approve_and_queue_cold_emails(
+    request: ApproveQueueRequest,
+    context: TenantContext = Depends(require_permission("approvals.review")),
+    session: AsyncSession = Depends(get_db),
+):
+    """Human-in-the-loop approval: move selected email drafts to `queued` for paced delivery."""
+    res = await cold_email_outreach_service.approve_and_queue_outreach(
+        session,
+        tenant_id=context.tenant_id,
+        item_ids=request.item_ids,
+        actor_id=context.user_id,
+        scheduled_for=request.scheduled_for,
+    )
+    return {"success": True, "data": res}
+
+
+@router.get("/outreach/stats")
+async def get_cold_email_outreach_stats(
+    context: TenantContext = Depends(require_permission("tenant.read")),
+    session: AsyncSession = Depends(get_db),
+):
+    """Return daily email send count, limit, provider mode, and DRY_RUN flag for active tenant."""
+    stats = await cold_email_outreach_service.get_outreach_stats(session, context.tenant_id)
+    return {"success": True, "data": stats}
+
+
+@router.post("/outreach/process-queue")
+async def process_cold_email_queue_tick(
+    ignore_jitter: bool = Query(default=False),
+    context: TenantContext = Depends(require_permission("approvals.review")),
+    session: AsyncSession = Depends(get_db),
+):
+    """Manually trigger one paced cold email worker sweep for the authenticated tenant."""
+    res = await cold_email_outreach_service.process_queued_emails(
+        session,
+        tenant_id=context.tenant_id,
+        ignore_jitter=ignore_jitter,
+    )
+    return {"success": True, "data": res}
+
+
+@router.get("/outreach/unsubscribe", response_class=HTMLResponse)
+async def unsubscribe_cold_email_get(
+    token: str = Query(..., min_length=10),
+    session: AsyncSession = Depends(get_db),
+):
+    """Public HMAC-verified 1-click unsubscribe landing page."""
+    res = await cold_email_outreach_service.handle_unsubscribe(session, token)
+    return HTMLResponse(
+        content=(
+            "<html><body style='font-family:sans-serif;padding:40px;max-width:520px;margin:auto'>"
+            "<h2>You are unsubscribed</h2>"
+            f"<p><strong>{res['email']}</strong> has been removed from future outreach emails.</p>"
+            "</body></html>"
+        ),
+        status_code=200,
+    )
+
+
+@router.post("/outreach/unsubscribe")
+async def unsubscribe_cold_email_post(
+    token: str = Query(..., min_length=10),
+    session: AsyncSession = Depends(get_db),
+):
+    """RFC 8058 One-Click List-Unsubscribe POST endpoint."""
+    res = await cold_email_outreach_service.handle_unsubscribe(session, token)
+    return {"success": True, "data": res}
+
+
 @router.patch("/settings")
 async def update_ri_tenant_settings(
     request: TenantSettingsUpdateRequest,
@@ -1092,3 +1175,78 @@ async def update_ri_tenant_settings(
             "sender_identity": row.sender_identity,
         },
     }
+
+
+class ApproveQueueRequest(BaseModel):
+    item_ids: List[uuid.UUID] = Field(..., min_length=1, max_length=100)
+    scheduled_for: Optional[datetime] = None
+
+
+@router.post("/outreach/approve-queue")
+async def approve_and_queue_cold_emails(
+    request: ApproveQueueRequest,
+    context: TenantContext = Depends(require_permission("approvals.review")),
+    session: AsyncSession = Depends(get_db),
+):
+    """Human-in-the-loop approval: move selected email drafts to `queued` for paced delivery."""
+    res = await cold_email_outreach_service.approve_and_queue_outreach(
+        session,
+        tenant_id=context.tenant_id,
+        item_ids=request.item_ids,
+        actor_id=context.user_id,
+        scheduled_for=request.scheduled_for,
+    )
+    return {"success": True, "data": res}
+
+
+@router.get("/outreach/stats")
+async def get_cold_email_outreach_stats(
+    context: TenantContext = Depends(require_permission("tenant.read")),
+    session: AsyncSession = Depends(get_db),
+):
+    """Return daily email send count, limit, provider mode, and DRY_RUN flag for active tenant."""
+    stats = await cold_email_outreach_service.get_outreach_stats(session, context.tenant_id)
+    return {"success": True, "data": stats}
+
+
+@router.post("/outreach/process-queue")
+async def process_cold_email_queue_tick(
+    ignore_jitter: bool = Query(default=False),
+    context: TenantContext = Depends(require_permission("approvals.review")),
+    session: AsyncSession = Depends(get_db),
+):
+    """Manually trigger one paced cold email worker sweep for the authenticated tenant."""
+    res = await cold_email_outreach_service.process_queued_emails(
+        session,
+        tenant_id=context.tenant_id,
+        ignore_jitter=ignore_jitter,
+    )
+    return {"success": True, "data": res}
+
+
+@router.get("/outreach/unsubscribe", response_class=HTMLResponse)
+async def unsubscribe_cold_email_get(
+    token: str = Query(..., min_length=10),
+    session: AsyncSession = Depends(get_db),
+):
+    """Public HMAC-verified 1-click unsubscribe landing page."""
+    res = await cold_email_outreach_service.handle_unsubscribe(session, token)
+    return HTMLResponse(
+        content=(
+            "<html><body style='font-family:sans-serif;padding:40px;max-width:520px;margin:auto'>"
+            "<h2>You are unsubscribed</h2>"
+            f"<p><strong>{res['email']}</strong> has been removed from future outreach emails.</p>"
+            "</body></html>"
+        ),
+        status_code=200,
+    )
+
+
+@router.post("/outreach/unsubscribe")
+async def unsubscribe_cold_email_post(
+    token: str = Query(..., min_length=10),
+    session: AsyncSession = Depends(get_db),
+):
+    """RFC 8058 One-Click List-Unsubscribe POST endpoint."""
+    res = await cold_email_outreach_service.handle_unsubscribe(session, token)
+    return {"success": True, "data": res}

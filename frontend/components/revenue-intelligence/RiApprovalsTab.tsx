@@ -10,23 +10,28 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { RiLead, formatShortTimestamp, getMxBadgeMeta } from "./types";
+import { RiLead, RiOutreachStats, formatShortTimestamp, getMxBadgeMeta } from "./types";
 
 const STATUS_TABS = [
   "all",
   "pending_approval",
   "approved",
+  "queued",
+  "sending",
   "draft",
   "scheduled",
   "sent",
+  "failed",
   "rejected",
   "suppressed",
+  "opted_out",
 ] as const;
 
 interface Props {
   approvals: any[];
   leads: RiLead[];
   suppressions: any[];
+  outreachStats?: RiOutreachStats | null;
   busy: string | null;
   onApprovalDecision: (
     itemId: string,
@@ -39,6 +44,8 @@ interface Props {
     }
   ) => Promise<void>;
   onSendApproved: (itemId: string) => Promise<void>;
+  onApproveAndQueue: (itemIds: string[]) => Promise<void>;
+  onProcessQueueTick: () => Promise<void>;
   onRecordOptOut: (payload: {
     channel: string;
     value: string;
@@ -58,15 +65,19 @@ export function RiApprovalsTab({
   approvals,
   leads,
   suppressions,
+  outreachStats,
   busy,
   onApprovalDecision,
   onSendApproved,
+  onApproveAndQueue,
+  onProcessQueueTick,
   onRecordOptOut,
   onRecordOptIn,
   onDownloadOrOpenAsset,
   fetchAuthenticatedBlob,
 }: Props) {
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedEmailIds, setSelectedEmailIds] = useState<string[]>([]);
   const [editingApprovalId, setEditingApprovalId] = useState<string | null>(null);
   const [editSubject, setEditSubject] = useState("");
   const [editBody, setEditBody] = useState("");
@@ -290,6 +301,44 @@ export function RiApprovalsTab({
           <h2 className="text-base font-bold text-white">
             Human-in-the-Loop Outreach Approval Queue (Zero Unapproved Dispatch)
           </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {outreachStats && (
+              <>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold text-emerald-300">
+                  {outreachStats.sent_today} / {outreachStats.daily_limit} sent today
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-semibold uppercase text-sky-300">
+                  {outreachStats.email_provider}
+                </span>
+                {outreachStats.dry_run && (
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-950/70 border border-amber-700 text-[11px] font-bold text-amber-300">
+                    DRY RUN ACTIVE
+                  </span>
+                )}
+              </>
+            )}
+            {selectedEmailIds.length > 0 && (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={async () => {
+                  await onApproveAndQueue(selectedEmailIds);
+                  setSelectedEmailIds([]);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-bold text-white"
+              >
+                Approve &amp; Queue Selected ({selectedEmailIds.length})
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={onProcessQueueTick}
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-50 text-xs font-semibold text-slate-200"
+            >
+              Process Queue Tick
+            </button>
+          </div>
         </div>
 
         {/* Status Filter Tabs */}
@@ -328,23 +377,48 @@ export function RiApprovalsTab({
               const mxHosts = (leadObj?.metadata?.crawl_summary?.email_mx_hosts || []).join(", ");
               const mxMeta = getMxBadgeMeta(mxStatus);
               const waBadge = getWhatsAppOptInBadge(card);
-              const isTerminal = card.status === "sent" || card.status === "suppressed";
+              const isTerminal =
+                card.status === "sent" ||
+                card.status === "sending" ||
+                card.status === "suppressed" ||
+                card.status === "opted_out";
               const canDispatch = card.status === "approved" || card.status === "scheduled";
+              const isEmailDraft = card.channel === "email" && !isTerminal && card.status !== "queued";
 
               return (
                 <div key={card.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="text-sm font-bold text-white">{card.business_name}</span>{" "}
-                      <span className="text-xs text-slate-400">
-                        ({card.specialty} &mdash; {card.city}, {card.country})
-                      </span>
-                      <div className="text-xs text-emerald-400 mt-0.5">
-                        Score: {card.lead_score}/100 | Recommended: {card.recommended_service} | Channel:{" "}
-                        {String(card.channel || "").toUpperCase()} &rarr; {card.recipient}
+                    <div className="flex items-start gap-2.5">
+                      {isEmailDraft && (
+                        <input
+                          type="checkbox"
+                          checked={selectedEmailIds.includes(card.id)}
+                          onChange={(e) => {
+                            setSelectedEmailIds((prev) =>
+                              e.target.checked ? [...prev, card.id] : prev.filter((x) => x !== card.id)
+                            );
+                          }}
+                          aria-label={`Select email draft for ${card.business_name}`}
+                          className="mt-1 rounded border-slate-700 bg-slate-900 text-emerald-500"
+                        />
+                      )}
+                      <div>
+                        <span className="text-sm font-bold text-white">{card.business_name}</span>{" "}
+                        <span className="text-xs text-slate-400">
+                          ({card.specialty} &mdash; {card.city}, {card.country})
+                        </span>
+                        <div className="text-xs text-emerald-400 mt-0.5">
+                          Score: {card.lead_score}/100 | Recommended: {card.recommended_service} | Channel:{" "}
+                          {String(card.channel || "").toUpperCase()} &rarr; {card.recipient}
+                        </div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {card.is_dry_run && (
+                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950/70 text-amber-300 border border-amber-700">
+                          DRY RUN
+                        </span>
+                      )}
                       <span
                         title={mxHosts || "No MX hosts cached"}
                         className={`px-2 py-0.5 rounded text-[11px] font-semibold ${mxMeta.cls}`}
@@ -359,6 +433,12 @@ export function RiApprovalsTab({
                       </span>
                     </div>
                   </div>
+
+                  {card.error_message && (
+                    <div className="text-xs text-rose-300 bg-rose-950/40 border border-rose-800/70 rounded px-3 py-1.5">
+                      Error (retries: {card.retry_count ?? 0}): {card.error_message}
+                    </div>
+                  )}
 
                   {card.rejection_reason && (
                     <div className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/70 rounded px-3 py-1.5">
@@ -440,12 +520,22 @@ export function RiApprovalsTab({
                   )}
 
                   <div className="flex flex-wrap gap-2 items-center">
-                    {!isTerminal && card.status !== "approved" && (
+                    {isEmailDraft && (
+                      <button
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => onApproveAndQueue([card.id])}
+                        className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-bold text-white flex items-center gap-1"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Queue
+                      </button>
+                    )}
+                    {!isTerminal && card.status !== "approved" && card.status !== "queued" && (
                       <button
                         type="button"
                         disabled={busy !== null}
                         onClick={() => onApprovalDecision(card.id, "approve")}
-                        className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-bold text-white flex items-center gap-1"
+                        className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-xs font-bold text-white flex items-center gap-1"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                       </button>

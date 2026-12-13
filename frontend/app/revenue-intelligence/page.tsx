@@ -16,6 +16,7 @@ import { RiJobsAndLogsTab } from "@/components/revenue-intelligence/RiJobsAndLog
 import {
   RiLead,
   RiMxResult,
+  RiOutreachStats,
   RiProposalItem,
   RiSource,
   RiTab,
@@ -91,6 +92,7 @@ export default function RevenueIntelligencePage() {
   const [assets, setAssets] = useState<any[]>([]);
   const [approvals, setApprovals] = useState<any[]>([]);
   const [suppressions, setSuppressions] = useState<any[]>([]);
+  const [outreachStats, setOutreachStats] = useState<RiOutreachStats | null>(null);
   const [jobs, setJobs] = useState<any[]>([]);
   const [agentLogs, setAgentLogs] = useState<any[]>([]);
   const [riSettings, setRiSettings] = useState<any>(null);
@@ -205,7 +207,7 @@ export default function RevenueIntelligencePage() {
     setActiveTenantId(tenant.id);
     setLoading(true);
     try {
-      const [ovRes, srcRes, leadsRes, appRes, jobRes, logRes, assetRes, demoRes, setRes, supRes] =
+      const [ovRes, srcRes, leadsRes, appRes, jobRes, logRes, assetRes, demoRes, setRes, supRes, statsRes] =
         await Promise.all([
           apiRequest<any>("/api/v1/revenue-intelligence/overview"),
           apiRequest<any>("/api/v1/revenue-intelligence/sources"),
@@ -217,6 +219,7 @@ export default function RevenueIntelligencePage() {
           apiRequest<any>("/api/v1/revenue-intelligence/demos"),
           apiRequest<any>("/api/v1/revenue-intelligence/settings"),
           apiRequest<any>("/api/v1/revenue-intelligence/suppression"),
+          apiRequest<any>("/api/v1/revenue-intelligence/outreach/stats").catch(() => null),
         ]);
       setOverview(ovRes?.data || null);
       setSources(srcRes?.data || []);
@@ -236,6 +239,7 @@ export default function RevenueIntelligencePage() {
       setDemos(demoRes?.data || []);
       setRiSettings(setRes?.data || null);
       setSuppressions(supRes?.data || []);
+      setOutreachStats(statsRes?.data || null);
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Failed to load Revenue Intelligence data" });
     } finally {
@@ -649,6 +653,54 @@ export default function RevenueIntelligencePage() {
       await loadCoreData();
     } catch (err: any) {
       setBanner({ type: "err", text: err?.message || "Dispatch blocked by compliance guardrails" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleApproveAndQueue = async (itemIds: string[]) => {
+    if (!itemIds.length) return;
+    setBusy("approve_queue");
+    try {
+      const res = await apiRequest<any>("/api/v1/revenue-intelligence/outreach/approve-queue", {
+        method: "POST",
+        body: JSON.stringify({ item_ids: itemIds }),
+      });
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Failed to approve & queue outreach" });
+        return;
+      }
+      setBanner({
+        type: "ok",
+        text: `Queued ${res.data?.queued_count ?? 0} email(s) for paced delivery!`,
+      });
+      await loadCoreData();
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Approve & Queue failed" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleProcessQueueTick = async () => {
+    setBusy("process_queue");
+    try {
+      const res = await apiRequest<any>(
+        "/api/v1/revenue-intelligence/outreach/process-queue?ignore_jitter=true",
+        { method: "POST" }
+      );
+      if (!res?.success) {
+        setBanner({ type: "err", text: res?.error?.message || "Queue processing failed" });
+        return;
+      }
+      const d = res.data || {};
+      setBanner({
+        type: "ok",
+        text: `Queue tick complete: sent=${d.sent ?? 0} (dry_run=${d.dry_run_sent ?? 0}), failed=${d.failed ?? 0}, opted_out=${d.opted_out ?? 0}, deferred=${d.deferred ?? 0}`,
+      });
+      await loadCoreData();
+    } catch (err: any) {
+      setBanner({ type: "err", text: err?.message || "Queue processing failed" });
     } finally {
       setBusy(null);
     }
@@ -1334,9 +1386,12 @@ export default function RevenueIntelligencePage() {
               approvals={approvals}
               leads={leads}
               suppressions={suppressions}
+              outreachStats={outreachStats}
               busy={busy}
               onApprovalDecision={handleApprovalDecision}
               onSendApproved={handleSendApproved}
+              onApproveAndQueue={handleApproveAndQueue}
+              onProcessQueueTick={handleProcessQueueTick}
               onRecordOptOut={handleRecordOptOut}
               onRecordOptIn={handleRecordOptIn}
               onDownloadOrOpenAsset={handleDownloadOrOpenAsset}

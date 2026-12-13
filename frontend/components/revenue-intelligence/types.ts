@@ -95,6 +95,16 @@ export interface RiMxResult {
   verification_note?: string;
 }
 
+export interface RiOutreachStats {
+  sent_today: number;
+  daily_limit: number;
+  remaining_today: number;
+  dry_run: boolean;
+  email_provider: string;
+  from_address: string;
+  counts_by_status: Record<string, number>;
+}
+
 export interface RiDemoCapabilities {
   ffmpeg_available?: boolean;
   edge_tts_available?: boolean;

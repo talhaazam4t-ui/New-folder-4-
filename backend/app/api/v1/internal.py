@@ -18,6 +18,7 @@ from app.core.tenant_context import TenantContext
 from app.database.supabase import get_db
 from app.dependencies import require_permission
 from app.services.call_intelligence_service import call_intelligence_service
+from app.services.cold_email_outreach_service import cold_email_outreach_service
 from app.services.job_engine_service import job_engine_service
 from app.services.lead_hunter_outreach_service import lead_hunter_outreach_service
 from app.services.outreach_autopilot_service import outreach_autopilot_service
@@ -68,6 +69,7 @@ async def trigger_internal_cron_tick(
     autopilot_res = await outreach_autopilot_service.run_scheduled_autopilot_tick(session)
     weekly_roi_res = await call_intelligence_service.run_monday_weekly_roi_tick(session)
     hunter_fu_res = await lead_hunter_outreach_service.process_due_followups_global(session)
+    cold_email_res = await cold_email_outreach_service.process_queued_emails(session)
 
     return {
         "success": True,
@@ -80,6 +82,7 @@ async def trigger_internal_cron_tick(
             "outreach_autopilot": autopilot_res,
             "weekly_roi": weekly_roi_res,
             "lead_hunter_followups": hunter_fu_res,
+            "cold_email_outreach": cold_email_res,
         },
         "message": "Native asyncio scheduler tick completed cleanly",
     }

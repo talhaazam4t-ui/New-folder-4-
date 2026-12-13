@@ -220,6 +220,23 @@ class Settings(BaseSettings):
         alias="RESEND_FROM_EMAIL",
     )
 
+    # Cold Email Outreach & Sending Pipeline (Default DRY_RUN=True for safety)
+    email_provider: str = Field(default="resend", alias="EMAIL_PROVIDER")  # resend | smtp
+    email_from_address: str = Field(
+        default="Taloxtech <outreach@outreach.teloxtech.stream>",
+        alias="EMAIL_FROM_ADDRESS",
+    )
+    email_reply_to: Optional[str] = Field(default=None, alias="EMAIL_REPLY_TO")
+    email_dry_run: bool = Field(default=True, alias="DRY_RUN")
+    daily_email_limit: int = Field(default=20, alias="DAILY_EMAIL_LIMIT")
+    email_send_min_delay_seconds: int = Field(default=120, alias="EMAIL_SEND_MIN_DELAY_SECONDS")
+    email_send_max_delay_seconds: int = Field(default=300, alias="EMAIL_SEND_MAX_DELAY_SECONDS")
+    smtp_host: Optional[str] = Field(default=None, alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_user: Optional[str] = Field(default=None, alias="SMTP_USER")
+    smtp_password: Optional[str] = Field(default=None, alias="SMTP_PASSWORD")
+    smtp_use_tls: bool = Field(default=True, alias="SMTP_USE_TLS")
+
     # Google Services (Maps/Places, Gmail, Calendar OAuth) & Apollo.io Lead Enrichment
     google_client_id: Optional[str] = Field(default=None, alias="GOOGLE_CLIENT_ID")
     google_client_secret: Optional[str] = Field(default=None, alias="GOOGLE_CLIENT_SECRET")

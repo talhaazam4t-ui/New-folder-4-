@@ -23,6 +23,7 @@ from app.core.logging import logger, setup_logging
 from app.core.rate_limit import limiter
 from app.database.supabase import get_db, get_session_factory, init_db
 from app.services.call_intelligence_service import call_intelligence_service
+from app.services.cold_email_outreach_service import cold_email_outreach_service
 from app.services.job_engine_service import job_engine_service
 from app.services.outreach_autopilot_service import outreach_autopilot_service
 from app.services.wallet_service import wallet_service
@@ -99,6 +100,15 @@ async def _run_weekly_roi_tick() -> None:
         logger.error("Weekly ROI report tick failed", error=str(exc))
 
 
+async def _run_cold_email_outreach_tick() -> None:
+    try:
+        factory = get_session_factory()
+        async with factory() as session:
+            await cold_email_outreach_service.process_queued_emails(session)
+    except Exception as exc:
+        logger.error("Cold email outreach worker tick failed", error=str(exc))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application startup and shutdown lifecycle management."""
@@ -147,6 +157,11 @@ async def lifespan(app: FastAPI):
             job_id="weekly_roi_monday_sweep",
             func=_run_weekly_roi_tick,
             seconds=1800,
+        )
+        automation_scheduler.schedule_interval_job(
+            job_id="cold_email_outreach_queue",
+            func=_run_cold_email_outreach_tick,
+            seconds=30,
         )
 
     yield
