@@ -341,6 +341,26 @@ export const voiceOsApi = {
         method: "POST",
         body: JSON.stringify({ lead_ids: leadIds, campaign_id: campaignId || null }),
       }),
+    approveAndCall: (
+      leadId: string,
+      body: {
+        edited_script_summary?: string;
+        edited_notes?: string;
+        whatsapp_contact_number?: string;
+        confirm_compliance: boolean;
+      }
+    ) =>
+      request<{
+        dispatched: boolean;
+        lead_id: string;
+        call_id: string;
+        room_name: string;
+        phone_e164: string;
+        whatsapp_contact_number: string;
+      }>(`/leads/${encodeURIComponent(leadId)}/approve-and-call`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
     update: (leadId: string, body: Record<string, unknown>) =>
       request<VosLead>(`/leads/${encodeURIComponent(leadId)}`, { method: "PATCH", body: JSON.stringify(body) }),
     listDnc: () => request<{ items: VosDncEntry[]; count: number }>("/leads/dnc"),

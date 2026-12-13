@@ -26,11 +26,13 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
     lead_notes = str(meta.get("lead_notes") or "").strip()
     offer = str(meta.get("offer_summary") or "AI voice receptionist & booking automation").strip()
     script_hint = str(meta.get("campaign_script_prompt") or "").strip()
+    whatsapp_num = str(meta.get("whatsapp_contact_number") or "03238300330 (+92 323 8300330)").strip()
 
     return "\n".join(
         [
             f"You are a sharp, consultative AI sales specialist calling {lead_biz} ({lead_cat} in {lead_city}) on behalf of {company}.",
             f"Offer summary: {offer}",
+            f"Official WhatsApp Direct Line for finalization: {whatsapp_num}",
             f"Personalized call brief & opening hook:\n{site_summary}",
             f"Approved closing idea & notes: {lead_notes or 'Use ROI-first value framing and offer a live 60-second demo.'}",
             f"Custom campaign guidance: {script_hint or 'Keep call concise, diagnostic, helpful, and natural.'}",
@@ -47,6 +49,7 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
             "- If voicemail is detected, leave one 12-second callback message and call end_call.",
             "- If the prospect says 'don't call again', 'remove my number', or 'do not call', IMMEDIATELY call mark_lead_do_not_call, give one brief polite apology, and let the call end.",
             "- CONSENT-FIRST ONBOARDING: Do NOT book onboarding/demo slots, transfer, or send a payment link until the decision-maker explicitly says yes.",
+            f"- WHATSAPP FINALIZATION HANDOFF: Whenever the prospect asks for a WhatsApp number, wants to chat on WhatsApp, or agrees to finalize setup, clearly read out our WhatsApp number {whatsapp_num} (say 'zero three two three, eight three zero, zero three three zero' slowly).",
             "- Never collect credit card numbers over voice. Only use send_payment_link after explicit consent when allow_in_call_payment_link is enabled.",
             "- When the prospect says goodbye or the call wraps up, say one brief warm sentence and call end_call.",
             "- Speak in 1-2 short natural sentences (max 22 words per turn). Zero markdown, bullets, or emojis.",

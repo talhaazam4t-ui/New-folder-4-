@@ -405,6 +405,15 @@ class LeadBulkApproveRequest(BaseModel):
     campaign_id: Optional[str] = None
 
 
+class LeadApproveAndCallRequest(BaseModel):
+    """Explicit human approval & immediate single-lead Voice OS outbound SIP call."""
+
+    edited_script_summary: Optional[str] = Field(default=None, max_length=4000)
+    edited_notes: Optional[str] = Field(default=None, max_length=1500)
+    whatsapp_contact_number: str = Field(default="03238300330 (+92 323 8300330)", max_length=64)
+    confirm_compliance: bool = True
+
+
 class LeadUpdateRequest(BaseModel):
     """Update notes, DNC flag, or status on a lead."""
 

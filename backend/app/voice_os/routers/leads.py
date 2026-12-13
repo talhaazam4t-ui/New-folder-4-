@@ -2,18 +2,27 @@
 
 import csv
 import io
+import json
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 
 from app.voice_os.core.audit import log_vos_audit_event
+from app.voice_os.core.config import get_voice_os_settings
 from app.voice_os.core.redis_client import voice_os_redis
-from app.voice_os.core.security import VosAuthContext, get_request_ip, require_enterprise_tier
-from app.voice_os.core.supabase_client import get_user_supabase_client
+from app.voice_os.core.security import (
+    VosAuthContext,
+    get_request_ip,
+    get_service_db,
+    require_enterprise_tier,
+)
+from app.voice_os.core.supabase_client import SupabaseRestClient, get_user_supabase_client
 from app.voice_os.schemas.models import (
     DncCreateRequest,
     HuntUsaHotClientsRequest,
+    LeadApproveAndCallRequest,
     LeadBulkApproveRequest,
     LeadDiscoverRequest,
     LeadManualCreateRequest,
@@ -23,6 +32,7 @@ from app.voice_os.services.hot_lead_bridge import (
     build_personalized_call_brief,
     generate_usa_hot_client_prompt,
 )
+from app.voice_os.services.livekit_service import livekit_service
 from lead_engine.osm_taxonomy import resolve_osm_tags
 from lead_engine.web_enricher import normalize_phone_e164
 
@@ -349,10 +359,18 @@ async def hunt_usa_hot_clients_for_voice_os(
         )
         for hl in existing_hunter:
             country = str(hl.get("country") or "").strip().lower()
-            if country and country not in ("us", "usa", "united states", "united states of america"):
+            if country and country not in (
+                "us",
+                "usa",
+                "united states",
+                "united states of america",
+                "ca",
+                "can",
+                "canada",
+            ):
                 continue
             phone_e164 = normalize_phone_e164(str(hl.get("phone") or ""), "US")
-            if not phone_e164:
+            if not phone_e164 or not phone_e164.startswith("+1"):
                 continue
             if await _is_phone_suppressed(user_db, str(auth.tenant_id), phone_e164):
                 skipped_dnc += 1
@@ -443,4 +461,152 @@ async def hunt_usa_hot_clients_for_voice_os(
         "discovery_job": job,
         "queued": queued,
         "requires_human_approval": True,
+    }
+
+
+@router.post("/{lead_id}/approve-and-call")
+async def approve_and_call_single_lead(
+    lead_id: str,
+    payload: LeadApproveAndCallRequest,
+    request: Request,
+    auth: VosAuthContext = Depends(require_enterprise_tier),
+    service_db: SupabaseRestClient = Depends(get_service_db),
+) -> Dict[str, Any]:
+    """Human-approved 1-click Voice OS outbound SIP call to a specific USA/Canada (+1) lead."""
+    if not payload.confirm_compliance:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="confirm_compliance=true is required before dialing a lead",
+        )
+
+    user_db = get_user_supabase_client(auth.jwt_token)
+    lead = await user_db.select_one(
+        "vos_leads",
+        filters={"id": lead_id, "tenant_id": str(auth.tenant_id)},
+    )
+    if not lead:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found")
+
+    phone_e164 = str(lead.get("phone_e164") or "").strip()
+    if not phone_e164.startswith("+1"):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Voice OS direct closer only dials USA & Canada (+1) phone numbers.",
+        )
+
+    if bool(lead.get("dnc_flag")) or await _is_phone_suppressed(user_db, str(auth.tenant_id), phone_e164):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Phone number is on the Do-Not-Call (DNC) registry.",
+        )
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    updated_summary = (payload.edited_script_summary or lead.get("website_summary") or "").strip()
+    updated_notes = (payload.edited_notes or lead.get("notes") or "").strip()
+    lead_updates: Dict[str, Any] = {
+        "status": "calling",
+        "approved_by_user_id": auth.user_id,
+        "approved_at": now_iso,
+        "attempt_count": int(lead.get("attempt_count") or 0) + 1,
+        "last_called_at": now_iso,
+    }
+    if updated_summary:
+        lead_updates["website_summary"] = updated_summary
+    if updated_notes:
+        lead_updates["notes"] = updated_notes
+
+    await user_db.update(
+        "vos_leads",
+        lead_updates,
+        filters={"id": lead_id, "tenant_id": str(auth.tenant_id)},
+    )
+
+    cfg = get_voice_os_settings()
+    tenant_cfg = auth.tenant_config or {}
+    did_row = await service_db.select_one(
+        "vos_phone_numbers",
+        filters={"routing_purpose": "lead_outreach", "is_active": "true"},
+    )
+    caller_did = (did_row or {}).get("e164_number") or cfg.lead_outreach_did or cfg.telnyx_outbound_caller_id
+    room_name = f"lead-{str(auth.tenant_id)[:8]}-{lead_id[:8]}-{uuid.uuid4().hex[:6]}"
+
+    call_row = await service_db.insert(
+        "vos_calls",
+        {
+            "tenant_id": auth.tenant_id,
+            "phone_number_id": (did_row or {}).get("id"),
+            "voice_provider": "open_source",
+            "direction": "outbound_lead",
+            "caller_e164": caller_did,
+            "callee_e164": phone_e164,
+            "handled_by": "ai_agent",
+            "livekit_room_name": room_name,
+            "status": "ringing",
+        },
+    )
+
+    room_metadata = {
+        "call_type": "outbound_lead",
+        "tenant_id": str(auth.tenant_id),
+        "campaign_id": str(lead.get("campaign_id") or ""),
+        "lead_id": lead_id,
+        "call_id": str(call_row.get("id") or ""),
+        "livekit_room_name": room_name,
+        "business_name": str(tenant_cfg.get("business_name") or "TeloxTech"),
+        "lead_business_name": str(lead.get("business_name") or "Prospect"),
+        "lead_category": str(lead.get("category") or ""),
+        "lead_city": str(lead.get("city") or ""),
+        "lead_phone_e164": phone_e164,
+        "lead_website_summary": updated_summary,
+        "lead_notes": updated_notes,
+        "whatsapp_contact_number": payload.whatsapp_contact_number,
+        "payment_links_enabled": bool(tenant_cfg.get("payment_links_enabled", False)),
+        "allow_in_call_payment_link": bool(tenant_cfg.get("payment_links_enabled", False)),
+        "transfer_hot_leads_to_human": True,
+    }
+
+    try:
+        await livekit_service.create_room(name=room_name, metadata=json.dumps(room_metadata))
+        sip_res = await livekit_service.create_sip_participant(
+            sip_trunk_id=cfg.telnyx_sip_trunk_id or "telnyx-outbound",
+            sip_call_to=phone_e164,
+            room_name=room_name,
+            participant_identity=f"lead_{lead_id[:8]}",
+            participant_name=str(lead.get("business_name") or "Prospect"),
+            play_ringtone=True,
+        )
+    except Exception as exc:
+        await user_db.update(
+            "vos_leads",
+            {"status": "approved_for_call"},
+            filters={"id": lead_id, "tenant_id": str(auth.tenant_id)},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to trigger Voice OS SIP call: {exc}",
+        ) from exc
+
+    await log_vos_audit_event(
+        action="vos_lead_approved_and_called",
+        target_table="vos_leads",
+        target_id=lead_id,
+        actor_user_id=auth.user_id,
+        tenant_id=auth.tenant_id,
+        details={
+            "phone_e164": phone_e164,
+            "room_name": room_name,
+            "call_id": call_row.get("id"),
+            "whatsapp_contact_number": payload.whatsapp_contact_number,
+        },
+        ip_address=await get_request_ip(request),
+    )
+
+    return {
+        "dispatched": True,
+        "lead_id": lead_id,
+        "call_id": call_row.get("id"),
+        "room_name": room_name,
+        "phone_e164": phone_e164,
+        "whatsapp_contact_number": payload.whatsapp_contact_number,
+        "sip_participant": sip_res,
     }

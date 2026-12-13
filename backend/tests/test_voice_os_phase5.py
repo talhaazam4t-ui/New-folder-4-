@@ -341,3 +341,77 @@ def test_outbound_dispatcher_dnc_window_cap_and_dnc_webhook(phase5_env) -> None:
     )
     assert brief["industry_key"] == "law"
     assert "OBJECTION PLAYBOOK" in brief["summary_block"]
+
+
+def test_approve_and_call_single_lead_with_whatsapp_handoff(phase5_env, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_db, _ = phase5_env
+    client = TestClient(app)
+    ent_jwt = _mint_user_jwt(sub="u-ent", email="e@example.com", tenant_id="33333333-3333-3333-3333-333333333333")
+
+    fake_db.tables["vos_leads"].append(
+        {
+            "id": "lead-ca-1",
+            "tenant_id": "33333333-3333-3333-3333-333333333333",
+            "business_name": "Toronto Smile Dental",
+            "phone_e164": "+14165550199",
+            "city": "Toronto",
+            "category": "Dental Clinic",
+            "status": "new",
+            "dnc_flag": False,
+            "attempt_count": 0,
+            "website_summary": "OPENING HOOK: Missed dental calls.",
+        }
+    )
+    fake_db.tables["vos_leads"].append(
+        {
+            "id": "lead-uk-1",
+            "tenant_id": "33333333-3333-3333-3333-333333333333",
+            "business_name": "London Shop",
+            "phone_e164": "+442079460192",
+            "status": "new",
+            "dnc_flag": False,
+            "attempt_count": 0,
+        }
+    )
+
+    # Non-+1 number must be rejected (USA/Canada +1 only)
+    bad_geo = client.post(
+        "/api/v1/voice-os/leads/lead-uk-1/approve-and-call",
+        headers={"Authorization": f"Bearer {ent_jwt}"},
+        json={"confirm_compliance": True},
+    )
+    assert bad_geo.status_code == 422
+
+    created_rooms: List[Dict[str, Any]] = []
+
+    class StubLk:
+        async def create_room(self, *, name: str, metadata: str = "", **_kwargs):
+            created_rooms.append({"name": name, "metadata": json.loads(metadata)})
+            return {"name": name}
+
+        async def create_sip_participant(self, **_kwargs):
+            return {"participant_id": "sip-direct-1"}
+
+    monkeypatch.setattr(vos_leads_router, "livekit_service", StubLk())
+
+    ok_dial = client.post(
+        "/api/v1/voice-os/leads/lead-ca-1/approve-and-call",
+        headers={"Authorization": f"Bearer {ent_jwt}"},
+        json={
+            "edited_script_summary": "Custom Toronto Dental Hook",
+            "whatsapp_contact_number": "03238300330 (+92 323 8300330)",
+            "confirm_compliance": True,
+        },
+    )
+    assert ok_dial.status_code == 200
+    body = ok_dial.json()
+    assert body["dispatched"] is True
+    assert body["phone_e164"] == "+14165550199"
+    assert len(created_rooms) == 1
+    meta = created_rooms[0]["metadata"]
+    assert meta["call_type"] == "outbound_lead"
+    assert "03238300330" in meta["whatsapp_contact_number"]
+
+    sess = create_session_for_room(meta)
+    assert isinstance(sess, LeadOutreachAgentSession)
+    assert "03238300330" in sess.system_prompt
