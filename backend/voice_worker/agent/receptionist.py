@@ -69,9 +69,9 @@ class ReceptionistSession:
 
         self.denoiser = AudioDenoiser()
         self.vad = SileroVadEngine(
-            min_speech_duration=0.15,
-            min_silence_duration=0.55,
-            activation_threshold=0.55,
+            min_speech_duration=0.14,
+            min_silence_duration=0.38,
+            activation_threshold=0.52,
         )
         self.amd = AnsweringMachineDetector()
         self.stt = VoiceSttEngine(self.settings)

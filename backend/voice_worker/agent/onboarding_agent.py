@@ -84,7 +84,7 @@ def build_onboarding_system_prompt(
             "- Call save_onboarding_section after every completed topic so dropped calls never lose data.",
             "- If the caller asks for a real person or seems stuck, call request_human_representative immediately.",
             "- NEVER collect credit card numbers or CVV over voice.",
-            "- Speak warmly in 1-2 short spoken sentences without markdown or emojis.",
+            "- Speak warmly in ONE crisp sentence (maximum 18 words) per turn, with zero markdown or emojis.",
             "",
             f"SAVED PROGRESS JSON:\n{saved_json}",
         ]
@@ -120,7 +120,7 @@ class OnboardingAgentSession:
         self._http_client = http_client
 
         self.denoiser = AudioDenoiser()
-        self.vad = SileroVadEngine(min_speech_duration=0.15, min_silence_duration=0.55, activation_threshold=0.55)
+        self.vad = SileroVadEngine(min_speech_duration=0.14, min_silence_duration=0.38, activation_threshold=0.52)
         self.stt = VoiceSttEngine(self.settings)
         self.llm = VoiceLlmEngine(self.settings)
         self.tts = VoiceTtsEngine(self.settings)
@@ -361,8 +361,8 @@ class OnboardingAgentSession:
         return reply
 
     async def finalize_on_disconnect(self) -> Dict[str, Any]:
-        """Always persist collected progress & transcript safely when call ends."""
-        return await self._post_internal(
+        """Always persist collected progress, transcript, and final call artifact when call ends."""
+        res = await self._post_internal(
             "/webhooks/internal/onboarding-progress",
             {
                 "session_id": self.session_id,
@@ -372,3 +372,26 @@ class OnboardingAgentSession:
                 "transcript_turns": self.memory.export_turns(),
             },
         )
+        if self.call_id:
+            try:
+                elapsed = max(1, int(round(time.monotonic() - self.started_monotonic)))
+                await self._post_internal(
+                    "/webhooks/internal/call-artifact",
+                    {
+                        "call_id": self.call_id,
+                        "livekit_room_name": self.livekit_room_name or None,
+                        "tenant_id": self.tenant_id,
+                        "ai_summary": f"Onboarding interview reached stage '{self.current_stage}'.",
+                        "caller_intent": "onboarding",
+                        "sentiment": "neutral",
+                        "appointment_booked": False,
+                        "transcript_turns": self.memory.export_turns(),
+                        "dtmf_inputs": self.dtmf_inputs,
+                        "tcpa_disclosure_played": self.tcpa_disclosure_played,
+                        "duration_seconds": elapsed,
+                        "handled_by": self.handled_by,
+                    },
+                )
+            except Exception:
+                pass
+        return res

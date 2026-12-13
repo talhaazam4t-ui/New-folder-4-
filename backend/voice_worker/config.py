@@ -53,7 +53,7 @@ class VoiceWorkerSettings(BaseSettings):
     )
     deepseek_api_key: Optional[str] = Field(default=None, alias="DEEPSEEK_API_KEY")
     deepseek_model: str = Field(default="deepseek-chat", alias="DEEPSEEK_MODEL")
-    groq_llm_model: str = Field(default="openai/gpt-oss-20b", alias="GROQ_LLM_MODEL")
+    groq_llm_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_LLM_MODEL")
 
     # TTS Engine toggles
     tts_provider: Literal["kokoro", "piper", "edge_tts", "xtts"] = Field(

@@ -23,6 +23,7 @@ except Exception:
     edge_tts = None
 
 _KOKORO_SUPPORTED_LANGS = {"en", "en-us", "en-gb"}
+_SHARED_KOKORO: Optional[Any] = None
 _MULTILINGUAL_EDGE_VOICES = {
     "es": "es-ES-ElviraNeural",
     "fr": "fr-FR-DeniseNeural",
@@ -57,6 +58,22 @@ def chunk_pcm_20ms(pcm_bytes: bytes, *, sample_rate: int = 24000) -> List[bytes]
     return chunks
 
 
+def prewarm_kokoro(model_cache_dir: str, voice_id: str = "af_bella") -> bool:
+    """Load Kokoro-82M ONNX weights into the shared process cache and synthesize 1 warm-up word."""
+    global _SHARED_KOKORO
+    if Kokoro is None:
+        return False
+    model_dir = Path(model_cache_dir)
+    onnx_path = model_dir / "kokoro-v1.0.onnx"
+    voices_path = model_dir / "voices-v1.0.bin"
+    if not onnx_path.exists() or not voices_path.exists():
+        return False
+    if _SHARED_KOKORO is None:
+        _SHARED_KOKORO = Kokoro(str(onnx_path), str(voices_path))
+    _SHARED_KOKORO.create("Hi.", voice=voice_id or "af_bella", speed=1.0, lang="en-us")
+    return True
+
+
 class VoiceTtsEngine:
     """Async TTS synthesizer with Kokoro-82M ONNX primary and multilingual fallbacks."""
 
@@ -65,14 +82,19 @@ class VoiceTtsEngine:
         self._kokoro: Optional[Any] = None
 
     def _get_kokoro(self) -> Any:
+        global _SHARED_KOKORO
         if Kokoro is None:
             raise RuntimeError("kokoro_onnx package is not installed")
         if self._kokoro is None:
-            model_dir = Path(self.settings.model_cache_dir)
-            self._kokoro = Kokoro(
-                str(model_dir / "kokoro-v1.0.onnx"),
-                str(model_dir / "voices-v1.0.bin"),
-            )
+            if _SHARED_KOKORO is not None:
+                self._kokoro = _SHARED_KOKORO
+            else:
+                model_dir = Path(self.settings.model_cache_dir)
+                _SHARED_KOKORO = Kokoro(
+                    str(model_dir / "kokoro-v1.0.onnx"),
+                    str(model_dir / "voices-v1.0.bin"),
+                )
+                self._kokoro = _SHARED_KOKORO
         return self._kokoro
 
     def select_engine(self, *, requested_engine: Optional[str], language: str) -> str:
@@ -170,14 +192,32 @@ class VoiceTtsEngine:
         tts_engine: Optional[str] = None,
         sample_rate: int = 24000,
     ) -> AsyncIterator[bytes]:
-        """Yield 20ms PCM frames sentence-by-sentence."""
-        for sentence in split_sentences_for_streaming(text):
-            pcm = await self.synthesize_pcm(
-                sentence,
-                voice_id=voice_id,
-                language=language,
-                tts_engine=tts_engine,
-                sample_rate=sample_rate,
+        """Yield 20ms PCM frames sentence-by-sentence with next-sentence prefetch."""
+        sentences = split_sentences_for_streaming(text)
+        if not sentences:
+            return
+
+        def _synth_task(sentence_text: str) -> asyncio.Task[bytes]:
+            return asyncio.create_task(
+                self.synthesize_pcm(
+                    sentence_text,
+                    voice_id=voice_id,
+                    language=language,
+                    tts_engine=tts_engine,
+                    sample_rate=sample_rate,
+                )
             )
+
+        current_task = _synth_task(sentences[0])
+        for idx in range(len(sentences)):
+            next_task = _synth_task(sentences[idx + 1]) if (idx + 1) < len(sentences) else None
+            try:
+                pcm = await current_task
+            except Exception:
+                if next_task is not None and not next_task.done():
+                    next_task.cancel()
+                raise
             for frame in chunk_pcm_20ms(pcm, sample_rate=sample_rate):
                 yield frame
+            if next_task is not None:
+                current_task = next_task

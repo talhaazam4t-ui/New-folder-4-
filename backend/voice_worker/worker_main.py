@@ -15,6 +15,8 @@ from voice_worker.agent.lead_outreach_agent import LeadOutreachAgentSession
 from voice_worker.agent.onboarding_agent import OnboardingAgentSession
 from voice_worker.agent.receptionist import ReceptionistSession
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
+from voice_worker.pipeline.tts import prewarm_kokoro
+from voice_worker.pipeline.vad import SileroVadEngine
 
 logger = logging.getLogger("voice_worker.main")
 
@@ -387,8 +389,27 @@ def _install_sigterm_handler() -> None:
     signal.signal(signal.SIGINT, _graceful_exit)
 
 
+def prewarm(proc: Any) -> None:
+    """Preload Silero VAD & Kokoro-82M ONNX weights once per idle worker process."""
+    cfg = get_worker_settings()
+    try:
+        vad_ok = SileroVadEngine().try_load_livekit_vad() is not None
+    except Exception as exc:
+        logger.warning("Silero VAD prewarm failed: %s", exc)
+        vad_ok = False
+    try:
+        kokoro_ok = prewarm_kokoro(cfg.model_cache_dir, cfg.kokoro_default_voice)
+    except Exception as exc:
+        logger.warning("Kokoro TTS prewarm failed: %s", exc)
+        kokoro_ok = False
+    if hasattr(proc, "userdata") and isinstance(proc.userdata, dict):
+        proc.userdata["vad_prewarmed"] = vad_ok
+        proc.userdata["kokoro_prewarmed"] = kokoro_ok
+    logger.info("Worker process prewarm complete (vad=%s, kokoro=%s)", vad_ok, kokoro_ok)
+
+
 def main() -> None:
-    """Start the LiveKit Worker process with low-RAM concurrency caps."""
+    """Start the LiveKit Worker process with pre-warmed Kokoro TTS & Silero VAD."""
     logging.basicConfig(level=logging.INFO)
     _install_sigterm_handler()
     cfg = get_worker_settings()
@@ -396,6 +417,9 @@ def main() -> None:
         raise RuntimeError("livekit-agents package is required to start the LiveKit worker runtime")
     opts = agents.WorkerOptions(
         entrypoint_fnc=entrypoint,
+        prewarm_fnc=prewarm,
+        initialize_process_timeout=45.0,
+        load_threshold=0.85,
         num_idle_processes=1,
         max_retry=3,
         ws_url=cfg.livekit_url,

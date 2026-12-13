@@ -43,7 +43,7 @@ def build_receptionist_system_prompt(tenant_config: Dict[str, Any]) -> str:
         f"Opening Greeting & TCPA Disclosure: {greeting}",
         "",
         "VOICE DELIVERY RULES:",
-        "- Respond in 1 to 2 clear, natural spoken sentences.",
+        "- Respond in 1 short, natural spoken sentence (maximum 20 words).",
         "- Never speak markdown, bullet symbols, URLs character-by-character, or emojis.",
         "- Read dates and appointment times naturally (e.g. 'Tuesday at 2:30 PM').",
         "",

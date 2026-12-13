@@ -92,6 +92,7 @@ class VoiceSttEngine:
         data = {
             "model": "whisper-large-v3-turbo",
             "language": language or "en",
+            "prompt": "Business names, medical clinics, dental clinics, services, opening hours, pricing, Pakistan, US, English.",
             "response_format": "json",
         }
         last_exc: Optional[Exception] = None

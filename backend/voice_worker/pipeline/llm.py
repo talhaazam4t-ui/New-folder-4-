@@ -45,7 +45,7 @@ class VoiceLlmEngine:
             else self.settings.groq_llm_model
         )
         groq_models = [groq_primary_model]
-        for fallback_groq_model in ("openai/gpt-oss-20b", "qwen/qwen3.8-27b"):
+        for fallback_groq_model in ("qwen/qwen3.8-27b", "openai/gpt-oss-20b"):
             if fallback_groq_model not in groq_models:
                 groq_models.append(fallback_groq_model)
 
@@ -95,7 +95,7 @@ class VoiceLlmEngine:
         provider: Optional[str] = None,
         model_override: Optional[str] = None,
         temperature: float = 0.3,
-        max_tokens: int = 240,
+        max_tokens: int = 450,
         json_mode: bool = False,
     ) -> Dict[str, Any]:
         """Execute a chat completion request against Groq/DeepSeek with automatic key/provider failover."""
