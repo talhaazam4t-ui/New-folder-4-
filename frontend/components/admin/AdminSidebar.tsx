@@ -260,8 +260,8 @@ export function AdminSidebar({
 
   return (
     <>
-      {/* Desktop Admin Sidebar */}
-      <aside className="w-64 shrink-0 border-r border-slate-800 bg-slate-950 text-slate-300 min-h-[calc(100vh-4rem)] p-4 hidden md:flex flex-col justify-between">
+      {/* Desktop Admin Sidebar (Sticky so navigation never disappears on scroll) */}
+      <aside className="w-64 shrink-0 border-r border-slate-800 bg-slate-950 text-slate-300 md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:overflow-y-auto p-4 hidden md:flex flex-col justify-between">
         {renderSidebarBody(false)}
       </aside>
 

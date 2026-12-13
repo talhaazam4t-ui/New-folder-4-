@@ -395,6 +395,8 @@ export default function AdminDashboardPage() {
             .getElementById(itemId === "tenants" ? "admin-tenants-section" : "admin-services-section")
             ?.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 60);
+      } else if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } else if (itemId === "agents" || itemId === "approvals") {
       setActiveTab("agents");
@@ -404,9 +406,12 @@ export default function AdminDashboardPage() {
             .getElementById("admin-approvals-section")
             ?.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 60);
+      } else if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } else if (itemId === "leads") {
       setActiveTab("leads");
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (itemId === "integrations" || itemId === "voice_settings") {
       setActiveTab("integrations");
       if (itemId === "voice_settings") {
@@ -415,15 +420,21 @@ export default function AdminDashboardPage() {
             .getElementById("admin-voice-settings-section")
             ?.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 60);
+      } else if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } else if (itemId === "governance") {
       setActiveTab("governance");
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (itemId === "prompts") {
       setActiveTab("prompts");
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (itemId === "voice_os") {
       setActiveTab("voice_os");
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       setActiveTab("monitoring");
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -894,8 +905,8 @@ export default function AdminDashboardPage() {
             />
           </div>
 
-          {/* Operational Control Tabs (1..8) */}
-          <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+          {/* Sticky Operational Control Tabs (1..9) */}
+          <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-slate-900/95 backdrop-blur flex flex-wrap gap-2 border-b border-slate-800 shadow-sm">
             {[
               { id: "platform", label: "1. Platform & Clients", icon: Layers },
               { id: "agents", label: "2. AI Agent Management", icon: Cpu },
@@ -1099,7 +1110,7 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Registered Clients Table */}
-              <div id="admin-tenants-section" className="rounded-xl border border-slate-800 bg-slate-950 p-6 space-y-4">
+              <div id="admin-tenants-section" className="scroll-mt-36 rounded-xl border border-slate-800 bg-slate-950 p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
                     <h2 className="text-base font-bold text-white flex items-center gap-2">
@@ -2852,6 +2863,58 @@ export default function AdminDashboardPage() {
           {activeTab === "voice_os" && (
             <VoiceOsAdminWorkspace initialSection={voiceOsSection} />
           )}
+
+          {/* Sticky Bottom Quick-Navigation Bar (always accessible at bottom of Service Catalog / long pages) */}
+          <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 mt-6 border-t border-slate-800 bg-slate-950/95 backdrop-blur flex flex-wrap items-center justify-between gap-2 shadow-lg">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1 hidden sm:inline">
+                Quick Nav:
+              </span>
+              {[
+                { id: "platform", label: "Global Overview" },
+                { id: "tenants", label: "Tenant Directory" },
+                { id: "services", label: "Service Catalog" },
+                { id: "voice_os", label: "Voice OS" },
+                { id: "agents", label: "Agents" },
+                { id: "leads", label: "Leads" },
+                { id: "integrations", label: "Integrations" },
+                { id: "prompts", label: "Prompts" },
+                { id: "monitoring", label: "Health & Logs" },
+              ].map((nav) => {
+                const isCurrent =
+                  sidebarItem === nav.id || (activeTab === nav.id && sidebarItem !== "tenants" && sidebarItem !== "services");
+                return (
+                  <button
+                    key={nav.id}
+                    type="button"
+                    onClick={() => handleSidebarTabChange(nav.id)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                      isCurrent
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800 hover:text-white"
+                    }`}
+                  >
+                    {nav.label}
+                  </button>
+                );
+              })}
+              <a
+                href="/revenue-intelligence"
+                className="rounded-md px-2.5 py-1 text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600 hover:text-white transition"
+              >
+                Revenue Intel
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-800 transition shrink-0"
+            >
+              &uarr; Top
+            </button>
+          </div>
         </main>
       </div>
 
