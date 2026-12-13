@@ -346,3 +346,97 @@ class HandoffResolveRequest(BaseModel):
     resolution_notes: Optional[str] = Field(default=None, max_length=1000)
     extracted_data: Optional[Dict[str, Any]] = None
     apply_to_tenant: bool = True
+
+
+class LeadDiscoverRequest(BaseModel):
+    """Trigger an async OpenStreetMap Overpass + ethical website enrichment discovery job."""
+
+    niche_keyword: str = Field(min_length=2, max_length=120)
+    location_query: str = Field(min_length=2, max_length=160)
+    radius_meters: int = Field(default=5000, ge=500, le=50000)
+    max_results: int = Field(default=50, ge=1, le=500)
+    enrich_websites: bool = True
+    campaign_id: Optional[str] = None
+
+
+class LeadManualCreateRequest(BaseModel):
+    """Add a single manual lead (normalized to E.164, saved with status='new')."""
+
+    business_name: str = Field(min_length=2, max_length=180)
+    phone_raw: str = Field(min_length=6, max_length=32)
+    default_region: str = Field(default="US", min_length=2, max_length=4)
+    email: Optional[EmailStr] = None
+    website_url: Optional[str] = Field(default=None, max_length=300)
+    city: Optional[str] = Field(default=None, max_length=120)
+    state_or_country: Optional[str] = Field(default=None, max_length=120)
+    category: Optional[str] = Field(default=None, max_length=120)
+    campaign_id: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class LeadBulkApproveRequest(BaseModel):
+    """Explicit human approval transitioning leads from 'new' -> 'approved_for_call'."""
+
+    lead_ids: List[str] = Field(min_length=1, max_length=500)
+    campaign_id: Optional[str] = None
+
+
+class LeadUpdateRequest(BaseModel):
+    """Update notes, DNC flag, or status on a lead."""
+
+    status: Optional[Literal["new", "approved_for_call", "interested", "not_interested", "do_not_call", "converted"]] = None
+    dnc_flag: Optional[bool] = None
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    campaign_id: Optional[str] = None
+
+
+class DncCreateRequest(BaseModel):
+    """Add a phone number to global or tenant DNC registry."""
+
+    phone_e164: E164Phone
+    reason: Optional[str] = Field(default="Manual suppression", max_length=300)
+    source: Literal["ai_call_opt_out", "manual_admin", "manual_client", "invalid_number"] = "manual_client"
+
+
+class CampaignUpdateRequest(BaseModel):
+    """Update campaign details (modifying script/offer revokes human approval automatically)."""
+
+    name: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    calling_window_start: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
+    calling_window_end: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
+    daily_call_cap: Optional[int] = Field(default=None, ge=1, le=2000)
+    timezone: Optional[str] = None
+    offer_summary: Optional[str] = Field(default=None, max_length=1000)
+    script_prompt: Optional[str] = Field(default=None, max_length=4000)
+    transfer_hot_leads_to_human: Optional[bool] = None
+    allow_in_call_payment_link: Optional[bool] = None
+
+    @field_validator("timezone")
+    @classmethod
+    def check_timezone(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in _VALID_TIMEZONES:
+            raise ValueError(f"Unknown IANA timezone: {value}")
+        return value
+
+
+class LeadCallResultWebhookPayload(BaseModel):
+    """Post-call qualification / DNC opt-out / transcript payload for outbound leads."""
+
+    tenant_id: str
+    campaign_id: Optional[str] = None
+    lead_id: str
+    call_id: Optional[str] = None
+    phone_e164: E164Phone
+    call_outcome: str = Field(min_length=2, max_length=64)
+    lead_score: int = Field(default=0, ge=0, le=100)
+    contact_name: Optional[str] = None
+    notes: Optional[str] = None
+    mark_dnc: bool = False
+    dnc_reason: Optional[str] = None
+    amd_result: Optional[Literal["human", "machine", "unknown"]] = None
+    handled_by: Optional[Literal["ai_agent", "human_rep", "transferred_to_human"]] = None
+    tcpa_disclosure_played: bool = True
+    dtmf_inputs: Optional[List[Dict[str, Any]]] = None
+    transcript_turns: Optional[List[Dict[str, Any]]] = None
+    duration_seconds: int = Field(default=0, ge=0, le=86400)
+    release_semaphore: bool = True

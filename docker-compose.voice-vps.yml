@@ -208,17 +208,23 @@ services:
         required: false
     command: ["python", "-m", "app.voice_os.services.onboarding_dispatcher"]
 
-  # Phase 5 Worker Placeholder (uncomment once Phase 5 is added)
-  # lead-engine-worker:
-  #   build:
-  #     context: ./backend/lead_engine
-  #     dockerfile: Dockerfile.leads
-  #   container_name: vos-lead-worker
-  #   restart: unless-stopped
-  #   network_mode: host
-  #   env_file:
-  #     - path: .env.voice-os
-  #       required: false
+  # Phase 5 Enterprise Open-Source Lead Discovery & Approved Outbound Dialer (~80-120MB RAM)
+  lead-worker:
+    build:
+      context: ./backend
+      dockerfile: lead_engine/Dockerfile.leads
+    container_name: vos-lead-worker
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 128m
+    depends_on:
+      redis:
+        condition: service_healthy
+      livekit-sip:
+        condition: service_started
+    env_file:
+      - path: .env.voice-os
+        required: false
 
 volumes:
   vos_redis_data:

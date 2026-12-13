@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 
+from app.voice_os.core.audit import log_vos_audit_event
 from app.voice_os.core.config import get_voice_os_settings
 from app.voice_os.core.redis_client import voice_os_redis
 from app.voice_os.core.security import (
@@ -18,6 +19,7 @@ from app.voice_os.core.supabase_client import SupabaseRestClient
 from app.voice_os.schemas.models import (
     CallArtifactWebhookPayload,
     InboundDidLookupRequest,
+    LeadCallResultWebhookPayload,
     LiveKitCallEventPayload,
     OnboardingEscalateWebhookPayload,
     OnboardingFinalizeWebhookPayload,
@@ -348,6 +350,96 @@ async def escalate_onboarding_midcall(
         "queue_item": queue_row,
         "warm_transfer_triggered": warm_transfer_triggered,
     }
+
+
+@router.post("/internal/lead-call-result", dependencies=[Depends(verify_internal_webhook_secret)])
+async def record_lead_call_result(
+    payload: LeadCallResultWebhookPayload,
+    service_db: SupabaseRestClient = Depends(get_service_db),
+) -> Dict[str, Any]:
+    """Save AI outbound lead qualification score, outcome, DNC opt-out, and release semaphore."""
+    cfg = get_voice_os_settings()
+    lead_updates: Dict[str, Any] = {
+        "call_outcome": payload.call_outcome,
+        "lead_score": payload.lead_score,
+        "notes": payload.notes,
+    }
+
+    if payload.mark_dnc or payload.call_outcome == "dnc":
+        lead_updates["dnc_flag"] = True
+        lead_updates["status"] = "do_not_call"
+        existing_dnc = await service_db.select(
+            "vos_dnc_registry",
+            filters={"tenant_id": payload.tenant_id, "phone_e164": payload.phone_e164},
+            limit=1,
+        )
+        if not existing_dnc:
+            await service_db.insert(
+                "vos_dnc_registry",
+                {
+                    "tenant_id": payload.tenant_id,
+                    "phone_e164": payload.phone_e164,
+                    "reason": payload.dnc_reason or "Prospect opted out during AI outbound call",
+                    "source": "ai_call_opt_out",
+                },
+            )
+        await log_vos_audit_event(
+            action="vos_lead_dnc_opt_out",
+            target_table="vos_dnc_registry",
+            target_id=payload.lead_id,
+            tenant_id=payload.tenant_id,
+            details={"phone_e164": payload.phone_e164, "reason": payload.dnc_reason},
+            service_db=service_db,
+        )
+    elif payload.call_outcome in ("interested", "booked_meeting", "paid_deposit", "transferred_human"):
+        lead_updates["status"] = "converted" if payload.call_outcome in ("booked_meeting", "paid_deposit") else "interested"
+    elif payload.call_outcome == "not_interested":
+        lead_updates["status"] = "not_interested"
+
+    await service_db.update(
+        "vos_leads",
+        lead_updates,
+        filters={"id": payload.lead_id, "tenant_id": payload.tenant_id},
+    )
+
+    if payload.call_id:
+        minutes_billed = round(payload.duration_seconds / 60.0, 2)
+        await service_db.update(
+            "vos_calls",
+            {
+                "status": "voicemail" if payload.amd_result == "machine" else "completed",
+                "tcpa_disclosure_played": payload.tcpa_disclosure_played,
+                "amd_result": payload.amd_result,
+                "handled_by": payload.handled_by or "ai_agent",
+                "dtmf_inputs": payload.dtmf_inputs or [],
+                "transcript": payload.transcript_turns or [],
+                "duration_seconds": payload.duration_seconds,
+                "estimated_cost_usd": round(minutes_billed * cfg.vos_sip_rate_per_minute_usd, 4),
+                "ended_at": datetime.now(timezone.utc).isoformat(),
+            },
+            filters={"id": payload.call_id, "tenant_id": payload.tenant_id},
+        )
+        if minutes_billed > 0:
+            tenant_cfg = await service_db.select_one("vos_tenant_configs", filters={"tenant_id": payload.tenant_id})
+            if tenant_cfg:
+                cur_used = float(tenant_cfg.get("minutes_used") or 0.0)
+                await service_db.update(
+                    "vos_tenant_configs",
+                    {"minutes_used": round(cur_used + minutes_billed, 2)},
+                    filters={"tenant_id": payload.tenant_id},
+                )
+
+    if payload.release_semaphore:
+        client = await voice_os_redis._get_client()
+        if client is not None:
+            try:
+                val = await client.decr("vos:outbound:active_calls")
+                if int(val) < 0:
+                    await client.set("vos:outbound:active_calls", 0)
+            except Exception:
+                pass
+
+    return {"recorded": True, "dnc_marked": bool(payload.mark_dnc or payload.call_outcome == "dnc")}
 
 
 @router.post("/lemonsqueezy")

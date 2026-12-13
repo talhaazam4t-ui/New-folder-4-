@@ -6,6 +6,7 @@ import signal
 import sys
 from typing import Any, Dict
 
+from voice_worker.agent.lead_outreach_agent import LeadOutreachAgentSession
 from voice_worker.agent.onboarding_agent import OnboardingAgentSession
 from voice_worker.agent.receptionist import ReceptionistSession
 from voice_worker.config import get_worker_settings
@@ -26,9 +27,7 @@ def create_session_for_room(room_metadata: Dict[str, Any] | str) -> Any:
     if call_type == "outbound_onboarding":
         return OnboardingAgentSession(room_metadata=meta)
     if call_type == "outbound_lead":
-        # Phase 5 hook: safely falls back to ReceptionistSession until LeadOutreachAgent is attached
-        logger.info("Dispatching outbound_lead via clean fallback until Phase 5 attaches LeadOutreachAgent")
-        return ReceptionistSession(room_metadata=meta)
+        return LeadOutreachAgentSession(room_metadata=meta)
     return ReceptionistSession(room_metadata=meta)
 
 
@@ -55,6 +54,8 @@ async def entrypoint(ctx: Any) -> None:
     finally:
         if isinstance(session, OnboardingAgentSession):
             await session.finalize_on_disconnect()
+        elif isinstance(session, LeadOutreachAgentSession):
+            await session.finalize_and_report()
         else:
             await session.finalize_and_report_call()
 

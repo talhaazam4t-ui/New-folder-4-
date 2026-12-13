@@ -104,6 +104,25 @@ class VoiceOsSettings(BaseSettings):
     )
     telnyx_sip_trunk_id: str = Field(default="", alias="TELNYX_SIP_TRUNK_ID")
 
+    # Phase 5 Open-Source Lead Discovery & Outbound Dialing
+    osm_user_agent: str = Field(
+        default="TeloxTech-VoiceOS-LeadDiscovery/1.0 (+https://teloxtech.stream)",
+        alias="OSM_USER_AGENT",
+    )
+    lead_outreach_did: Optional[str] = Field(default=None, alias="LEAD_OUTREACH_DID")
+    max_concurrent_outbound_calls: int = Field(
+        default=2,
+        ge=1,
+        le=20,
+        alias="MAX_CONCURRENT_OUTBOUND_CALLS",
+    )
+    scraper_timeout_seconds: int = Field(
+        default=5,
+        ge=2,
+        le=20,
+        alias="SCRAPER_TIMEOUT_SECONDS",
+    )
+
 
 @lru_cache(maxsize=1)
 def get_voice_os_settings() -> VoiceOsSettings:

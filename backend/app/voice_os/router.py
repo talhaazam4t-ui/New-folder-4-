@@ -12,6 +12,7 @@ from app.voice_os.routers import (
     campaigns,
     client,
     human_handoff,
+    leads,
     onboarding,
     payments,
     webhooks,
@@ -24,6 +25,7 @@ router.include_router(admin.router)
 router.include_router(appointments.router)
 router.include_router(client.router)
 router.include_router(human_handoff.router)
+router.include_router(leads.router)
 router.include_router(onboarding.router)
 router.include_router(payments.router)
 router.include_router(campaigns.router)

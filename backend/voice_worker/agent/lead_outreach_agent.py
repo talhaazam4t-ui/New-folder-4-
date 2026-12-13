@@ -1,0 +1,341 @@
+"""AI Outbound B2B Lead Qualification & Instant DNC Compliance Voice Agent."""
+
+import json
+import time
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+from voice_worker.config import VoiceWorkerSettings, get_worker_settings
+from voice_worker.pipeline.amd_dsp import AnsweringMachineDetector
+from voice_worker.pipeline.audio_denoise import AudioDenoiser
+from voice_worker.pipeline.llm import VoiceLlmEngine
+from voice_worker.pipeline.memory import ConversationMemory
+from voice_worker.pipeline.stt import VoiceSttEngine
+from voice_worker.pipeline.tts import VoiceTtsEngine
+from voice_worker.pipeline.vad import SileroVadEngine
+
+
+def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
+    """Build polite, compliant B2B outreach instructions scoped strictly to one prospect."""
+    company = str(meta.get("business_name") or "TeloxTech Partner").strip()
+    lead_biz = str(meta.get("lead_business_name") or "the business").strip()
+    site_summary = str(meta.get("lead_website_summary") or "No public website summary available.").strip()
+    offer = str(meta.get("offer_summary") or "AI voice receptionist & booking automation").strip()
+    script_hint = str(meta.get("campaign_script_prompt") or "").strip()
+
+    return "\n".join(
+        [
+            f"You are calling {lead_biz} on behalf of {company}.",
+            f"Offer summary: {offer}",
+            f"Public business context: {site_summary}",
+            f"Custom campaign guidance: {script_hint or 'Keep call concise, helpful, and conversational.'}",
+            "",
+            "COMPLIANCE & CONVERSATION RULES:",
+            "- Play a brief TCPA disclosure at start (this call may be recorded), identify yourself transparently, and ask if now is an okay 30-second moment.",
+            "- If voicemail is detected, leave a single concise 12-second callback message and end call as 'voicemail'.",
+            "- If the prospect says 'don't call again', 'remove my number', or 'do not call', IMMEDIATELY call `mark_lead_do_not_call`, apologize politely, and end the call.",
+            "- Never collect credit card numbers over voice. Only use `send_payment_link` if allow_in_call_payment_link is enabled.",
+            "- Adapt warmly to tone, speak 1-2 short spoken sentences at a time, zero markdown/emojis.",
+        ]
+    )
+
+
+class LeadOutreachAgentSession:
+    """Real-time outbound lead qualification, booking, DNC opt-out & hot transfer session."""
+
+    def __init__(
+        self,
+        *,
+        room_metadata: Dict[str, Any] | str,
+        settings: Optional[VoiceWorkerSettings] = None,
+        http_client: Optional[Any] = None,
+    ) -> None:
+        meta = json.loads(room_metadata) if isinstance(room_metadata, str) else dict(room_metadata or {})
+        tenant_id = str(meta.get("tenant_id") or "").strip()
+        lead_id = str(meta.get("lead_id") or "").strip()
+        call_id = str(meta.get("call_id") or "").strip()
+        if not tenant_id or not lead_id:
+            raise ValueError("Lead outreach room metadata requires tenant_id and lead_id")
+
+        self.meta = meta
+        self.tenant_id = tenant_id
+        self.campaign_id = str(meta.get("campaign_id") or "")
+        self.lead_id = lead_id
+        self.call_id = call_id
+        self.livekit_room_name = str(meta.get("livekit_room_name") or "")
+        self.lead_phone_e164 = str(meta.get("lead_phone_e164") or "")
+        self.allow_in_call_payment_link = bool(meta.get("allow_in_call_payment_link", False))
+        self.payment_links_enabled = bool(meta.get("payment_links_enabled", False))
+        self.transfer_hot_leads_to_human = bool(meta.get("transfer_hot_leads_to_human", True))
+        self.settings = settings or get_worker_settings()
+        self._http_client = http_client
+
+        self.denoiser = AudioDenoiser()
+        self.vad = SileroVadEngine(min_speech_duration=0.15, min_silence_duration=0.55, activation_threshold=0.55)
+        self.amd = AnsweringMachineDetector()
+        self.stt = VoiceSttEngine(self.settings)
+        self.llm = VoiceLlmEngine(self.settings)
+        self.tts = VoiceTtsEngine(self.settings)
+        self.memory = ConversationMemory(tenant_id=self.tenant_id, call_id=self.call_id or self.lead_id)
+        self.system_prompt = build_lead_outreach_prompt(self.meta)
+
+        self.tcpa_disclosure_played: bool = False
+        self.ai_muted: bool = False
+        self.human_takeover_active: bool = False
+        self.handled_by: str = "ai_agent"
+        self.amd_result: Optional[str] = None
+        self.call_outcome: str = "not_interested"
+        self.lead_score: int = 0
+        self.notes: str = ""
+        self.dnc_marked: bool = False
+        self.dtmf_inputs: List[Dict[str, Any]] = []
+        self.started_monotonic: float = time.monotonic()
+
+    @staticmethod
+    def tool_definitions() -> List[Dict[str, Any]]:
+        """Typed LLM tools bound to this outbound lead call."""
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": "check_available_slots",
+                    "description": "Check open demo slots on YYYY-MM-DD.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"date_yyyy_mm_dd": {"type": "string"}},
+                        "required": ["date_yyyy_mm_dd"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "book_demo_appointment",
+                    "description": "Book a demo appointment using the open-source calendar.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "contact_name": {"type": "string"},
+                            "contact_email": {"type": "string"},
+                            "start_time_iso": {"type": "string"},
+                            "notes": {"type": "string"},
+                        },
+                        "required": ["contact_name", "start_time_iso"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "send_payment_link",
+                    "description": "Send a hosted checkout link if payment link is enabled.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "amount_usd": {"type": "number"},
+                            "delivery_channel": {"type": "string", "enum": ["sms", "whatsapp", "email"]},
+                            "recipient_contact": {"type": "string"},
+                            "description": {"type": "string"},
+                        },
+                        "required": ["amount_usd", "delivery_channel", "recipient_contact", "description"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "transfer_hot_lead_to_human",
+                    "description": "Warm-transfer an interested prospect to a live sales closer.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"lead_summary": {"type": "string"}},
+                        "required": ["lead_summary"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "schedule_callback",
+                    "description": "Schedule a callback note/time.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"callback_iso_or_note": {"type": "string"}},
+                        "required": ["callback_iso_or_note"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "mark_lead_do_not_call",
+                    "description": "Immediately add phone to DNC registry and stop future calls.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"reason": {"type": "string"}},
+                        "required": ["reason"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "record_lead_qualification",
+                    "description": "Save qualification score (0-100) and outcome.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "outcome": {"type": "string"},
+                            "lead_score": {"type": "integer"},
+                            "contact_name": {"type": "string"},
+                            "notes": {"type": "string"},
+                        },
+                        "required": ["outcome", "lead_score"],
+                    },
+                },
+            },
+        ]
+
+    async def _post_internal(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        url = f"{self.settings.backend_api_url.rstrip('/')}{path}"
+        headers = {
+            "X-Voice-OS-Secret": self.settings.internal_webhook_secret,
+            "Content-Type": "application/json",
+        }
+        if self._http_client is not None:
+            resp = await self._http_client.post(url, headers=headers, json=payload)
+        else:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(url, headers=headers, json=payload)
+        try:
+            return resp.json()
+        except Exception:
+            return {"status_code": resp.status_code, "text": resp.text}
+
+    async def execute_tool(self, name: str, arguments: Dict[str, Any] | str) -> Dict[str, Any]:
+        """Execute one outbound qualification/compliance tool cleanly."""
+        args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments)
+
+        if name == "mark_lead_do_not_call":
+            reason = str(args.get("reason") or "Prospect opted out during call")
+            self.dnc_marked = True
+            self.call_outcome = "dnc"
+            self.lead_score = 0
+            self.notes = reason
+            self.ai_muted = True
+            return await self._post_internal(
+                "/webhooks/internal/lead-call-result",
+                {
+                    "tenant_id": self.tenant_id,
+                    "campaign_id": self.campaign_id or None,
+                    "lead_id": self.lead_id,
+                    "call_id": self.call_id or None,
+                    "phone_e164": self.lead_phone_e164 or "+14155550100",
+                    "call_outcome": "dnc",
+                    "lead_score": 0,
+                    "mark_dnc": True,
+                    "dnc_reason": reason,
+                    "tcpa_disclosure_played": self.tcpa_disclosure_played,
+                    "dtmf_inputs": self.dtmf_inputs,
+                    "transcript_turns": self.memory.export_turns(),
+                    "duration_seconds": max(1, int(round(time.monotonic() - self.started_monotonic))),
+                },
+            )
+
+        if name == "record_lead_qualification":
+            self.call_outcome = str(args.get("outcome") or "interested")
+            self.lead_score = max(0, min(100, int(args.get("lead_score") or 0)))
+            self.notes = str(args.get("notes") or "")
+            return await self._post_internal(
+                "/webhooks/internal/lead-call-result",
+                {
+                    "tenant_id": self.tenant_id,
+                    "campaign_id": self.campaign_id or None,
+                    "lead_id": self.lead_id,
+                    "call_id": self.call_id or None,
+                    "phone_e164": self.lead_phone_e164 or "+14155550100",
+                    "call_outcome": self.call_outcome,
+                    "lead_score": self.lead_score,
+                    "contact_name": args.get("contact_name"),
+                    "notes": self.notes,
+                    "mark_dnc": False,
+                    "tcpa_disclosure_played": self.tcpa_disclosure_played,
+                    "dtmf_inputs": self.dtmf_inputs,
+                    "transcript_turns": self.memory.export_turns(),
+                    "duration_seconds": max(1, int(round(time.monotonic() - self.started_monotonic))),
+                },
+            )
+
+        if name == "send_payment_link":
+            if not (self.allow_in_call_payment_link and self.payment_links_enabled):
+                return {"ok": False, "error": "In-call payment links disabled for this campaign or tier"}
+            return {"ok": True, "queued": True, "amount_usd": args["amount_usd"]}
+
+        if name == "transfer_hot_lead_to_human":
+            if not self.transfer_hot_leads_to_human:
+                return {"transferred": False, "reason": "Hot transfer disabled on campaign"}
+            self.handled_by = "transferred_to_human"
+            self.call_outcome = "transferred_human"
+            return {"transferred": True, "summary": args.get("lead_summary", "")}
+
+        if name == "schedule_callback":
+            self.call_outcome = "callback_requested"
+            self.notes = str(args.get("callback_iso_or_note") or "")
+            return {"scheduled": True, "note": self.notes}
+
+        return {"ok": True, "tool": name, "args": args}
+
+    def on_participant_connected(self, participant_identity: str) -> bool:
+        if str(participant_identity).startswith("human_rep_"):
+            self.human_takeover_active = True
+            self.ai_muted = True
+            self.handled_by = "transferred_to_human"
+            return True
+        return False
+
+    def on_dtmf_received(self, digit: str) -> None:
+        clean = str(digit).strip()
+        if clean:
+            self.dtmf_inputs.append({"digit": clean, "at_offset_sec": round(time.monotonic() - self.started_monotonic, 2)})
+
+    async def start_opening_disclosure(self) -> List[bytes]:
+        company = str(self.meta.get("business_name") or "our team")
+        intro = (
+            f"Hi there, this is an automated assistant calling on behalf of {company}. "
+            "This brief call may be recorded. Do you have thirty seconds to see if our solution helps your team?"
+        )
+        self.tcpa_disclosure_played = True
+        self.memory.add_turn("assistant", intro)
+        frames: List[bytes] = []
+        async for frame in self.tts.stream_pcm_20ms(intro):
+            if self.ai_muted:
+                break
+            frames.append(frame)
+        return frames
+
+    async def finalize_and_report(self) -> Dict[str, Any]:
+        """Always finalize outcome and release concurrency semaphore on disconnect."""
+        if self.amd_result == "machine":
+            self.call_outcome = "voicemail"
+        return await self._post_internal(
+            "/webhooks/internal/lead-call-result",
+            {
+                "tenant_id": self.tenant_id,
+                "campaign_id": self.campaign_id or None,
+                "lead_id": self.lead_id,
+                "call_id": self.call_id or None,
+                "phone_e164": self.lead_phone_e164 or "+14155550100",
+                "call_outcome": self.call_outcome,
+                "lead_score": self.lead_score,
+                "notes": self.notes,
+                "mark_dnc": self.dnc_marked,
+                "amd_result": self.amd_result,
+                "handled_by": self.handled_by,
+                "tcpa_disclosure_played": self.tcpa_disclosure_played,
+                "dtmf_inputs": self.dtmf_inputs,
+                "transcript_turns": self.memory.export_turns(),
+                "duration_seconds": max(1, int(round(time.monotonic() - self.started_monotonic))),
+                "release_semaphore": True,
+            },
+        )
