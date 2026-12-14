@@ -71,6 +71,7 @@ def build_onboarding_system_prompt(
             "",
             "SMART INTERVIEW FLOW:",
             "- Capture multiple details from a single natural answer using save_onboarding_section right away.",
+            "- When the client names their industry/niche, call match_industry_niche once to lock their specialized YAML receptionist persona and suggest 1-2 relevant services/FAQs.",
             "- Stages: identity (business_name, industry, timezone, primary language) -> hours (weekday/weekend open-close) -> services (names & starting prices) -> faqs (top 2-3 questions) -> booking (slot duration & calendar preference) -> fallback_voice (greeting_message, tone, optional human_fallback_phone_e164) -> tier_activation (only if asked, or offer send_activation_payment_link).",
             "- Never loop on a question. If an answer is short or casual, extract what you have, confirm briefly, and advance.",
             "- Once business_name, business_hours, services, and greeting_message are saved, read a 1-sentence summary and ask: 'Should I activate your AI receptionist with these details now?' On yes, call finalize_and_apply_onboarding(client_confirmed=True).",
@@ -137,6 +138,18 @@ class OnboardingAgentSession:
     def tool_definitions() -> List[Dict[str, Any]]:
         """Typed LLM function schemas for the 4 AI Onboarding tools."""
         return [
+            {
+                "type": "function",
+                "function": {
+                    "name": "match_industry_niche",
+                    "description": "Match the client's industry/niche to a specialized Voice AI receptionist YAML template.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"industry_query": {"type": "string"}},
+                        "required": ["industry_query"],
+                    },
+                },
+            },
             {
                 "type": "function",
                 "function": {
@@ -225,6 +238,14 @@ class OnboardingAgentSession:
     async def execute_tool(self, name: str, arguments: Dict[str, Any] | str) -> Dict[str, Any]:
         """Execute one onboarding interview tool cleanly."""
         args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments)
+
+        if name == "match_industry_niche":
+            query = str(args.get("industry_query") or "").strip()
+            res = await self._post_internal("/webhooks/internal/match-niche", {"industry_query": query})
+            if res.get("matched") and res.get("slug"):
+                self.extracted_data["niche"] = res.get("niche_name") or query
+                self.extracted_data["niche_slug"] = res["slug"]
+            return res
 
         if name == "save_onboarding_section":
             stage = str(args.get("stage") or self.current_stage)

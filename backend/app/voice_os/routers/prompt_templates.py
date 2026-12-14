@@ -13,6 +13,7 @@ from app.voice_os.core.security import (
     get_vos_current_user,
     require_super_admin,
     require_tenant_member,
+    verify_internal_webhook_secret,
 )
 from app.voice_os.core.supabase_client import SupabaseRestClient, get_user_supabase_client
 from app.voice_os.services.prompt_templates import (
@@ -21,6 +22,7 @@ from app.voice_os.services.prompt_templates import (
     get_builtin_template,
     get_niche_yaml_template,
     load_niche_index,
+    match_niche_yaml_template,
     sanitize_kokoro_prompt,
 )
 
@@ -88,6 +90,30 @@ async def list_niche_yaml_templates(
         ]
     bounded = items[: max(1, min(limit, 1000))]
     return {"items": bounded, "count": len(bounded), "total_available": len(items)}
+
+
+class MatchNicheRequest(BaseModel):
+    """Internal request from Onboarding Voice Worker to match a client's industry niche."""
+
+    industry_query: str = Field(min_length=2, max_length=200)
+
+
+@router.post("/webhooks/internal/match-niche")
+async def match_niche_internal(
+    payload: MatchNicheRequest,
+    _secret: None = Depends(verify_internal_webhook_secret),
+) -> Dict[str, Any]:
+    """Return best-matching Voice AI YAML niche config for the Onboarding Agent."""
+    matched = match_niche_yaml_template(payload.industry_query)
+    if not matched:
+        return {"matched": False, "slug": None, "niche_name": None, "category": "general"}
+    return {
+        "matched": True,
+        "slug": matched.get("slug"),
+        "niche_name": matched.get("industry_name"),
+        "category": matched.get("category"),
+        "guardrails": matched.get("guardrails") or {},
+    }
 
 
 @router.get("/prompt-templates")

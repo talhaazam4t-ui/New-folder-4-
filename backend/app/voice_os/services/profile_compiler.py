@@ -8,6 +8,11 @@ from zoneinfo import available_timezones
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.voice_os.schemas.models import DaySchedule, E164_REGEX, FaqItem, ServiceItem
+from app.voice_os.services.prompt_templates import (
+    compile_industry_prompt,
+    get_niche_yaml_template,
+    match_niche_yaml_template,
+)
 
 _VALID_TIMEZONES = available_timezones()
 _WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -99,6 +104,7 @@ class ExtractedOnboardingProfile(BaseModel):
 
     business_name: str = Field(min_length=2, max_length=160)
     niche: Optional[str] = Field(default=None, max_length=120)
+    niche_slug: Optional[str] = Field(default=None, max_length=120)
     business_hours: Dict[str, DaySchedule] = Field(min_length=1)
     services: List[ServiceItem] = Field(min_length=1)
     faqs: List[FaqItem] = Field(default_factory=list)
@@ -143,8 +149,33 @@ def compile_receptionist_system_prompt(normalized_data: Dict[str, Any]) -> str:
     ) or "- None specified."
 
     hours_json = json.dumps(normalized_data.get("business_hours") or {}, ensure_ascii=True)
+    niche_slug = str(normalized_data.get("niche_slug") or "").strip()
+    niche_tpl = (
+        get_niche_yaml_template(niche_slug) if niche_slug else None
+    ) or match_niche_yaml_template(niche)
+
+    services_inline = ", ".join(
+        f"{s.get('name', 'Service')} ({s.get('price') or 'Quote'})" for s in services
+    )
+    compiled_niche_persona = ""
+    if niche_tpl and niche_tpl.get("template_body"):
+        compiled_niche_persona = compile_industry_prompt(
+            str(niche_tpl["template_body"]),
+            {
+                "business_name": business_name,
+                "business_hours": hours_json,
+                "services_offered": services_inline,
+                "booking_link": "our automated booking calendar",
+            },
+        )
+
     lines = [
         f"ROLE: AI Phone Receptionist for {business_name} ({niche}).",
+        *(
+            [f"NICHE SPECIALIST PERSONA ({niche_tpl.get('slug', '')}): {compiled_niche_persona}"]
+            if compiled_niche_persona
+            else []
+        ),
         f"TIMEZONE: {tz_name}",
         f"REQUIRED OPENING GREETING (TCPA Disclosure Included): {greeting}",
         "",

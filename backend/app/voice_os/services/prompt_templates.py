@@ -190,3 +190,36 @@ def get_niche_yaml_template(slug: str) -> Optional[Dict[str, Any]]:
         "template_body": str(data.get("system_prompt") or ""),
         "guardrails": data.get("guardrails") or {},
     }
+
+
+def match_niche_yaml_template(query: str) -> Optional[Dict[str, Any]]:
+    """Best-match a business/industry query against the 591 modular niche YAML configs."""
+    q_clean = re.sub(r"[^a-z0-9\s]+", " ", (query or "").lower()).strip()
+    if not q_clean:
+        return None
+    tokens = [t for t in q_clean.split() if len(t) >= 2]
+    if not tokens:
+        return None
+
+    items = load_niche_index()
+    best_item: Optional[Dict[str, str]] = None
+    best_score = 0
+    for item in items:
+        name = str(item.get("niche_name") or "").lower()
+        slug = str(item.get("slug") or "").lower()
+        cat = str(item.get("category") or "").lower()
+        score = 0
+        if q_clean == name or q_clean.replace(" ", "_") == slug:
+            score += 100
+        for tok in tokens:
+            if tok in name or tok in slug:
+                score += 10
+            elif tok in cat:
+                score += 4
+        if score > best_score:
+            best_score = score
+            best_item = item
+
+    if best_item and best_score >= 8:
+        return get_niche_yaml_template(best_item["slug"])
+    return None

@@ -366,3 +366,34 @@ def test_onboarding_agent_resume_stage_and_worker_routing() -> None:
 
     assert session.on_participant_connected("human_rep_42") is True
     assert session.ai_muted is True
+
+
+def test_onboarding_niche_matching_and_hybrid_yaml_compile(phase4_env) -> None:
+    client = TestClient(app)
+    res = client.post(
+        "/api/v1/voice-os/webhooks/internal/match-niche",
+        headers={"X-Voice-OS-Secret": "internal-secret-123"},
+        json={"industry_query": "Real Estate Staging"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["matched"] is True
+    assert body["slug"]
+
+    is_valid, normalized, errors = validate_and_compile_onboarding_profile(
+        {
+            "business_name": "Skyline Realty",
+            "niche": "Real Estate",
+            "niche_slug": body["slug"],
+            "business_hours": {"mon-fri": "9am - 5pm"},
+            "services": [{"name": "Home Staging", "price": "$500"}],
+            "faqs": [{"question": "Do you cover Austin?", "answer": "Yes, all of Austin."}],
+            "greeting_message": "Thank you for calling Skyline Realty. This call may be recorded.",
+            "timezone": "America/New_York",
+        }
+    )
+    assert is_valid is True
+    assert errors == []
+    assert "NICHE SPECIALIST PERSONA" in normalized["custom_system_prompt"]
+    assert "Skyline Realty" in normalized["custom_system_prompt"]
+    assert "Home Staging" in normalized["custom_system_prompt"]
