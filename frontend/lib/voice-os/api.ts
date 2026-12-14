@@ -366,6 +366,25 @@ export const voiceOsApi = {
     listDnc: () => request<{ items: VosDncEntry[]; count: number }>("/leads/dnc"),
     addDnc: (body: { phone_e164: string; reason?: string; source?: string }) =>
       request<VosDncEntry>("/leads/dnc", { method: "POST", body: JSON.stringify(body) }),
+    gmapsHealth: () =>
+      request<{ reachable: boolean; status_code?: number; error?: string; url?: string }>("/leads/gmaps-health"),
+    discoverGmaps: (body: {
+      niche: string;
+      city: string;
+      country_code?: string;
+      depth?: number;
+      extract_emails?: boolean;
+      max_results?: number;
+    }) =>
+      request<{
+        job_id: string;
+        query: string;
+        saved_count: number;
+        skipped_dnc: number;
+        skipped_duplicates: number;
+        requires_human_approval: boolean;
+        leads: VosLead[];
+      }>("/leads/discover-gmaps", { method: "POST", body: JSON.stringify(body) }),
   },
   campaigns: {
     list: () => request<{ items: VosCampaign[]; count: number }>("/campaigns/"),

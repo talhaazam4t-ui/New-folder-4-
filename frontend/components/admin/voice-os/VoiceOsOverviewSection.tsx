@@ -19,7 +19,7 @@ import type {
   VosTenantConfig,
 } from "@/lib/voice-os/types";
 
-export type VoiceOsSection = "overview" | "tenants" | "numbers" | "handoff" | "audit";
+export type VoiceOsSection = "overview" | "tenants" | "numbers" | "handoff" | "lead_data" | "audit";
 
 export function VoiceOsOverviewSection({
   onNavigateSection,

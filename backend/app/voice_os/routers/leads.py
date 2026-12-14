@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
+from pydantic import BaseModel, Field
 
 from app.voice_os.core.audit import log_vos_audit_event
 from app.voice_os.core.config import get_voice_os_settings
@@ -28,6 +29,7 @@ from app.voice_os.schemas.models import (
     LeadManualCreateRequest,
     LeadUpdateRequest,
 )
+from app.voice_os.services.gmaps_scraper_client import gmaps_scraper_client
 from app.voice_os.services.hot_lead_bridge import (
     build_personalized_call_brief,
     generate_usa_hot_client_prompt,
@@ -609,4 +611,120 @@ async def approve_and_call_single_lead(
         "phone_e164": phone_e164,
         "whatsapp_contact_number": payload.whatsapp_contact_number,
         "sip_participant": sip_res,
+    }
+
+
+class GmapsDiscoverRequest(BaseModel):
+    """Search Google Maps via self-hosted gosom/google-maps-scraper (MIT) and save as status='new'."""
+
+    niche: str = Field(min_length=2, max_length=120)
+    city: str = Field(min_length=2, max_length=120)
+    country_code: str = Field(default="US", min_length=2, max_length=2)
+    depth: int = Field(default=1, ge=1, le=3)
+    extract_emails: bool = Field(default=True)
+    max_results: int = Field(default=20, ge=1, le=50)
+
+
+@router.get("/gmaps-health")
+async def get_gmaps_scraper_health(
+    _auth: VosAuthContext = Depends(require_enterprise_tier),
+) -> Dict[str, Any]:
+    """Check whether the local gosom/google-maps-scraper container is reachable."""
+    return await gmaps_scraper_client.check_health()
+
+
+@router.post("/discover-gmaps")
+async def discover_gmaps_leads(
+    payload: GmapsDiscoverRequest,
+    request: Request,
+    auth: VosAuthContext = Depends(require_enterprise_tier),
+) -> Dict[str, Any]:
+    """Run all-in-one Google Maps + website email discovery via gosom/google-maps-scraper.
+
+    Always saves leads with status='new' (human approval mandatory before any call).
+    """
+    user_db = get_user_supabase_client(auth.jwt_token)
+    try:
+        scrape_res = await gmaps_scraper_client.discover_businesses(
+            niche=payload.niche,
+            city=payload.city,
+            country_code=payload.country_code,
+            depth=payload.depth,
+            extract_emails=payload.extract_emails,
+            max_results=payload.max_results,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Google Maps scraper error: {exc}",
+        ) from exc
+
+    raw_leads: List[Dict[str, Any]] = scrape_res.get("leads") or []
+    existing_rows = await user_db.select(
+        "vos_leads",
+        columns="phone_e164",
+        filters={"tenant_id": str(auth.tenant_id)},
+        limit=1000,
+    )
+    existing_phones = {str(r.get("phone_e164") or "").strip() for r in existing_rows}
+
+    saved: List[Dict[str, Any]] = []
+    skipped_dnc = 0
+    skipped_duplicates = 0
+
+    for item in raw_leads:
+        phone = str(item.get("phone_e164") or "").strip()
+        if not phone:
+            continue
+        if phone in existing_phones:
+            skipped_duplicates += 1
+            continue
+        if await _is_phone_suppressed(user_db, str(auth.tenant_id), phone):
+            skipped_dnc += 1
+            continue
+        row = await user_db.insert(
+            "vos_leads",
+            {
+                "tenant_id": str(auth.tenant_id),
+                "business_name": item["business_name"],
+                "phone_e164": phone,
+                "email": item.get("email"),
+                "website_url": item.get("website"),
+                "address": item.get("address"),
+                "category": item.get("category") or payload.niche,
+                "city": item.get("city") or payload.city,
+                "website_summary": item.get("website_summary"),
+                "source": "gmaps_gosom",
+                "status": "new",
+                "dnc_flag": False,
+            },
+        )
+        existing_phones.add(phone)
+        saved.append(row)
+
+    await log_vos_audit_event(
+        action="vos_gmaps_leads_discovered",
+        target_table="vos_leads",
+        target_id=str(scrape_res.get("job_id") or ""),
+        actor_user_id=auth.user_id,
+        tenant_id=auth.tenant_id,
+        details={
+            "query": scrape_res.get("query"),
+            "saved_count": len(saved),
+            "skipped_dnc": skipped_dnc,
+            "skipped_duplicates": skipped_duplicates,
+            "extract_emails": payload.extract_emails,
+            "auto_call_enabled": False,
+        },
+        ip_address=await get_request_ip(request),
+    )
+
+    return {
+        "job_id": scrape_res.get("job_id"),
+        "query": scrape_res.get("query"),
+        "saved_count": len(saved),
+        "skipped_dnc": skipped_dnc,
+        "skipped_duplicates": skipped_duplicates,
+        "requires_human_approval": True,
+        "leads": saved,
     }

@@ -455,3 +455,24 @@ def test_outbound_sales_playbooks_and_live_objection_battlecards() -> None:
     assert "SALESGPT 7-STAGE CONSULTATIVE FLOW" in prompt
     assert "03238300330" in prompt
 
+
+def test_gmaps_scraper_csv_parser_and_phone_normalization() -> None:
+    """Verify gosom/google-maps-scraper CSV parsing, E.164 normalization, email extraction, and niche hook."""
+    from app.voice_os.services.gmaps_scraper_client import normalize_phone_e164, parse_gmaps_csv_rows
+
+    assert normalize_phone_e164("(512) 555-0199", "US") == "+15125550199"
+    sample_csv = (
+        "title,category,address,website,phone,review_count,review_rating,emails\n"
+        "Austin Smile Dental,Dentist,\"123 Congress Ave, Austin, TX\",https://austinsmile.example,(512) 555-0199,142,4.9,hello@austinsmile.example\n"
+        "Duplicate Phone Clinic,Dentist,\"123 Congress Ave\",https://dup.example,512-555-0199,10,4.5,dup@example.com\n"
+    )
+    rows = parse_gmaps_csv_rows(sample_csv, niche="Dental Clinics", city="Austin, TX", default_region="US")
+    assert len(rows) == 1
+    lead = rows[0]
+    assert lead["business_name"] == "Austin Smile Dental"
+    assert lead["phone_e164"] == "+15125550199"
+    assert lead["email"] == "hello@austinsmile.example"
+    assert lead["niche_hook"] == "dental_medical"
+    assert "OPENING HOOK:" in lead["website_summary"]
+
+

@@ -63,6 +63,7 @@ services:
       LIVEKIT_API_KEY: "${LIVEKIT_API_KEY:-devkey}"
       LIVEKIT_API_SECRET: "${LIVEKIT_API_SECRET:-devsecret_change_me_32_chars_minimum}"
       VOICE_OS_INTERNAL_WEBHOOK_SECRET: "${VOICE_OS_INTERNAL_WEBHOOK_SECRET:-change_me_voice_os_internal_secret}"
+      GMAPS_SCRAPER_URL: "${GMAPS_SCRAPER_URL:-http://127.0.0.1:8088}"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:10000/api/v1/health > /dev/null 2>&1 || exit 1"]
       interval: 20s
@@ -316,6 +317,26 @@ services:
       LIVEKIT_API_KEY: "${LIVEKIT_API_KEY:-devkey}"
       LIVEKIT_API_SECRET: "${LIVEKIT_API_SECRET:-devsecret_change_me_32_chars_minimum}"
 
+  # All-in-One Open-Source Google Maps + Email Lead Data Engine (gosom/google-maps-scraper, MIT)
+  # Bound strictly to 127.0.0.1:8088 and RAM-capped at 1.5GB so LiveKit/Asterisk audio is never affected.
+  gmaps-scraper:
+    image: gosom/google-maps-scraper:latest
+    container_name: vos-gmaps-scraper
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:8080"
+    mem_limit: 1536m
+    cpus: 1.5
+    command:
+      - "-web"
+      - "-data-folder"
+      - "/gmapsdata"
+      - "-c"
+      - "2"
+    volumes:
+      - vos_gmaps_data:/gmapsdata
+      - vos_gmaps_playwright_cache:/opt
+
 volumes:
   vos_redis_data:
   vos_asterisk_logs:
@@ -325,3 +346,5 @@ volumes:
   vos_xtts_models:
   vos_models_cache:
   vos_radicale_data:
+  vos_gmaps_data:
+  vos_gmaps_playwright_cache:
