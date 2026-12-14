@@ -9,8 +9,23 @@ from typing import Any, Dict, List, Optional
 
 import yaml
 
-_REPO_ROOT = Path(__file__).resolve().parents[4]
-_OUTBOUND_DIR = _REPO_ROOT / "configs" / "outbound_playbooks"
+_HERE = Path(__file__).resolve()
+
+
+def _resolve_outbound_dir() -> Path:
+    candidates = [
+        _HERE.parents[4] / "configs" / "outbound_playbooks" if len(_HERE.parents) > 4 else None,
+        _HERE.parents[3] / "configs" / "outbound_playbooks" if len(_HERE.parents) > 3 else None,
+        Path("/app/configs/outbound_playbooks"),
+        Path.cwd() / "configs" / "outbound_playbooks",
+    ]
+    for cand in candidates:
+        if cand is not None and cand.exists():
+            return cand
+    return Path("/app/configs/outbound_playbooks")
+
+
+_OUTBOUND_DIR = _resolve_outbound_dir()
 
 
 @lru_cache(maxsize=8)

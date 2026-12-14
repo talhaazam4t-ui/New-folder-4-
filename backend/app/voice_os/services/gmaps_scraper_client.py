@@ -7,12 +7,17 @@ import csv
 import io
 import os
 import re
+import sys
 from typing import Any, Dict, List, Optional
 
 import httpx
 import phonenumbers
 
 from app.voice_os.services.outbound_playbooks import get_niche_pitch_hook
+
+# gosom/google-maps-scraper includes full JSON reviews in CSV cells (>128KB),
+# so raise Python's csv field size limit safely.
+csv.field_size_limit(min(sys.maxsize, 10 * 1024 * 1024))
 
 DEFAULT_GMAPS_SCRAPER_URL = os.getenv("GMAPS_SCRAPER_URL", "http://127.0.0.1:8088").rstrip("/")
 
@@ -151,7 +156,11 @@ class GmapsScraperClient:
                 raise RuntimeError("gmaps-scraper did not return a job id")
 
             status_val = "pending"
-            deadline = asyncio.get_running_loop().time() + float(payload["max_time"]) + 15.0
+            leads: List[Dict[str, Any]] = []
+            # Keep HTTP response snappy (~55s max) by harvesting incremental CSV results
+            # as soon as gosom reaches max_results or completes.
+            poll_budget = min(float(payload["max_time"]), 55.0)
+            deadline = asyncio.get_running_loop().time() + poll_budget
             while asyncio.get_running_loop().time() < deadline:
                 poll_resp = await client.get(f"{self.base_url}/api/v1/jobs/{job_id}")
                 if poll_resp.status_code == 200:
@@ -159,24 +168,36 @@ class GmapsScraperClient:
                     status_val = str(info.get("Status") or info.get("status") or "").lower()
                     if status_val in ("ok", "failed"):
                         break
-                await asyncio.sleep(2.5)
+                # Check incremental CSV while working so we can return early once max_results are ready
+                if status_val == "working":
+                    partial_resp = await client.get(f"{self.base_url}/api/v1/jobs/{job_id}/download")
+                    if partial_resp.status_code == 200 and partial_resp.text.strip():
+                        leads = parse_gmaps_csv_rows(
+                            partial_resp.text,
+                            niche=niche,
+                            city=city,
+                            default_region=country_code,
+                            max_results=max_results,
+                        )
+                        if len(leads) >= max_results:
+                            break
+                await asyncio.sleep(3.0)
 
-            if status_val != "ok":
-                raise RuntimeError(f"gmaps-scraper job {job_id} ended with status '{status_val}'")
+            if status_val == "failed":
+                raise RuntimeError(f"gmaps-scraper job {job_id} failed")
 
-            dl_resp = await client.get(f"{self.base_url}/api/v1/jobs/{job_id}/download")
-            if dl_resp.status_code != 200:
-                raise RuntimeError(f"gmaps-scraper download failed ({dl_resp.status_code})")
-            csv_text = dl_resp.text
+            if len(leads) < max_results:
+                dl_resp = await client.get(f"{self.base_url}/api/v1/jobs/{job_id}/download")
+                if dl_resp.status_code == 200 and dl_resp.text.strip():
+                    leads = parse_gmaps_csv_rows(
+                        dl_resp.text,
+                        niche=niche,
+                        city=city,
+                        default_region=country_code,
+                        max_results=max_results,
+                    )
 
-        leads = parse_gmaps_csv_rows(
-            csv_text,
-            niche=niche,
-            city=city,
-            default_region=country_code,
-            max_results=max_results,
-        )
-        return {"job_id": job_id, "query": query, "leads": leads}
+        return {"job_id": job_id, "query": query, "status": status_val, "leads": leads}
 
 
 gmaps_scraper_client = GmapsScraperClient()
