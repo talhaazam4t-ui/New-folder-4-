@@ -191,6 +191,28 @@ export const voiceOsApi = {
         "/client/prompt-setup",
         { method: "POST", body: JSON.stringify(body) }
       ),
+    listNiches: (params?: { q?: string; category?: string; limit?: number }) => {
+      const sp = new URLSearchParams();
+      if (params?.q) sp.set("q", params.q);
+      if (params?.category) sp.set("category", params.category);
+      if (params?.limit) sp.set("limit", String(params.limit));
+      const qs = sp.toString();
+      return request<{
+        items: Array<{
+          niche_name: string;
+          slug: string;
+          category: string;
+          file_path: string;
+          source_repo?: string;
+        }>;
+        count: number;
+        total_available: number;
+      }>(`/prompt-templates/niches${qs ? `?${qs}` : ""}`);
+    },
+    getOutboundPlaybooks: (playbookId?: string) => {
+      const qs = playbookId ? `?playbook_id=${encodeURIComponent(playbookId)}` : "";
+      return request<Record<string, unknown>>(`/prompt-templates/outbound-playbooks${qs}`);
+    },
   },
   client: {
     me: () => request<VosMeResponse>("/client/me"),
