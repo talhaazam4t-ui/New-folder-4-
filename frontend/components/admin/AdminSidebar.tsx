@@ -6,7 +6,6 @@ import {
   Building2,
   Cpu,
   Layers,
-  Megaphone,
   Link2,
   CheckCheck,
   Activity,
@@ -80,7 +79,6 @@ export function AdminSidebar({
 
   const operationsItems = [
     { id: "voice_os", label: "Voice OS & Prompts", icon: Radio },
-    { id: "leads", label: "Lead Finder & Growth", icon: Megaphone },
     { id: "integrations", label: "Integrations & Settings", icon: Link2 },
     { id: "monitoring", label: "Health & Audit Logs", icon: Activity },
   ];

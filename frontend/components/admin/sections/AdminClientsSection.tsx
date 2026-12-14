@@ -10,7 +10,6 @@ import {
   PhoneCall,
   Search,
   SlidersHorizontal,
-  Sparkles,
 } from "lucide-react";
 import { AdminSlideOverDrawer } from "@/components/admin/ui/AdminSlideOverDrawer";
 import { AdminEnterpriseGovernancePanel } from "@/components/admin/AdminEnterpriseGovernancePanel";
@@ -25,7 +24,6 @@ export function AdminClientsSection({
   onAssignIndustry,
   onUpdateTenantStatus,
   onProvisionVoice,
-  onJumpToLeads,
   onStatusMessage,
   onRefreshParent,
 }: {
@@ -38,7 +36,6 @@ export function AdminClientsSection({
   onAssignIndustry: (tenantId: string, industry: string) => void;
   onUpdateTenantStatus: (tenantId: string, status: string) => void;
   onProvisionVoice: (tenantId: string, tenantName: string) => void;
-  onJumpToLeads: (tenant: any) => void;
   onStatusMessage: (msg: string, isError?: boolean) => void;
   onRefreshParent: () => void;
 }) {
@@ -243,17 +240,6 @@ export function AdminClientsSection({
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrawerTenantId(null);
-                    onJumpToLeads(drawerTenant);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 px-3 py-1.5 text-xs font-semibold hover:bg-indigo-600/30"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Find &amp; Score Leads
-                </button>
                 <button
                   type="button"
                   onClick={() => onProvisionVoice(drawerTenant.id, drawerTenant.name)}

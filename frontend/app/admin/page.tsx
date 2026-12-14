@@ -11,7 +11,6 @@ import {
 import { AdminOverviewSection } from "@/components/admin/sections/AdminOverviewSection";
 import { AdminClientsSection } from "@/components/admin/sections/AdminClientsSection";
 import { AdminServicesSection } from "@/components/admin/sections/AdminServicesSection";
-import { AdminLeadHubSection } from "@/components/admin/sections/AdminLeadHubSection";
 import { AdminIntegrationsSettingsSection } from "@/components/admin/sections/AdminIntegrationsSettingsSection";
 import { AdminMonitoringSection } from "@/components/admin/sections/AdminMonitoringSection";
 import { StatCard } from "@/components/dashboard/StatCard";
@@ -25,7 +24,6 @@ import {
   ExternalLink,
   Layers,
   Link2,
-  Megaphone,
   PhoneCall,
   RefreshCw,
   ShieldAlert,
@@ -38,7 +36,6 @@ type AdminTab =
   | "clients"
   | "services"
   | "voice_os"
-  | "leads"
   | "integrations"
   | "monitoring";
 
@@ -91,7 +88,6 @@ function normalizeTabId(raw: string): AdminTab {
     raw === "clients" ||
     raw === "services" ||
     raw === "voice_os" ||
-    raw === "leads" ||
     raw === "integrations" ||
     raw === "monitoring"
   ) {
@@ -116,9 +112,6 @@ export default function AdminDashboardPage() {
 
   // Global Client Context
   const [selectedTenantId, setSelectedTenantId] = useState<string>("");
-  const [selectedTenantForLeadGen, setSelectedTenantForLeadGen] = useState<string>("");
-  const [leadGenIndustry, setLeadGenIndustry] = useState<string>("Financing");
-  const [leadGenLocation, setLeadGenLocation] = useState<string>("Dubai, UAE");
 
   // Integration Connect Modal
   const [integrationModalOpen, setIntegrationModalOpen] = useState(false);
@@ -206,8 +199,6 @@ export default function AdminDashboardPage() {
         if (res.data.tenants && res.data.tenants.length > 0 && !selectedTenantId) {
           const first = res.data.tenants[0];
           setSelectedTenantId(first.id);
-          setSelectedTenantForLeadGen(first.id);
-          setLeadGenIndustry(first.industry || "Financing");
         }
       }
     } finally {
@@ -285,9 +276,6 @@ export default function AdminDashboardPage() {
 
   const handleSelectClient = (tenantId: string) => {
     setSelectedTenantId(tenantId);
-    setSelectedTenantForLeadGen(tenantId);
-    const tenant = (ops?.tenants || []).find((t: any) => t.id === tenantId);
-    if (tenant?.industry) setLeadGenIndustry(tenant.industry);
   };
 
   const handleProvisionClient = async (e: React.FormEvent) => {
@@ -426,39 +414,6 @@ export default function AdminDashboardPage() {
     });
     if (res.success) {
       showStatus(`Approval ${decision}.`);
-      void fetchOperationsData();
-    }
-  };
-
-  const handleTriggerLeadGen = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetId =
-      selectedTenantForLeadGen && selectedTenantForLeadGen !== "all"
-        ? selectedTenantForLeadGen
-        : selectedTenantId;
-    if (!targetId) return;
-    showStatus(`Generating leads in "${leadGenLocation}"...`);
-    const res = await apiRequest(`/api/v1/admin/tenants/${targetId}/run-lead-gen`, {
-      method: "POST",
-      body: JSON.stringify({ industry: leadGenIndustry, location: leadGenLocation, limit: 5 }),
-    });
-    if (res.success) {
-      showStatus(
-        `Lead generation complete: ${res.data?.created_count || 0} leads added (${res.data?.skipped_duplicates || 0} skipped).`
-      );
-      void fetchOperationsData();
-    } else {
-      showStatus(`Error: ${res.error?.message || "Lead generation failed"}`, true);
-    }
-  };
-
-  const handleAdminQualifyLead = async (tenantId: string, leadId: string, leadName: string) => {
-    showStatus(`AI-scoring "${leadName}"...`);
-    const res = await apiRequest(`/api/v1/admin/tenants/${tenantId}/leads/${leadId}/qualify`, {
-      method: "POST",
-    });
-    if (res.success) {
-      showStatus(`Lead "${leadName}" scored at ${res.data?.qualification_score ?? 95}%.`);
       void fetchOperationsData();
     }
   };
@@ -609,20 +564,13 @@ export default function AdminDashboardPage() {
   const defaultReasoningModel = ops?.platform_settings?.default_reasoning_model || "deepseek-reasoner";
   const dailyTokenBudget = Number(ops?.platform_settings?.default_tenant_daily_token_budget) || 250000;
 
-  const allLeads: any[] = ops?.lead_gen_outreach?.leads || [];
-  const filteredLeads =
-    selectedTenantForLeadGen && selectedTenantForLeadGen !== "all"
-      ? allLeads.filter((l: any) => l.tenant_id === selectedTenantForLeadGen)
-      : allLeads;
-
   const TABS: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "overview", label: "1. Overview & Approvals", icon: ShieldAlert },
     { id: "clients", label: "2. Clients & Workspaces", icon: Building2 },
     { id: "services", label: "3. 7 Services & Pricing", icon: Layers },
     { id: "voice_os", label: "4. Voice OS & Prompts", icon: PhoneCall },
-    { id: "leads", label: "5. Lead Finder & Growth", icon: Megaphone },
-    { id: "integrations", label: "6. Integrations & Settings", icon: Link2 },
-    { id: "monitoring", label: "7. Health & Audit Logs", icon: Activity },
+    { id: "integrations", label: "5. Integrations & Settings", icon: Link2 },
+    { id: "monitoring", label: "6. Health & Audit Logs", icon: Activity },
   ];
 
   return (
@@ -685,7 +633,7 @@ export default function AdminDashboardPage() {
           )}
 
           {/* Global KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
               title="Registered Clients"
               value={loading ? "..." : stats.total_tenants}
@@ -707,19 +655,9 @@ export default function AdminDashboardPage() {
               badge={{ text: `${ops?.ai_agents?.total_tokens_consumed || 0} Tokens`, variant: "neutral" }}
               subtext={`AI Cost: $${(ops?.ai_agents?.total_ai_cost_usd || 0).toFixed(4)}`}
             />
-            <StatCard
-              title="Leads & Meetings"
-              value={loading ? "..." : ops?.lead_gen_outreach?.summary?.total_leads || 0}
-              icon={Activity}
-              badge={{
-                text: `${ops?.lead_gen_outreach?.summary?.meetings_booked || 0} Meetings`,
-                variant: "success",
-              }}
-              subtext={`Conversion: ${ops?.lead_gen_outreach?.summary?.conversion_rate || 0}%`}
-            />
           </div>
 
-          {/* Clean 7-Tab Navigation Bar */}
+          {/* Clean 6-Tab Navigation Bar */}
           <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-slate-900/95 backdrop-blur flex flex-wrap gap-2 border-b border-slate-800">
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -767,12 +705,6 @@ export default function AdminDashboardPage() {
               onAssignIndustry={handleAssignIndustry}
               onUpdateTenantStatus={handleUpdateTenantStatus}
               onProvisionVoice={handleAdminProvisionVoice}
-              onJumpToLeads={(t) => {
-                setSelectedTenantId(t.id);
-                setSelectedTenantForLeadGen(t.id);
-                if (t.industry) setLeadGenIndustry(t.industry);
-                setActiveTab("leads");
-              }}
               onStatusMessage={showStatus}
               onRefreshParent={fetchOperationsData}
             />
@@ -814,22 +746,6 @@ export default function AdminDashboardPage() {
                 <PromptManagerPanel />
               )}
             </div>
-          )}
-
-          {activeTab === "leads" && (
-            <AdminLeadHubSection
-              tenants={tenants}
-              availableIndustries={AVAILABLE_INDUSTRIES}
-              selectedTenantForLeadGen={selectedTenantForLeadGen}
-              leadGenIndustry={leadGenIndustry}
-              leadGenLocation={leadGenLocation}
-              filteredLeads={filteredLeads}
-              onChangeTenant={setSelectedTenantForLeadGen}
-              onChangeIndustry={setLeadGenIndustry}
-              onChangeLocation={setLeadGenLocation}
-              onSubmitGenerateLeads={handleTriggerLeadGen}
-              onQualifyLead={handleAdminQualifyLead}
-            />
           )}
 
           {activeTab === "integrations" && (
