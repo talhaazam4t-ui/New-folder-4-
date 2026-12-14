@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 
 from app.voice_os.core.audit import log_vos_audit_event
+from app.voice_os.core.config import get_voice_os_settings
 from app.voice_os.core.redis_client import voice_os_redis
 from app.voice_os.core.security import (
     VosAuthContext,
@@ -395,3 +396,48 @@ async def list_audit_logs(
         limit=limit,
     )
     return {"items": rows, "count": len(rows)}
+
+
+@router.post("/linphone/test-ring")
+async def test_ring_linphone_mobile(
+    request: Request,
+    admin: VosAuthContext = Depends(require_super_admin),
+) -> Dict[str, Any]:
+    """Trigger a quick LiveKit SIP test ring to the admin's Linphone mobile app (Ext 1001)."""
+    import os
+    import uuid as _uuid
+
+    cfg = get_voice_os_settings()
+    linphone_ext = str(os.getenv("LINPHONE_SIP_USER") or "1001").strip()
+    sip_trunk_id = cfg.livekit_sip_outbound_trunk_id
+    if not sip_trunk_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="LIVEKIT_SIP_OUTBOUND_TRUNK_ID is not configured.",
+        )
+    room_name = f"vos-linphone-test-{_uuid.uuid4().hex[:8]}"
+    await livekit_service.create_room(
+        name=room_name,
+        metadata='{"call_type":"linphone_test"}',
+    )
+    sip_res = await livekit_service.create_sip_participant(
+        sip_trunk_id=sip_trunk_id,
+        sip_call_to=linphone_ext,
+        room_name=room_name,
+        participant_identity="human_rep_linphone",
+        participant_name="Linphone Test Ring",
+    )
+    await log_vos_audit_event(
+        action="vos_linphone_test_ring",
+        target_table="vos_audit_logs",
+        target_id=room_name,
+        actor_user_id=admin.user_id,
+        details={"linphone_ext": linphone_ext, "room_name": room_name},
+        ip_address=await get_request_ip(request),
+    )
+    return {
+        "ringing": True,
+        "linphone_ext": linphone_ext,
+        "room_name": room_name,
+        "sip_participant": sip_res,
+    }

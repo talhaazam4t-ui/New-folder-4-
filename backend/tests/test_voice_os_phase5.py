@@ -476,3 +476,41 @@ def test_gmaps_scraper_csv_parser_and_phone_normalization() -> None:
     assert "OPENING HOOK:" in lead["website_summary"]
 
 
+@pytest.mark.asyncio
+async def test_linphone_warm_transfer_and_ai_mute() -> None:
+    """Verify hot-lead transfer calls /webhooks/internal/warm-transfer-linphone and human_rep_linphone mutes AI."""
+    from voice_worker.agent.lead_outreach_agent import LeadOutreachAgentSession
+
+    posted: List[tuple[str, Dict[str, Any]]] = []
+
+    class FakeHttp:
+        async def post(self, url: str, headers: Dict[str, str], json: Dict[str, Any]):
+            posted.append((url, json))
+
+            class _Resp:
+                status_code = 200
+                text = '{"transferred": true, "linphone_ext": "1001"}'
+
+                def json(self):
+                    return {"transferred": True, "linphone_ext": "1001"}
+
+            return _Resp()
+
+    sess = LeadOutreachAgentSession(
+        room_metadata={
+            "tenant_id": "t-1",
+            "lead_id": "l-1",
+            "call_id": "c-1",
+            "livekit_room_name": "vos-lead-room-1",
+            "transfer_hot_leads_to_human": True,
+        },
+        http_client=FakeHttp(),
+    )
+    res = await sess.execute_tool("transfer_hot_lead_to_human", {"lead_summary": "Ready to sign today"})
+    assert res["transferred"] is True
+    assert any(u.endswith("/webhooks/internal/warm-transfer-linphone") for u, _ in posted)
+    assert sess.on_participant_connected("human_rep_linphone") is True
+    assert sess.ai_muted is True
+
+
+

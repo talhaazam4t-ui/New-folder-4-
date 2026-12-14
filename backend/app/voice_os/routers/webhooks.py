@@ -474,3 +474,53 @@ async def stripe_payment_webhook(
         payload=payload,
         service_db=service_db,
     )
+
+
+@router.post("/internal/warm-transfer-linphone", dependencies=[Depends(verify_internal_webhook_secret)])
+async def warm_transfer_to_linphone(
+    payload: Dict[str, Any],
+    service_db: SupabaseRestClient = Depends(get_service_db),
+) -> Dict[str, Any]:
+    """Bridge the admin's Linphone mobile app (Ext 1001) live into an active LiveKit call room."""
+    import os
+
+    cfg = get_voice_os_settings()
+    room_name = str(payload.get("room_name") or "").strip()
+    tenant_id = str(payload.get("tenant_id") or "").strip() or None
+    lead_id = str(payload.get("lead_id") or "").strip()
+    lead_summary = str(payload.get("lead_summary") or "Hot lead warm transfer").strip()
+    linphone_ext = str(os.getenv("LINPHONE_SIP_USER") or "1001").strip()
+
+    if not room_name:
+        raise HTTPException(status_code=400, detail="room_name is required for warm transfer")
+
+    sip_trunk_id = cfg.livekit_sip_outbound_trunk_id
+    sip_res: Dict[str, Any] = {}
+    if sip_trunk_id:
+        sip_res = await livekit_service.create_sip_participant(
+            sip_trunk_id=sip_trunk_id,
+            sip_call_to=linphone_ext,
+            room_name=room_name,
+            participant_identity="human_rep_linphone",
+            participant_name="Human Closer (Linphone)",
+        )
+
+    await log_vos_audit_event(
+        action="vos_linphone_warm_transfer_triggered",
+        target_table="vos_leads",
+        target_id=lead_id or room_name,
+        tenant_id=tenant_id,
+        details={
+            "room_name": room_name,
+            "linphone_ext": linphone_ext,
+            "lead_summary": lead_summary[:300],
+            "sip_dispatched": bool(sip_trunk_id),
+        },
+        service_db=service_db,
+    )
+    return {
+        "transferred": True,
+        "linphone_ext": linphone_ext,
+        "room_name": room_name,
+        "sip_participant": sip_res,
+    }

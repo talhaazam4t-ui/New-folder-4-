@@ -377,7 +377,22 @@ class LeadOutreachAgentSession:
                 return {"transferred": False, "reason": "Hot transfer disabled on campaign"}
             self.handled_by = "transferred_to_human"
             self.call_outcome = "transferred_human"
-            return {"transferred": True, "summary": args.get("lead_summary", "")}
+            summary = str(args.get("lead_summary") or "Hot prospect requested human closer")
+            transfer_res: Dict[str, Any] = {"transferred": True, "summary": summary}
+            if self.livekit_room_name:
+                try:
+                    transfer_res = await self._post_internal(
+                        "/webhooks/internal/warm-transfer-linphone",
+                        {
+                            "tenant_id": self.tenant_id,
+                            "lead_id": self.lead_id,
+                            "room_name": self.livekit_room_name,
+                            "lead_summary": summary,
+                        },
+                    )
+                except Exception as exc:
+                    transfer_res = {"transferred": False, "error": str(exc), "summary": summary}
+            return transfer_res
 
         if name == "schedule_callback":
             self.call_outcome = "callback_requested"

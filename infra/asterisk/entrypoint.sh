@@ -76,4 +76,44 @@ match=${VOIPMS_HOST_ESC}
 EOF
 fi
 
+# Human Fallback & Hot-Lead Warm Transfer Softphone (Linphone Mobile App, Ext 1001)
+# Appended ONLY when LINPHONE_SIP_PASSWORD is set in .env.voice-os (never uses a default password).
+if [ -n "${LINPHONE_SIP_PASSWORD:-}" ]; then
+  LINPHONE_USER_ESC=$(escape_sed "${LINPHONE_SIP_USER:-1001}")
+  LINPHONE_PASS_ESC=$(escape_sed "${LINPHONE_SIP_PASSWORD}")
+  cat <<EOF >> "${TARGET}"
+
+; ------------------------------------------------------------------------------
+; Linphone Mobile App (Human Fallback & Hot-Lead Warm Transfer)
+; ------------------------------------------------------------------------------
+[${LINPHONE_USER_ESC}]
+type=endpoint
+transport=transport-udp
+context=from-linphone
+disallow=all
+allow=opus
+allow=ulaw
+allow=alaw
+auth=${LINPHONE_USER_ESC}-auth
+aors=${LINPHONE_USER_ESC}
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+dtmf_mode=rfc4733
+
+[${LINPHONE_USER_ESC}-auth]
+type=auth
+auth_type=userpass
+username=${LINPHONE_USER_ESC}
+password=${LINPHONE_PASS_ESC}
+
+[${LINPHONE_USER_ESC}]
+type=aor
+max_contacts=2
+remove_existing=yes
+qualify_frequency=30
+EOF
+fi
+
 exec asterisk -f -vvv

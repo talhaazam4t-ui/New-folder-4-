@@ -175,6 +175,10 @@ export const voiceOsApi = {
         `/admin/tenants/${encodeURIComponent(tenantId)}/prompt-setup`,
         { method: "POST", body: JSON.stringify(body) }
       ),
+    testRingLinphone: () =>
+      request<{ ringing: boolean; linphone_ext: string; room_name: string }>("/admin/linphone/test-ring", {
+        method: "POST",
+      }),
   },
   promptTemplates: {
     list: () => request<{ items: VosPromptTemplate[]; count: number }>("/prompt-templates"),

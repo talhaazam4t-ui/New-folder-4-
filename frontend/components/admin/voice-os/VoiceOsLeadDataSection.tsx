@@ -5,12 +5,15 @@ import {
   Ban,
   BookOpen,
   CheckCircle2,
+  Copy,
   Download,
   Globe,
   Layers,
   Loader2,
   MapPin,
+  MessageCircle,
   PhoneCall,
+  PhoneForwarded,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -62,15 +65,49 @@ const NICHE_PRESETS = [
   "MedSpa & Aesthetics",
   "Auto Repair Shops",
   "Plumbing Services",
+  "Chiropractors",
+  "Veterinary Clinics",
+  "Dermatology Clinics",
+  "Electrical Contractors",
+  "Garage Door Repair",
+  "Pest Control",
+  "Locksmiths",
+  "Towing Services",
+  "Landscaping & Lawn Care",
+  "Cleaning Services",
+  "Moving Companies",
+  "Insurance Agencies",
+  "Accounting & CPA Firms",
+  "Mortgage Brokers",
+  "Restaurants & Catering",
+  "Salons & Barbers",
+  "Fitness Studios & Gyms",
 ];
 
-const CITY_PRESETS = [
-  "Austin, TX",
-  "Miami, FL",
-  "Dallas, TX",
-  "Toronto, ON",
-  "Chicago, IL",
-  "Phoenix, AZ",
+// Strictly USA & Canada high-converting service cities (+1)
+const USA_CANADA_HOT_CITIES: { label: string; region: "US" | "CA" }[] = [
+  { label: "Austin, TX", region: "US" },
+  { label: "Miami, FL", region: "US" },
+  { label: "Dallas, TX", region: "US" },
+  { label: "Toronto, ON", region: "CA" },
+  { label: "Chicago, IL", region: "US" },
+  { label: "Phoenix, AZ", region: "US" },
+  { label: "Houston, TX", region: "US" },
+  { label: "Atlanta, GA", region: "US" },
+  { label: "Los Angeles, CA", region: "US" },
+  { label: "New York, NY", region: "US" },
+  { label: "Seattle, WA", region: "US" },
+  { label: "Denver, CO", region: "US" },
+  { label: "San Diego, CA", region: "US" },
+  { label: "Tampa, FL", region: "US" },
+  { label: "Orlando, FL", region: "US" },
+  { label: "Charlotte, NC", region: "US" },
+  { label: "Las Vegas, NV", region: "US" },
+  { label: "Nashville, TN", region: "US" },
+  { label: "Boston, MA", region: "US" },
+  { label: "Vancouver, BC", region: "CA" },
+  { label: "Calgary, AB", region: "CA" },
+  { label: "Montreal, QC", region: "CA" },
 ];
 
 const NICHE_CATEGORIES = [
@@ -94,13 +131,17 @@ export function VoiceOsLeadDataSection() {
   const [countryCode, setCountryCode] = useState("US");
   const [maxResults, setMaxResults] = useState(15);
   const [extractEmails, setExtractEmails] = useState(true);
+  const [showAllNiches, setShowAllNiches] = useState(false);
+  const [showAllCities, setShowAllCities] = useState(false);
 
-  // Queue state
+  // Queue & bulk selection state
   const [scraperOnline, setScraperOnline] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [ringingLinphone, setRingingLinphone] = useState(false);
   const [callingId, setCallingId] = useState<string | null>(null);
   const [leads, setLeads] = useState<VosLead[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [leadFilter, setLeadFilter] = useState<LeadFilter>("all");
   const [leadSearch, setLeadSearch] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -153,7 +194,7 @@ export function VoiceOsLeadDataSection() {
       setBattlecards((cardsDoc.battlecards as ObjectionCard[]) || []);
       setNicheHooks((hooksDoc.niches as NicheHook[]) || []);
     } catch {
-      // ignore silently if unavailable
+      // ignore silently
     } finally {
       setPlaybooksLoading(false);
     }
@@ -209,7 +250,7 @@ export function VoiceOsLeadDataSection() {
     if (!niche.trim() || !city.trim()) return;
     setSearching(true);
     setErrorMsg(null);
-    setStatusMsg("Running gosom/google-maps-scraper (Google Maps + website emails)... takes ~20-60s.");
+    setStatusMsg("Running gosom/google-maps-scraper (Google Maps + website emails)... takes ~25-55s.");
     try {
       const res = await voiceOsApi.leads.discoverGmaps({
         niche: niche.trim(),
@@ -228,6 +269,19 @@ export function VoiceOsLeadDataSection() {
       setStatusMsg(null);
     } finally {
       setSearching(false);
+    }
+  };
+
+  const handleTestRingLinphone = async () => {
+    setRingingLinphone(true);
+    setErrorMsg(null);
+    try {
+      const res = await voiceOsApi.admin.testRingLinphone();
+      setStatusMsg(`Ringing your Linphone Mobile App (Extension ${res.linphone_ext}) in room ${res.room_name}!`);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to ring Linphone extension 1001");
+    } finally {
+      setRingingLinphone(false);
     }
   };
 
@@ -252,7 +306,7 @@ export function VoiceOsLeadDataSection() {
         whatsapp_contact_number: whatsappLine.trim() || "03238300330 (+92 323 8300330)",
       });
       setStatusMsg(
-        `Live AI Closer call dispatched to ${reviewLead.business_name} (${res.phone_e164}) in room ${res.room_name}.`
+        `Live AI Closer call dispatched to ${reviewLead.business_name} (${res.phone_e164}). Warm transfer to Linphone Ext 1001 armed!`
       );
       setReviewLead(null);
       await loadLeadsData();
@@ -277,10 +331,44 @@ export function VoiceOsLeadDataSection() {
     }
   };
 
-  const handleExportCsv = () => {
-    if (filteredLeads.length === 0) return;
+  const handleBulkDnc = async () => {
+    const targets = leads.filter((l) => selectedIds.includes(l.id) && !l.dnc_flag);
+    if (targets.length === 0) return;
+    setErrorMsg(null);
+    for (const l of targets) {
+      await voiceOsApi.leads.addDnc({
+        phone_e164: l.phone_e164,
+        reason: "Bulk DNC from Admin Lead Queue",
+        source: "manual_admin",
+      });
+    }
+    setSelectedIds([]);
+    setStatusMsg(`${targets.length} numbers added to Do-Not-Call registry.`);
+    await loadLeadsData();
+  };
+
+  const handleCopy = (val: string, label: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(val);
+      setStatusMsg(`Copied ${label}: ${val}`);
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAllVisible = () => {
+    const visibleIds = filteredLeads.slice(0, 60).map((l) => l.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+    setSelectedIds(allSelected ? [] : visibleIds);
+  };
+
+  const handleExportCsv = (onlySelected = false) => {
+    const source = onlySelected ? leads.filter((l) => selectedIds.includes(l.id)) : filteredLeads;
+    if (source.length === 0) return;
     const headers = ["business_name", "phone_e164", "email", "website_url", "category", "city", "status"];
-    const rows = filteredLeads.map((l) =>
+    const rows = source.map((l) =>
       [l.business_name, l.phone_e164, l.email || "", l.website_url || "", l.category || "", l.city || "", l.status]
         .map((val) => `"${String(val).replace(/"/g, '""')}"`)
         .join(",")
@@ -294,9 +382,12 @@ export function VoiceOsLeadDataSection() {
     URL.revokeObjectURL(url);
   };
 
+  const visibleNiches = showAllNiches ? NICHE_PRESETS : NICHE_PRESETS.slice(0, 8);
+  const visibleCities = showAllCities ? USA_CANADA_HOT_CITIES : USA_CANADA_HOT_CITIES.slice(0, 8);
+
   return (
     <div className="space-y-5">
-      {/* Top Sub-View Switcher */}
+      {/* Top Sub-View Switcher + Linphone Human Fallback Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-3">
         <div className="flex flex-wrap gap-1.5">
           <button
@@ -337,17 +428,29 @@ export function VoiceOsLeadDataSection() {
           </button>
         </div>
 
-        <span
-          className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase border ${
-            scraperOnline === true
-              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-              : scraperOnline === false
-              ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
-              : "bg-slate-800 text-slate-400 border-slate-700"
-          }`}
-        >
-          {scraperOnline === true ? "gosom Engine Online" : scraperOnline === false ? "Engine Offline" : "Checking..."}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleTestRingLinphone()}
+            disabled={ringingLinphone}
+            title="Test ring your Linphone Mobile App (Extension 1001)"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+          >
+            {ringingLinphone ? <Loader2 className="h-3 w-3 animate-spin" /> : <PhoneForwarded className="h-3 w-3" />}
+            Test Ring Linphone (1001)
+          </button>
+          <span
+            className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase border ${
+              scraperOnline === true
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                : scraperOnline === false
+                ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                : "bg-slate-800 text-slate-400 border-slate-700"
+            }`}
+          >
+            {scraperOnline === true ? "gosom Engine Online" : scraperOnline === false ? "Engine Offline" : "Checking..."}
+          </span>
+        </div>
       </div>
 
       {/* SUB-VIEW 1: FIND & CALL LEADS */}
@@ -358,10 +461,10 @@ export function VoiceOsLeadDataSection() {
               <div>
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-emerald-400" />
-                  1-Click Google Maps Lead Finder
+                  1-Click USA &amp; Canada Google Maps Lead Finder
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Select a preset niche &amp; city (or type your own) to pull verified phones, websites &amp; emails ($0 API cost).
+                  25 High-ROI Niches &amp; 22 Hot USA/Canada Cities (+1) — pulls verified phones, websites &amp; emails ($0 API cost). Hot leads warm-transfer live to your Linphone Ext 1001.
                 </p>
               </div>
               <button
@@ -375,11 +478,13 @@ export function VoiceOsLeadDataSection() {
               </button>
             </div>
 
-            {/* 1-Click Niche & City Chips */}
-            <div className="space-y-2">
+            {/* 1-Click Niche & USA/Canada City Chips */}
+            <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase text-slate-500 mr-1">Niches:</span>
-                {NICHE_PRESETS.map((preset) => (
+                <span className="text-[10px] font-bold uppercase text-slate-500 mr-1">
+                  Niches ({NICHE_PRESETS.length}):
+                </span>
+                {visibleNiches.map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -393,26 +498,43 @@ export function VoiceOsLeadDataSection() {
                     {preset}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setShowAllNiches((v) => !v)}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-emerald-400 hover:underline"
+                >
+                  {showAllNiches ? "Show Less" : `+${NICHE_PRESETS.length - 8} More`}
+                </button>
               </div>
+
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase text-slate-500 mr-1">Cities:</span>
-                {CITY_PRESETS.map((c) => (
+                <span className="text-[10px] font-bold uppercase text-slate-500 mr-1">
+                  USA &amp; Canada Hot Cities ({USA_CANADA_HOT_CITIES.length}):
+                </span>
+                {visibleCities.map((c) => (
                   <button
-                    key={c}
+                    key={c.label}
                     type="button"
                     onClick={() => {
-                      setCity(c);
-                      setCountryCode(c.includes(", ON") ? "CA" : "US");
+                      setCity(c.label);
+                      setCountryCode(c.region);
                     }}
                     className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                      city === c
+                      city === c.label
                         ? "bg-sky-600/25 text-sky-300 border border-sky-500/40"
                         : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
                     }`}
                   >
-                    {c}
+                    {c.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setShowAllCities((v) => !v)}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-sky-400 hover:underline"
+                >
+                  {showAllCities ? "Show Less" : `+${USA_CANADA_HOT_CITIES.length - 8} More`}
+                </button>
               </div>
             </div>
 
@@ -428,17 +550,17 @@ export function VoiceOsLeadDataSection() {
                 />
               </div>
               <div className="md:col-span-4">
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">Target City &amp; State</label>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1">USA / Canada City &amp; State</label>
                 <input
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Austin, TX"
+                  placeholder="e.g. Austin, TX or Toronto, ON"
                   className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
                   required
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">Region</label>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1">Country (+1)</label>
                 <select
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
@@ -446,9 +568,6 @@ export function VoiceOsLeadDataSection() {
                 >
                   <option value="US">USA (+1)</option>
                   <option value="CA">Canada (+1)</option>
-                  <option value="GB">UK (+44)</option>
-                  <option value="AE">UAE (+971)</option>
-                  <option value="AU">Australia (+61)</option>
                 </select>
               </div>
               <div className="md:col-span-2">
@@ -496,7 +615,7 @@ export function VoiceOsLeadDataSection() {
             )}
           </div>
 
-          {/* Lead Queue with Smart Filters + CSV Export */}
+          {/* Lead Queue with Bulk Actions, Smart Filters & Copy/WhatsApp Utilities */}
           <div className="rounded-xl border border-slate-800 bg-slate-950 overflow-hidden">
             <div className="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -530,7 +649,27 @@ export function VoiceOsLeadDataSection() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedIds.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleBulkDnc()}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-red-300 hover:bg-red-500/20"
+                    >
+                      <Ban className="h-3 w-3" />
+                      Bulk DNC ({selectedIds.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExportCsv(true)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                    >
+                      <Download className="h-3 w-3" />
+                      Export Selected ({selectedIds.length})
+                    </button>
+                  </>
+                )}
                 <input
                   value={leadSearch}
                   onChange={(e) => setLeadSearch(e.target.value)}
@@ -539,7 +678,7 @@ export function VoiceOsLeadDataSection() {
                 />
                 <button
                   type="button"
-                  onClick={handleExportCsv}
+                  onClick={() => handleExportCsv(false)}
                   disabled={filteredLeads.length === 0}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white disabled:opacity-40"
                 >
@@ -553,6 +692,17 @@ export function VoiceOsLeadDataSection() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-900/80 text-[11px] uppercase text-slate-400 border-b border-slate-800">
                   <tr>
+                    <th className="px-3 py-2.5 w-8">
+                      <input
+                        type="checkbox"
+                        checked={
+                          filteredLeads.slice(0, 60).length > 0 &&
+                          filteredLeads.slice(0, 60).every((l) => selectedIds.includes(l.id))
+                        }
+                        onChange={toggleSelectAllVisible}
+                        className="rounded border-slate-700 bg-slate-900 text-emerald-500"
+                      />
+                    </th>
                     <th className="px-4 py-2.5">Business</th>
                     <th className="px-4 py-2.5">Phone &amp; Email</th>
                     <th className="px-4 py-2.5">Category &amp; City</th>
@@ -563,77 +713,124 @@ export function VoiceOsLeadDataSection() {
                 <tbody className="divide-y divide-slate-800/70">
                   {filteredLeads.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                        No matching leads. Click a Niche + City chip above and hit &quot;Find Verified Leads&quot;.
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                        No matching leads. Click a Niche + USA/Canada City chip above and hit &quot;Find Verified Leads&quot;.
                       </td>
                     </tr>
                   ) : (
-                    filteredLeads.slice(0, 60).map((lead) => (
-                      <tr key={lead.id} className="hover:bg-slate-900/40">
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-white">{lead.business_name}</div>
-                          {lead.website_url && (
-                            <a
-                              href={lead.website_url.startsWith("http") ? lead.website_url : `https://${lead.website_url}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:underline mt-0.5"
-                            >
-                              <Globe className="h-3 w-3" />
-                              {lead.website_url.replace(/^https?:\/\//, "").slice(0, 32)}
-                            </a>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-slate-200">
-                          <div>{lead.phone_e164}</div>
-                          {lead.email && <div className="text-slate-400 font-sans">{lead.email}</div>}
-                        </td>
-                        <td className="px-4 py-3 text-slate-300">
-                          <div>{lead.category || "Local Business"}</div>
-                          <div className="text-[11px] text-slate-500">{lead.city || "—"}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                              lead.dnc_flag
-                                ? "bg-red-500/15 text-red-300"
-                                : lead.status === "new"
-                                ? "bg-sky-500/15 text-sky-300"
-                                : "bg-emerald-500/15 text-emerald-300"
-                            }`}
-                          >
-                            {lead.dnc_flag ? "DNC" : lead.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={callingId === lead.id || lead.dnc_flag || !lead.phone_e164?.startsWith("+1")}
-                              onClick={() => openReviewModal(lead)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white disabled:opacity-40"
-                            >
-                              {callingId === lead.id ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                <PhoneCall className="h-3 w-3" />
-                              )}
-                              Review &amp; Call
-                            </button>
-                            {!lead.dnc_flag && (
+                    filteredLeads.slice(0, 60).map((lead) => {
+                      const cleanWaDigits = (lead.phone_e164 || "").replace(/\D+/g, "");
+                      return (
+                        <tr key={lead.id} className="hover:bg-slate-900/40">
+                          <td className="px-3 py-3">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(lead.id)}
+                              onChange={() => toggleSelect(lead.id)}
+                              className="rounded border-slate-700 bg-slate-900 text-emerald-500"
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-semibold text-white">{lead.business_name}</div>
+                            {lead.website_url && (
+                              <a
+                                href={lead.website_url.startsWith("http") ? lead.website_url : `https://${lead.website_url}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:underline mt-0.5"
+                              >
+                                <Globe className="h-3 w-3" />
+                                {lead.website_url.replace(/^https?:\/\//, "").slice(0, 32)}
+                              </a>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] text-slate-200 space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span>{lead.phone_e164}</span>
                               <button
                                 type="button"
-                                title="Add to Do-Not-Call Registry"
-                                onClick={() => void handleQuickDnc(lead)}
-                                className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:border-red-500/40 hover:text-red-300"
+                                title="Copy phone"
+                                onClick={() => handleCopy(lead.phone_e164, "phone")}
+                                className="text-slate-500 hover:text-emerald-300"
                               >
-                                <Ban className="h-3.5 w-3.5" />
+                                <Copy className="h-3 w-3" />
                               </button>
+                            </div>
+                            {lead.email && (
+                              <div className="flex items-center gap-1.5 text-slate-400 font-sans">
+                                <span>{lead.email}</span>
+                                <button
+                                  type="button"
+                                  title="Copy email"
+                                  onClick={() => handleCopy(lead.email || "", "email")}
+                                  className="text-slate-500 hover:text-emerald-300"
+                                >
+                                  <Copy className="h-3 w-3" />
+                                </button>
+                              </div>
                             )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                          </td>
+                          <td className="px-4 py-3 text-slate-300">
+                            <div>{lead.category || "Local Business"}</div>
+                            <div className="text-[11px] text-slate-500">{lead.city || "—"}</div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                                lead.dnc_flag
+                                  ? "bg-red-500/15 text-red-300"
+                                  : lead.status === "new"
+                                  ? "bg-sky-500/15 text-sky-300"
+                                  : "bg-emerald-500/15 text-emerald-300"
+                              }`}
+                            >
+                              {lead.dnc_flag ? "DNC" : lead.status}
+                            </span>
+                            {lead.call_outcome && (
+                              <div className="text-[10px] text-slate-500 mt-0.5">{lead.call_outcome}</div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={callingId === lead.id || lead.dnc_flag || !lead.phone_e164?.startsWith("+1")}
+                                onClick={() => openReviewModal(lead)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white disabled:opacity-40"
+                              >
+                                {callingId === lead.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <PhoneCall className="h-3 w-3" />
+                                )}
+                                Review &amp; Call
+                              </button>
+                              {cleanWaDigits && (
+                                <a
+                                  href={`https://wa.me/${cleanWaDigits}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="Open WhatsApp chat"
+                                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:border-emerald-500/40 hover:text-emerald-300"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                </a>
+                              )}
+                              {!lead.dnc_flag && (
+                                <button
+                                  type="button"
+                                  title="Add to Do-Not-Call Registry"
+                                  onClick={() => void handleQuickDnc(lead)}
+                                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:border-red-500/40 hover:text-red-300"
+                                >
+                                  <Ban className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -784,7 +981,7 @@ export function VoiceOsLeadDataSection() {
             <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
               <div>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
-                  Human Approval Gate • Live Closer Armed
+                  Human Approval Gate • Live Closer + Linphone Transfer Armed
                 </span>
                 <h3 className="text-base font-bold text-white mt-1">{reviewLead.business_name}</h3>
                 <p className="text-xs text-slate-400 font-mono">
@@ -803,7 +1000,8 @@ export function VoiceOsLeadDataSection() {
             <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-[11px] text-slate-300 flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-emerald-400 shrink-0" />
               <span>
-                Active AI Stack: <strong>SalesGPT 7-Stage Closer</strong> + <strong>12 Live Objection Battlecards</strong> + <strong>Instant DNC Guard</strong>.
+                Armed: <strong>SalesGPT 7-Stage Closer</strong> + <strong>12 Battlecards</strong> +{" "}
+                <strong>Linphone Ext 1001 Warm Transfer</strong>.
               </span>
             </div>
 
