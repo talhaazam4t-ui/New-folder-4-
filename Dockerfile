@@ -60,9 +60,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy compiled Python dependencies from backend-builder
 COPY --from=backend-builder /install /usr/local
 
-# Copy backend application, lead engine, and operational scripts
+# Copy backend application, lead engine, configs, and operational scripts
 COPY backend/app ./app
 COPY backend/lead_engine ./lead_engine
+COPY configs ./configs
 COPY scripts ./scripts
 
 # Copy compiled frontend static assets from frontend-builder into /app/static

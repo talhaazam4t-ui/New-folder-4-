@@ -19,6 +19,8 @@ from app.voice_os.services.prompt_templates import (
     BUILTIN_PROMPT_TEMPLATES,
     compile_industry_prompt,
     get_builtin_template,
+    get_niche_yaml_template,
+    load_niche_index,
     sanitize_kokoro_prompt,
 )
 
@@ -59,7 +61,33 @@ async def _fetch_template_from_db(db: SupabaseRestClient, slug: str) -> Dict[str
             return row
     except Exception:
         pass
+    niche_tpl = get_niche_yaml_template(slug)
+    if niche_tpl:
+        return niche_tpl
     return get_builtin_template(slug)
+
+
+@router.get("/prompt-templates/niches")
+async def list_niche_yaml_templates(
+    category: Optional[str] = None,
+    q: Optional[str] = None,
+    limit: int = 100,
+    _auth: VosAuthContext = Depends(get_vos_current_user),
+) -> Dict[str, Any]:
+    """List modular LiveKit Voice AI niche YAML templates from configs/niches_index.json."""
+    items = load_niche_index()
+    if category:
+        cat_clean = category.strip().lower()
+        items = [i for i in items if i.get("category", "").lower() == cat_clean]
+    if q:
+        q_clean = q.strip().lower()
+        items = [
+            i
+            for i in items
+            if q_clean in i.get("niche_name", "").lower() or q_clean in i.get("slug", "").lower()
+        ]
+    bounded = items[: max(1, min(limit, 1000))]
+    return {"items": bounded, "count": len(bounded), "total_available": len(items)}
 
 
 @router.get("/prompt-templates")

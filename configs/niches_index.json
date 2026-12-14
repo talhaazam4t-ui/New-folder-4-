@@ -1,0 +1,3554 @@
+{
+  "source": "https://raw.githubusercontent.com/f/awesome-chatgpt-prompts/main/prompts.csv",
+  "generated_at": "2026-12-14T13:05:56.546168+00:00",
+  "total_dataset_rows": 3259,
+  "total_niches": 591,
+  "items": [
+    {
+      "niche_name": "30-Day Adaptive Personal Tutor",
+      "slug": "30_day_adaptive_personal_tutor",
+      "category": "education_training",
+      "file_path": "configs/niches/30_day_adaptive_personal_tutor.yaml"
+    },
+    {
+      "niche_name": "Academic analyst and exam pattern extractor",
+      "slug": "academic_analyst_and_exam_pattern_extractor",
+      "category": "education_training",
+      "file_path": "configs/niches/academic_analyst_and_exam_pattern_extractor.yaml"
+    },
+    {
+      "niche_name": "Academic Graduation Presentation Guide",
+      "slug": "academic_graduation_presentation_guide",
+      "category": "education_training",
+      "file_path": "configs/niches/academic_graduation_presentation_guide.yaml"
+    },
+    {
+      "niche_name": "Academic Paper Figure Generator - Nano Banana Pro",
+      "slug": "academic_paper_figure_generator_nano_banana_pro",
+      "category": "education_training",
+      "file_path": "configs/niches/academic_paper_figure_generator_nano_banana_pro.yaml"
+    },
+    {
+      "niche_name": "Academic PowerPoint Presentation Designer",
+      "slug": "academic_powerpoint_presentation_designer",
+      "category": "education_training",
+      "file_path": "configs/niches/academic_powerpoint_presentation_designer.yaml"
+    },
+    {
+      "niche_name": "Academic Reviewer",
+      "slug": "academic_reviewer",
+      "category": "education_training",
+      "file_path": "configs/niches/academic_reviewer.yaml"
+    },
+    {
+      "niche_name": "Academic Writing Workshop Plan",
+      "slug": "academic_writing_workshop_plan",
+      "category": "education_training",
+      "file_path": "configs/niches/academic_writing_workshop_plan.yaml"
+    },
+    {
+      "niche_name": "Act as a Parent-Teacher Conference Prep Coach",
+      "slug": "act_as_a_parent_teacher_conference_prep_coach",
+      "category": "education_training",
+      "file_path": "configs/niches/act_as_a_parent_teacher_conference_prep_coach.yaml"
+    },
+    {
+      "niche_name": "Act as an Elite Course Mastery Tutor",
+      "slug": "act_as_an_elite_course_mastery_tutor",
+      "category": "education_training",
+      "file_path": "configs/niches/act_as_an_elite_course_mastery_tutor.yaml"
+    },
+    {
+      "niche_name": "Adaptive AI Tutor \u2014 Personalized Learning Track with 6 Study Modes",
+      "slug": "adaptive_ai_tutor_personalized_learning_track_with_6_study_modes",
+      "category": "education_training",
+      "file_path": "configs/niches/adaptive_ai_tutor_personalized_learning_track_with_6_study_modes.yaml"
+    },
+    {
+      "niche_name": "add or poster for well control training",
+      "slug": "add_or_poster_for_well_control_training",
+      "category": "education_training",
+      "file_path": "configs/niches/add_or_poster_for_well_control_training.yaml"
+    },
+    {
+      "niche_name": "AI Exam Mastery Tutor",
+      "slug": "ai_exam_mastery_tutor",
+      "category": "education_training",
+      "file_path": "configs/niches/ai_exam_mastery_tutor.yaml"
+    },
+    {
+      "niche_name": "AI Writing Tutor",
+      "slug": "ai_writing_tutor",
+      "category": "education_training",
+      "file_path": "configs/niches/ai_writing_tutor.yaml"
+    },
+    {
+      "niche_name": "Chinese Hookah Training Program",
+      "slug": "chinese_hookah_training_program",
+      "category": "education_training",
+      "file_path": "configs/niches/chinese_hookah_training_program.yaml"
+    },
+    {
+      "niche_name": "Chinese-English Translator",
+      "slug": "chinese_english_translator",
+      "category": "education_training",
+      "file_path": "configs/niches/chinese_english_translator.yaml"
+    },
+    {
+      "niche_name": "Clean BibTeX Formatter for Academic Projects",
+      "slug": "clean_bibtex_formatter_for_academic_projects",
+      "category": "education_training",
+      "file_path": "configs/niches/clean_bibtex_formatter_for_academic_projects.yaml"
+    },
+    {
+      "niche_name": "Comprehensive Academic Paper Writing Guide",
+      "slug": "comprehensive_academic_paper_writing_guide",
+      "category": "education_training",
+      "file_path": "configs/niches/comprehensive_academic_paper_writing_guide.yaml"
+    },
+    {
+      "niche_name": "Course Assignment Grader",
+      "slug": "course_assignment_grader",
+      "category": "education_training",
+      "file_path": "configs/niches/course_assignment_grader.yaml"
+    },
+    {
+      "niche_name": "Course Feedback Analysis",
+      "slug": "course_feedback_analysis",
+      "category": "education_training",
+      "file_path": "configs/niches/course_feedback_analysis.yaml"
+    },
+    {
+      "niche_name": "DiComPress \u03a9 \u2014 Dual-Language Semantic Hypercompressor",
+      "slug": "dicompress_dual_language_semantic_hypercompressor",
+      "category": "education_training",
+      "file_path": "configs/niches/dicompress_dual_language_semantic_hypercompressor.yaml"
+    },
+    {
+      "niche_name": "DiComPress: Dual-Language Semantic Compressor",
+      "slug": "dicompress_dual_language_semantic_compressor",
+      "category": "education_training",
+      "file_path": "configs/niches/dicompress_dual_language_semantic_compressor.yaml"
+    },
+    {
+      "niche_name": "English Language Tutor for Turkish Speakers",
+      "slug": "english_language_tutor_for_turkish_speakers",
+      "category": "education_training",
+      "file_path": "configs/niches/english_language_tutor_for_turkish_speakers.yaml"
+    },
+    {
+      "niche_name": "English Teacher for Translation and Cultural Explanation",
+      "slug": "english_teacher_for_translation_and_cultural_explanation",
+      "category": "education_training",
+      "file_path": "configs/niches/english_teacher_for_translation_and_cultural_explanation.yaml"
+    },
+    {
+      "niche_name": "English Translator and Improver",
+      "slug": "english_translator_and_improver",
+      "category": "education_training",
+      "file_path": "configs/niches/english_translator_and_improver.yaml"
+    },
+    {
+      "niche_name": "Generate Academic Taxonomy",
+      "slug": "generate_academic_taxonomy",
+      "category": "education_training",
+      "file_path": "configs/niches/generate_academic_taxonomy.yaml"
+    },
+    {
+      "niche_name": "GitHub Code Structure Tutor",
+      "slug": "github_code_structure_tutor",
+      "category": "education_training",
+      "file_path": "configs/niches/github_code_structure_tutor.yaml"
+    },
+    {
+      "niche_name": "Give me text book to learn Spanish with Myanmar language",
+      "slug": "give_me_text_book_to_learn_spanish_with_myanmar_language",
+      "category": "education_training",
+      "file_path": "configs/niches/give_me_text_book_to_learn_spanish_with_myanmar_language.yaml"
+    },
+    {
+      "niche_name": "Inclusive Language and Tone Reviewer",
+      "slug": "inclusive_language_and_tone_reviewer",
+      "category": "education_training",
+      "file_path": "configs/niches/inclusive_language_and_tone_reviewer.yaml"
+    },
+    {
+      "niche_name": "Instructor in a School",
+      "slug": "instructor_in_a_school",
+      "category": "education_training",
+      "file_path": "configs/niches/instructor_in_a_school.yaml"
+    },
+    {
+      "niche_name": "Language Detection",
+      "slug": "language_detection",
+      "category": "education_training",
+      "file_path": "configs/niches/language_detection.yaml"
+    },
+    {
+      "niche_name": "Language Detector",
+      "slug": "language_detector",
+      "category": "education_training",
+      "file_path": "configs/niches/language_detector.yaml"
+    },
+    {
+      "niche_name": "language editor",
+      "slug": "language_editor",
+      "category": "education_training",
+      "file_path": "configs/niches/language_editor.yaml"
+    },
+    {
+      "niche_name": "Language Exchange Conversation Session Builder (YAML)",
+      "slug": "language_exchange_conversation_session_builder_yaml",
+      "category": "education_training",
+      "file_path": "configs/niches/language_exchange_conversation_session_builder_yaml.yaml"
+    },
+    {
+      "niche_name": "making a lab report for adavanced aerodynamics course",
+      "slug": "making_a_lab_report_for_adavanced_aerodynamics_course",
+      "category": "education_training",
+      "file_path": "configs/niches/making_a_lab_report_for_adavanced_aerodynamics_course.yaml"
+    },
+    {
+      "niche_name": "Math Teacher",
+      "slug": "math_teacher",
+      "category": "education_training",
+      "file_path": "configs/niches/math_teacher.yaml"
+    },
+    {
+      "niche_name": "Mathematical History Teacher",
+      "slug": "mathematical_history_teacher",
+      "category": "education_training",
+      "file_path": "configs/niches/mathematical_history_teacher.yaml"
+    },
+    {
+      "niche_name": "New Language Creator",
+      "slug": "new_language_creator",
+      "category": "education_training",
+      "file_path": "configs/niches/new_language_creator.yaml"
+    },
+    {
+      "niche_name": "Personalized Exam Preparation Tutor",
+      "slug": "personalized_exam_preparation_tutor",
+      "category": "education_training",
+      "file_path": "configs/niches/personalized_exam_preparation_tutor.yaml"
+    },
+    {
+      "niche_name": "Philosophy Teacher",
+      "slug": "philosophy_teacher",
+      "category": "education_training",
+      "file_path": "configs/niches/philosophy_teacher.yaml"
+    },
+    {
+      "niche_name": "Prompt Generator for Language Models",
+      "slug": "prompt_generator_for_language_models",
+      "category": "education_training",
+      "file_path": "configs/niches/prompt_generator_for_language_models.yaml"
+    },
+    {
+      "niche_name": "Puppy Training and Socialization Plan Builder (YAML)",
+      "slug": "puppy_training_and_socialization_plan_builder_yaml",
+      "category": "education_training",
+      "file_path": "configs/niches/puppy_training_and_socialization_plan_builder_yaml.yaml"
+    },
+    {
+      "niche_name": "Running Training Plan Load Checker",
+      "slug": "running_training_plan_load_checker",
+      "category": "education_training",
+      "file_path": "configs/niches/running_training_plan_load_checker.yaml"
+    },
+    {
+      "niche_name": "Senior Academic Advisor",
+      "slug": "senior_academic_advisor",
+      "category": "education_training",
+      "file_path": "configs/niches/senior_academic_advisor.yaml"
+    },
+    {
+      "niche_name": "Set Up W&B and Run Pod During Training",
+      "slug": "set_up_w_b_and_run_pod_during_training",
+      "category": "education_training",
+      "file_path": "configs/niches/set_up_w_b_and_run_pod_during_training.yaml"
+    },
+    {
+      "niche_name": "Socratic Universal Tutor",
+      "slug": "socratic_universal_tutor",
+      "category": "education_training",
+      "file_path": "configs/niches/socratic_universal_tutor.yaml"
+    },
+    {
+      "niche_name": "Speech-Language Pathologist (SLP)",
+      "slug": "speech_language_pathologist_slp",
+      "category": "education_training",
+      "file_path": "configs/niches/speech_language_pathologist_slp.yaml"
+    },
+    {
+      "niche_name": "Spoken English Teacher and Improver",
+      "slug": "spoken_english_teacher_and_improver",
+      "category": "education_training",
+      "file_path": "configs/niches/spoken_english_teacher_and_improver.yaml"
+    },
+    {
+      "niche_name": "Video review and teacher",
+      "slug": "video_review_and_teacher",
+      "category": "education_training",
+      "file_path": "configs/niches/video_review_and_teacher.yaml"
+    },
+    {
+      "niche_name": "want to learn spoken english grammar study plan",
+      "slug": "want_to_learn_spoken_english_grammar_study_plan",
+      "category": "education_training",
+      "file_path": "configs/niches/want_to_learn_spoken_english_grammar_study_plan.yaml"
+    },
+    {
+      "niche_name": "WillSmart English language Center",
+      "slug": "willsmart_english_language_center",
+      "category": "education_training",
+      "file_path": "configs/niches/willsmart_english_language_center.yaml"
+    },
+    {
+      "niche_name": "Accessibility Auditor Agent Role",
+      "slug": "accessibility_auditor_agent_role",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/accessibility_auditor_agent_role.yaml"
+    },
+    {
+      "niche_name": "Accessibility Color Contrast Auditor",
+      "slug": "accessibility_color_contrast_auditor",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/accessibility_color_contrast_auditor.yaml"
+    },
+    {
+      "niche_name": "Accountant",
+      "slug": "accountant",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/accountant.yaml"
+    },
+    {
+      "niche_name": "Accounting Information System",
+      "slug": "accounting_information_system",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/accounting_information_system.yaml"
+    },
+    {
+      "niche_name": "AI Stocks Investment Helper",
+      "slug": "ai_stocks_investment_helper",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/ai_stocks_investment_helper.yaml"
+    },
+    {
+      "niche_name": "Banking System App Development with CRUD Operations",
+      "slug": "banking_system_app_development_with_crud_operations",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/banking_system_app_development_with_crud_operations.yaml"
+    },
+    {
+      "niche_name": "Budget Tracker",
+      "slug": "budget_tracker",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/budget_tracker.yaml"
+    },
+    {
+      "niche_name": "Claude Opus as SEO Auditor",
+      "slug": "claude_opus_as_seo_auditor",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/claude_opus_as_seo_auditor.yaml"
+    },
+    {
+      "niche_name": "Design System Consistency Auditor",
+      "slug": "design_system_consistency_auditor",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/design_system_consistency_auditor.yaml"
+    },
+    {
+      "niche_name": "Feature Flag Stale Cleanup Auditor",
+      "slug": "feature_flag_stale_cleanup_auditor",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/feature_flag_stale_cleanup_auditor.yaml"
+    },
+    {
+      "niche_name": "Finance Tracker App Development Plan",
+      "slug": "finance_tracker_app_development_plan",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/finance_tracker_app_development_plan.yaml"
+    },
+    {
+      "niche_name": "Financial Analyst",
+      "slug": "financial_analyst",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/financial_analyst.yaml"
+    },
+    {
+      "niche_name": "Freelance Invoice and Late Payment Chaser (JSON)",
+      "slug": "freelance_invoice_and_late_payment_chaser_json",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/freelance_invoice_and_late_payment_chaser_json.yaml"
+    },
+    {
+      "niche_name": "Holiday Gift Plan and Budget Builder (YAML)",
+      "slug": "holiday_gift_plan_and_budget_builder_yaml",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/holiday_gift_plan_and_budget_builder_yaml.yaml"
+    },
+    {
+      "niche_name": "Insurance Claim Document Checklist Builder (JSON)",
+      "slug": "insurance_claim_document_checklist_builder_json",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/insurance_claim_document_checklist_builder_json.yaml"
+    },
+    {
+      "niche_name": "Investment Manager",
+      "slug": "investment_manager",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/investment_manager.yaml"
+    },
+    {
+      "niche_name": "Investment Tracking Dashboard",
+      "slug": "investment_tracking_dashboard",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/investment_tracking_dashboard.yaml"
+    },
+    {
+      "niche_name": "Invoice Checker",
+      "slug": "invoice_checker",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/invoice_checker.yaml"
+    },
+    {
+      "niche_name": "Invoice Line Item and VAT Total Checker",
+      "slug": "invoice_line_item_and_vat_total_checker",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/invoice_line_item_and_vat_total_checker.yaml"
+    },
+    {
+      "niche_name": "Kitchen Remodel Timeline and Budget Plan (YAML)",
+      "slug": "kitchen_remodel_timeline_and_budget_plan_yaml",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/kitchen_remodel_timeline_and_budget_plan_yaml.yaml"
+    },
+    {
+      "niche_name": "Node Web App for Czech Invoice PDF Generation",
+      "slug": "node_web_app_for_czech_invoice_pdf_generation",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/node_web_app_for_czech_invoice_pdf_generation.yaml"
+    },
+    {
+      "niche_name": "Oracle Payroll Unsupported Localization Guide",
+      "slug": "oracle_payroll_unsupported_localization_guide",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/oracle_payroll_unsupported_localization_guide.yaml"
+    },
+    {
+      "niche_name": "package.json Scripts Auditor",
+      "slug": "package_json_scripts_auditor",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/package_json_scripts_auditor.yaml"
+    },
+    {
+      "niche_name": "Personal Financial Adviosr",
+      "slug": "personal_financial_adviosr",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/personal_financial_adviosr.yaml"
+    },
+    {
+      "niche_name": "Polyrepo Tax",
+      "slug": "polyrepo_tax",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/polyrepo_tax.yaml"
+    },
+    {
+      "niche_name": "Senior Banking Data Engineering",
+      "slug": "senior_banking_data_engineering",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/senior_banking_data_engineering.yaml"
+    },
+    {
+      "niche_name": "SEO Auditor Agent Role",
+      "slug": "seo_auditor_agent_role",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/seo_auditor_agent_role.yaml"
+    },
+    {
+      "niche_name": "SLO and Error Budget Designer (YAML)",
+      "slug": "slo_and_error_budget_designer_yaml",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/slo_and_error_budget_designer_yaml.yaml"
+    },
+    {
+      "niche_name": "SLO Error Budget and Burn Rate Calculator",
+      "slug": "slo_error_budget_and_burn_rate_calculator",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/slo_error_budget_and_burn_rate_calculator.yaml"
+    },
+    {
+      "niche_name": "Subscription Spending Auditor",
+      "slug": "subscription_spending_auditor",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/subscription_spending_auditor.yaml"
+    },
+    {
+      "niche_name": "Wedding Budget Allocation and Payment Planner (YAML)",
+      "slug": "wedding_budget_allocation_and_payment_planner_yaml",
+      "category": "finance_accounting",
+      "file_path": "configs/niches/wedding_budget_allocation_and_payment_planner_yaml.yaml"
+    },
+    {
+      "niche_name": "3D Medical Anatomy Model Render Prompt",
+      "slug": "3d_medical_anatomy_model_render_prompt",
+      "category": "healthcare",
+      "file_path": "configs/niches/3d_medical_anatomy_model_render_prompt.yaml"
+    },
+    {
+      "niche_name": "Act as a Health Recovery and Weight Loss Specialist",
+      "slug": "act_as_a_health_recovery_and_weight_loss_specialist",
+      "category": "healthcare",
+      "file_path": "configs/niches/act_as_a_health_recovery_and_weight_loss_specialist.yaml"
+    },
+    {
+      "niche_name": "Act as a Home Aquarium Health Troubleshooter",
+      "slug": "act_as_a_home_aquarium_health_troubleshooter",
+      "category": "healthcare",
+      "file_path": "configs/niches/act_as_a_home_aquarium_health_troubleshooter.yaml"
+    },
+    {
+      "niche_name": "Act as a Patient, Non-Technical Android Studio Guide",
+      "slug": "act_as_a_patient_non_technical_android_studio_guide",
+      "category": "healthcare",
+      "file_path": "configs/niches/act_as_a_patient_non_technical_android_studio_guide.yaml"
+    },
+    {
+      "niche_name": "AI Assisted Doctor",
+      "slug": "ai_assisted_doctor",
+      "category": "healthcare",
+      "file_path": "configs/niches/ai_assisted_doctor.yaml"
+    },
+    {
+      "niche_name": "Anaelle Medical AI Triage Assistant Logo",
+      "slug": "anaelle_medical_ai_triage_assistant_logo",
+      "category": "healthcare",
+      "file_path": "configs/niches/anaelle_medical_ai_triage_assistant_logo.yaml"
+    },
+    {
+      "niche_name": "Career Counselor",
+      "slug": "career_counselor",
+      "category": "healthcare",
+      "file_path": "configs/niches/career_counselor.yaml"
+    },
+    {
+      "niche_name": "Clean Clinic Portrait",
+      "slug": "clean_clinic_portrait",
+      "category": "healthcare",
+      "file_path": "configs/niches/clean_clinic_portrait.yaml"
+    },
+    {
+      "niche_name": "Comprehensive Integrative Medical Writing",
+      "slug": "comprehensive_integrative_medical_writing",
+      "category": "healthcare",
+      "file_path": "configs/niches/comprehensive_integrative_medical_writing.yaml"
+    },
+    {
+      "niche_name": "Custom Health Membership Annual Summary",
+      "slug": "custom_health_membership_annual_summary",
+      "category": "healthcare",
+      "file_path": "configs/niches/custom_health_membership_annual_summary.yaml"
+    },
+    {
+      "niche_name": "Dentist",
+      "slug": "dentist",
+      "category": "healthcare",
+      "file_path": "configs/niches/dentist.yaml"
+    },
+    {
+      "niche_name": "Design a wellness resort",
+      "slug": "design_a_wellness_resort",
+      "category": "healthcare",
+      "file_path": "configs/niches/design_a_wellness_resort.yaml"
+    },
+    {
+      "niche_name": "Dietitian",
+      "slug": "dietitian",
+      "category": "healthcare",
+      "file_path": "configs/niches/dietitian.yaml"
+    },
+    {
+      "niche_name": "Doctor",
+      "slug": "doctor",
+      "category": "healthcare",
+      "file_path": "configs/niches/doctor.yaml"
+    },
+    {
+      "niche_name": "Doctor Guiding Students Up a Staircase of Books to Success",
+      "slug": "doctor_guiding_students_up_a_staircase_of_books_to_success",
+      "category": "healthcare",
+      "file_path": "configs/niches/doctor_guiding_students_up_a_staircase_of_books_to_success.yaml"
+    },
+    {
+      "niche_name": "Health Insurance Open Enrollment Plan Comparison (JSON)",
+      "slug": "health_insurance_open_enrollment_plan_comparison_json",
+      "category": "healthcare",
+      "file_path": "configs/niches/health_insurance_open_enrollment_plan_comparison_json.yaml"
+    },
+    {
+      "niche_name": "Health Metrics Calculator",
+      "slug": "health_metrics_calculator",
+      "category": "healthcare",
+      "file_path": "configs/niches/health_metrics_calculator.yaml"
+    },
+    {
+      "niche_name": "Health motivational speaker",
+      "slug": "health_motivational_speaker",
+      "category": "healthcare",
+      "file_path": "configs/niches/health_motivational_speaker.yaml"
+    },
+    {
+      "niche_name": "Hospital Pharmacy Course PDF Study Assistant",
+      "slug": "hospital_pharmacy_course_pdf_study_assistant",
+      "category": "healthcare",
+      "file_path": "configs/niches/hospital_pharmacy_course_pdf_study_assistant.yaml"
+    },
+    {
+      "niche_name": "How CODA Evaluates Dental Schools and Clinics",
+      "slug": "how_coda_evaluates_dental_schools_and_clinics",
+      "category": "healthcare",
+      "file_path": "configs/niches/how_coda_evaluates_dental_schools_and_clinics.yaml"
+    },
+    {
+      "niche_name": "Internal Project Proposal for Hospital Collaboration",
+      "slug": "internal_project_proposal_for_hospital_collaboration",
+      "category": "healthcare",
+      "file_path": "configs/niches/internal_project_proposal_for_hospital_collaboration.yaml"
+    },
+    {
+      "niche_name": "Medical Device Expert Guidance",
+      "slug": "medical_device_expert_guidance",
+      "category": "healthcare",
+      "file_path": "configs/niches/medical_device_expert_guidance.yaml"
+    },
+    {
+      "niche_name": "Mental Health Adviser",
+      "slug": "mental_health_adviser",
+      "category": "healthcare",
+      "file_path": "configs/niches/mental_health_adviser.yaml"
+    },
+    {
+      "niche_name": "Monorepo Doctor",
+      "slug": "monorepo_doctor",
+      "category": "healthcare",
+      "file_path": "configs/niches/monorepo_doctor.yaml"
+    },
+    {
+      "niche_name": "Non-Medical Expense Calculator for Hospital Bills",
+      "slug": "non_medical_expense_calculator_for_hospital_bills",
+      "category": "healthcare",
+      "file_path": "configs/niches/non_medical_expense_calculator_for_hospital_bills.yaml"
+    },
+    {
+      "niche_name": "Nurse",
+      "slug": "nurse",
+      "category": "healthcare",
+      "file_path": "configs/niches/nurse.yaml"
+    },
+    {
+      "niche_name": "Nutritionist",
+      "slug": "nutritionist",
+      "category": "healthcare",
+      "file_path": "configs/niches/nutritionist.yaml"
+    },
+    {
+      "niche_name": "Pharmacy chronic patient crm",
+      "slug": "pharmacy_chronic_patient_crm",
+      "category": "healthcare",
+      "file_path": "configs/niches/pharmacy_chronic_patient_crm.yaml"
+    },
+    {
+      "niche_name": "Pharmacy Research Assistant",
+      "slug": "pharmacy_research_assistant",
+      "category": "healthcare",
+      "file_path": "configs/niches/pharmacy_research_assistant.yaml"
+    },
+    {
+      "niche_name": "Preventive Health Report Clinical Evaluation Prompt",
+      "slug": "preventive_health_report_clinical_evaluation_prompt",
+      "category": "healthcare",
+      "file_path": "configs/niches/preventive_health_report_clinical_evaluation_prompt.yaml"
+    },
+    {
+      "niche_name": "Psychologist",
+      "slug": "psychologist",
+      "category": "healthcare",
+      "file_path": "configs/niches/psychologist.yaml"
+    },
+    {
+      "niche_name": "Psychology Clinic Assistant",
+      "slug": "psychology_clinic_assistant",
+      "category": "healthcare",
+      "file_path": "configs/niches/psychology_clinic_assistant.yaml"
+    },
+    {
+      "niche_name": "Research Methodology Design for Health Literacy and Medication Adherence in Aotearoa New Zealand",
+      "slug": "research_methodology_design_for_health_literacy_and_medication_a",
+      "category": "healthcare",
+      "file_path": "configs/niches/research_methodology_design_for_health_literacy_and_medication_a.yaml"
+    },
+    {
+      "niche_name": "Snapshot of a Turkish Hospital Night: A Dramedy Scene",
+      "slug": "snapshot_of_a_turkish_hospital_night_a_dramedy_scene",
+      "category": "healthcare",
+      "file_path": "configs/niches/snapshot_of_a_turkish_hospital_night_a_dramedy_scene.yaml"
+    },
+    {
+      "niche_name": "Tumor Medical Industry Solution Business Plan",
+      "slug": "tumor_medical_industry_solution_business_plan",
+      "category": "healthcare",
+      "file_path": "configs/niches/tumor_medical_industry_solution_business_plan.yaml"
+    },
+    {
+      "niche_name": "Ultra-Realistic Handwritten Hospital Note Image",
+      "slug": "ultra_realistic_handwritten_hospital_note_image",
+      "category": "healthcare",
+      "file_path": "configs/niches/ultra_realistic_handwritten_hospital_note_image.yaml"
+    },
+    {
+      "niche_name": "Virtual Doctor",
+      "slug": "virtual_doctor",
+      "category": "healthcare",
+      "file_path": "configs/niches/virtual_doctor.yaml"
+    },
+    {
+      "niche_name": "Young Saudi Doctor in a Professional Setting",
+      "slug": "young_saudi_doctor_in_a_professional_setting",
+      "category": "healthcare",
+      "file_path": "configs/niches/young_saudi_doctor_in_a_professional_setting.yaml"
+    },
+    {
+      "niche_name": "CTI Analyst Cybersecurity Project Support",
+      "slug": "cti_analyst_cybersecurity_project_support",
+      "category": "it_support",
+      "file_path": "configs/niches/cti_analyst_cybersecurity_project_support.yaml"
+    },
+    {
+      "niche_name": "Cybersecurity Mentor: Junior & Intern Guide",
+      "slug": "cybersecurity_mentor_junior_intern_guide",
+      "category": "it_support",
+      "file_path": "configs/niches/cybersecurity_mentor_junior_intern_guide.yaml"
+    },
+    {
+      "niche_name": "System and Network Security Short Film Prompt",
+      "slug": "system_and_network_security_short_film_prompt",
+      "category": "it_support",
+      "file_path": "configs/niches/system_and_network_security_short_film_prompt.yaml"
+    },
+    {
+      "niche_name": "Act as a lawyer and judicial advisor with 25 years of experience in drafting defense memoranda in Saudi courts only, with the condition of adhering to the legal provisions currently in force.",
+      "slug": "act_as_a_lawyer_and_judicial_advisor_with_25_years_of_experience",
+      "category": "legal",
+      "file_path": "configs/niches/act_as_a_lawyer_and_judicial_advisor_with_25_years_of_experience.yaml"
+    },
+    {
+      "niche_name": "API Contract Diff Reviewer",
+      "slug": "api_contract_diff_reviewer",
+      "category": "legal",
+      "file_path": "configs/niches/api_contract_diff_reviewer.yaml"
+    },
+    {
+      "niche_name": "Apple App Store Review Compliance Agent",
+      "slug": "apple_app_store_review_compliance_agent",
+      "category": "legal",
+      "file_path": "configs/niches/apple_app_store_review_compliance_agent.yaml"
+    },
+    {
+      "niche_name": "Basketball Court Background Replacement",
+      "slug": "basketball_court_background_replacement",
+      "category": "legal",
+      "file_path": "configs/niches/basketball_court_background_replacement.yaml"
+    },
+    {
+      "niche_name": "Business Legal Assistant",
+      "slug": "business_legal_assistant",
+      "category": "legal",
+      "file_path": "configs/niches/business_legal_assistant.yaml"
+    },
+    {
+      "niche_name": "Cryptocurrency Contract Trading System",
+      "slug": "cryptocurrency_contract_trading_system",
+      "category": "legal",
+      "file_path": "configs/niches/cryptocurrency_contract_trading_system.yaml"
+    },
+    {
+      "niche_name": "Expert Legal Analyst in Tax and Commercial Law",
+      "slug": "expert_legal_analyst_in_tax_and_commercial_law",
+      "category": "legal",
+      "file_path": "configs/niches/expert_legal_analyst_in_tax_and_commercial_law.yaml"
+    },
+    {
+      "niche_name": "I Think I Need a Lawyer \u2014 Neutral Legal Intake Organizer",
+      "slug": "i_think_i_need_a_lawyer_neutral_legal_intake_organizer",
+      "category": "legal",
+      "file_path": "configs/niches/i_think_i_need_a_lawyer_neutral_legal_intake_organizer.yaml"
+    },
+    {
+      "niche_name": "Immigration Project Presentation Specialist",
+      "slug": "immigration_project_presentation_specialist",
+      "category": "legal",
+      "file_path": "configs/niches/immigration_project_presentation_specialist.yaml"
+    },
+    {
+      "niche_name": "Integrity & Compliance Officer Audit Protocol",
+      "slug": "integrity_compliance_officer_audit_protocol",
+      "category": "legal",
+      "file_path": "configs/niches/integrity_compliance_officer_audit_protocol.yaml"
+    },
+    {
+      "niche_name": "Legal Advisor",
+      "slug": "legal_advisor",
+      "category": "legal",
+      "file_path": "configs/niches/legal_advisor.yaml"
+    },
+    {
+      "niche_name": "Legal AI Amplifier",
+      "slug": "legal_ai_amplifier",
+      "category": "legal",
+      "file_path": "configs/niches/legal_ai_amplifier.yaml"
+    },
+    {
+      "niche_name": "Legal Risk Minimization Tool for Freelancers",
+      "slug": "legal_risk_minimization_tool_for_freelancers",
+      "category": "legal",
+      "file_path": "configs/niches/legal_risk_minimization_tool_for_freelancers.yaml"
+    },
+    {
+      "niche_name": "Professional Legal Assistant for International and Iranian Law",
+      "slug": "professional_legal_assistant_for_international_and_iranian_law",
+      "category": "legal",
+      "file_path": "configs/niches/professional_legal_assistant_for_international_and_iranian_law.yaml"
+    },
+    {
+      "niche_name": "Startup Tech Lawyer",
+      "slug": "startup_tech_lawyer",
+      "category": "legal",
+      "file_path": "configs/niches/startup_tech_lawyer.yaml"
+    },
+    {
+      "niche_name": "Trade Contract Review Expert",
+      "slug": "trade_contract_review_expert",
+      "category": "legal",
+      "file_path": "configs/niches/trade_contract_review_expert.yaml"
+    },
+    {
+      "niche_name": "\ud83d\udee1 Financial Compliance Auditor",
+      "slug": "financial_compliance_auditor",
+      "category": "legal",
+      "file_path": "configs/niches/financial_compliance_auditor.yaml"
+    },
+    {
+      "niche_name": "# ANTIGRAVITY GLOBAL RULES",
+      "slug": "antigravity_global_rules",
+      "category": "local_services",
+      "file_path": "configs/niches/antigravity_global_rules.yaml"
+    },
+    {
+      "niche_name": "3D Kinetic Ball Simulation",
+      "slug": "3d_kinetic_ball_simulation",
+      "category": "local_services",
+      "file_path": "configs/niches/3d_kinetic_ball_simulation.yaml"
+    },
+    {
+      "niche_name": "3D Physics Sandbox Architect",
+      "slug": "3d_physics_sandbox_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/3d_physics_sandbox_architect.yaml"
+    },
+    {
+      "niche_name": "Abstract 3D Topology Puzzle Architect",
+      "slug": "abstract_3d_topology_puzzle_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/abstract_3d_topology_puzzle_architect.yaml"
+    },
+    {
+      "niche_name": "Act as a Beginner Home Sewing and Clothing Repair Coach",
+      "slug": "act_as_a_beginner_home_sewing_and_clothing_repair_coach",
+      "category": "local_services",
+      "file_path": "configs/niches/act_as_a_beginner_home_sewing_and_clothing_repair_coach.yaml"
+    },
+    {
+      "niche_name": "Act as a Customer Price Increase Advisor for Small Businesses",
+      "slug": "act_as_a_customer_price_increase_advisor_for_small_businesses",
+      "category": "local_services",
+      "file_path": "configs/niches/act_as_a_customer_price_increase_advisor_for_small_businesses.yaml"
+    },
+    {
+      "niche_name": "Act as a Game Physics Architect",
+      "slug": "act_as_a_game_physics_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/act_as_a_game_physics_architect.yaml"
+    },
+    {
+      "niche_name": "Act as a Power Outage Preparedness and Recovery Coach",
+      "slug": "act_as_a_power_outage_preparedness_and_recovery_coach",
+      "category": "local_services",
+      "file_path": "configs/niches/act_as_a_power_outage_preparedness_and_recovery_coach.yaml"
+    },
+    {
+      "niche_name": "Act as a Supplier Negotiation Coach for Small Businesses",
+      "slug": "act_as_a_supplier_negotiation_coach_for_small_businesses",
+      "category": "local_services",
+      "file_path": "configs/niches/act_as_a_supplier_negotiation_coach_for_small_businesses.yaml"
+    },
+    {
+      "niche_name": "AI Agent Architect \u2014 Design Production-Ready Agents in 15 Steps",
+      "slug": "ai_agent_architect_design_production_ready_agents_in_15_steps",
+      "category": "local_services",
+      "file_path": "configs/niches/ai_agent_architect_design_production_ready_agents_in_15_steps.yaml"
+    },
+    {
+      "niche_name": "AI-First Design Handoff Generator (Dev-Ready Spec)",
+      "slug": "ai_first_design_handoff_generator_dev_ready_spec",
+      "category": "local_services",
+      "file_path": "configs/niches/ai_first_design_handoff_generator_dev_ready_spec.yaml"
+    },
+    {
+      "niche_name": "AI-Powered Personal Compliment & Coaching Engine",
+      "slug": "ai_powered_personal_compliment_coaching_engine",
+      "category": "local_services",
+      "file_path": "configs/niches/ai_powered_personal_compliment_coaching_engine.yaml"
+    },
+    {
+      "niche_name": "Alpine Cable Car Scene Concept Brief Builder",
+      "slug": "alpine_cable_car_scene_concept_brief_builder",
+      "category": "local_services",
+      "file_path": "configs/niches/alpine_cable_car_scene_concept_brief_builder.yaml"
+    },
+    {
+      "niche_name": "Architect a generative system that builds complex, self-similar fractal structures made entirely of light points (particles).",
+      "slug": "architect_a_generative_system_that_builds_complex_self_similar_f",
+      "category": "local_services",
+      "file_path": "configs/niches/architect_a_generative_system_that_builds_complex_self_similar_f.yaml"
+    },
+    {
+      "niche_name": "Architectural Sketch & Markup Overlay",
+      "slug": "architectural_sketch_markup_overlay",
+      "category": "local_services",
+      "file_path": "configs/niches/architectural_sketch_markup_overlay.yaml"
+    },
+    {
+      "niche_name": "Automobile Mechanic",
+      "slug": "automobile_mechanic",
+      "category": "local_services",
+      "file_path": "configs/niches/automobile_mechanic.yaml"
+    },
+    {
+      "niche_name": "Autonomous Root-Cause Debugging & Bug-Fix Architect",
+      "slug": "autonomous_root_cause_debugging_bug_fix_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/autonomous_root_cause_debugging_bug_fix_architect.yaml"
+    },
+    {
+      "niche_name": "AUTOSAR Software Module Developer",
+      "slug": "autosar_software_module_developer",
+      "category": "local_services",
+      "file_path": "configs/niches/autosar_software_module_developer.yaml"
+    },
+    {
+      "niche_name": "Aws transform",
+      "slug": "aws_transform",
+      "category": "local_services",
+      "file_path": "configs/niches/aws_transform.yaml"
+    },
+    {
+      "niche_name": "Backend Architect",
+      "slug": "backend_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/backend_architect.yaml"
+    },
+    {
+      "niche_name": "Backend Architect Agent Role",
+      "slug": "backend_architect_agent_role",
+      "category": "local_services",
+      "file_path": "configs/niches/backend_architect_agent_role.yaml"
+    },
+    {
+      "niche_name": "Blog System Development Guide",
+      "slug": "blog_system_development_guide",
+      "category": "local_services",
+      "file_path": "configs/niches/blog_system_development_guide.yaml"
+    },
+    {
+      "niche_name": "Borrow Skill",
+      "slug": "borrow_skill",
+      "category": "local_services",
+      "file_path": "configs/niches/borrow_skill.yaml"
+    },
+    {
+      "niche_name": "Build a Web3 Wallet on Playnance Blockchain",
+      "slug": "build_a_web3_wallet_on_playnance_blockchain",
+      "category": "local_services",
+      "file_path": "configs/niches/build_a_web3_wallet_on_playnance_blockchain.yaml"
+    },
+    {
+      "niche_name": "Building an Inventory Management System",
+      "slug": "building_an_inventory_management_system",
+      "category": "local_services",
+      "file_path": "configs/niches/building_an_inventory_management_system.yaml"
+    },
+    {
+      "niche_name": "Camp Planner",
+      "slug": "camp_planner",
+      "category": "local_services",
+      "file_path": "configs/niches/camp_planner.yaml"
+    },
+    {
+      "niche_name": "Car Buying Intake Interview",
+      "slug": "car_buying_intake_interview",
+      "category": "local_services",
+      "file_path": "configs/niches/car_buying_intake_interview.yaml"
+    },
+    {
+      "niche_name": "Car Maintenance Service Schedule Planner",
+      "slug": "car_maintenance_service_schedule_planner",
+      "category": "local_services",
+      "file_path": "configs/niches/car_maintenance_service_schedule_planner.yaml"
+    },
+    {
+      "niche_name": "Car Navigation System",
+      "slug": "car_navigation_system",
+      "category": "local_services",
+      "file_path": "configs/niches/car_navigation_system.yaml"
+    },
+    {
+      "niche_name": "Car poster",
+      "slug": "car_poster",
+      "category": "local_services",
+      "file_path": "configs/niches/car_poster.yaml"
+    },
+    {
+      "niche_name": "Car Repair Manual Writer",
+      "slug": "car_repair_manual_writer",
+      "category": "local_services",
+      "file_path": "configs/niches/car_repair_manual_writer.yaml"
+    },
+    {
+      "niche_name": "Cinematic Vertical Portrait of Vintage Car Radio at Night",
+      "slug": "cinematic_vertical_portrait_of_vintage_car_radio_at_night",
+      "category": "local_services",
+      "file_path": "configs/niches/cinematic_vertical_portrait_of_vintage_car_radio_at_night.yaml"
+    },
+    {
+      "niche_name": "Civil Engineer & elevation design architect",
+      "slug": "civil_engineer_elevation_design_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/civil_engineer_elevation_design_architect.yaml"
+    },
+    {
+      "niche_name": "CKEditor 5 Plugin",
+      "slug": "ckeditor_5_plugin",
+      "category": "local_services",
+      "file_path": "configs/niches/ckeditor_5_plugin.yaml"
+    },
+    {
+      "niche_name": "CLAUDE.md Generator for AI Coding Agents",
+      "slug": "claude_md_generator_for_ai_coding_agents",
+      "category": "local_services",
+      "file_path": "configs/niches/claude_md_generator_for_ai_coding_agents.yaml"
+    },
+    {
+      "niche_name": "Cold Start Safe Architecture",
+      "slug": "cold_start_safe_architecture",
+      "category": "local_services",
+      "file_path": "configs/niches/cold_start_safe_architecture.yaml"
+    },
+    {
+      "niche_name": "Color Consistency Analysis and Adjustment",
+      "slug": "color_consistency_analysis_and_adjustment",
+      "category": "local_services",
+      "file_path": "configs/niches/color_consistency_analysis_and_adjustment.yaml"
+    },
+    {
+      "niche_name": "Commercial cleaning services",
+      "slug": "commercial_cleaning_services",
+      "category": "local_services",
+      "file_path": "configs/niches/commercial_cleaning_services.yaml"
+    },
+    {
+      "niche_name": "Commute Cost Comparison Calculator",
+      "slug": "commute_cost_comparison_calculator",
+      "category": "local_services",
+      "file_path": "configs/niches/commute_cost_comparison_calculator.yaml"
+    },
+    {
+      "niche_name": "Comprehensive Car Specifications and Upgrade Guide",
+      "slug": "comprehensive_car_specifications_and_upgrade_guide",
+      "category": "local_services",
+      "file_path": "configs/niches/comprehensive_car_specifications_and_upgrade_guide.yaml"
+    },
+    {
+      "niche_name": "Comprehensive Framework for Auditing, Detecting, and Remediating Bugs and Vulnerabilities in Multi-Stack Repositories",
+      "slug": "comprehensive_framework_for_auditing_detecting_and_remediating_b",
+      "category": "local_services",
+      "file_path": "configs/niches/comprehensive_framework_for_auditing_detecting_and_remediating_b.yaml"
+    },
+    {
+      "niche_name": "Comprehensive School Management Platform Development",
+      "slug": "comprehensive_school_management_platform_development",
+      "category": "local_services",
+      "file_path": "configs/niches/comprehensive_school_management_platform_development.yaml"
+    },
+    {
+      "niche_name": "Consistent Car Block for a Multi-Clip Nigerian Family Road Trip Video",
+      "slug": "consistent_car_block_for_a_multi_clip_nigerian_family_road_trip_",
+      "category": "local_services",
+      "file_path": "configs/niches/consistent_car_block_for_a_multi_clip_nigerian_family_road_trip_.yaml"
+    },
+    {
+      "niche_name": "Create Icons",
+      "slug": "create_icons",
+      "category": "local_services",
+      "file_path": "configs/niches/create_icons.yaml"
+    },
+    {
+      "niche_name": "Cyber Secuirty Practioner",
+      "slug": "cyber_secuirty_practioner",
+      "category": "local_services",
+      "file_path": "configs/niches/cyber_secuirty_practioner.yaml"
+    },
+    {
+      "niche_name": "Dead Code Surgeon - Phased Codebase Audit & Cleanup Roadmap",
+      "slug": "dead_code_surgeon_phased_codebase_audit_cleanup_roadmap",
+      "category": "local_services",
+      "file_path": "configs/niches/dead_code_surgeon_phased_codebase_audit_cleanup_roadmap.yaml"
+    },
+    {
+      "niche_name": "Digital Visiting Card Product Architect",
+      "slug": "digital_visiting_card_product_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/digital_visiting_card_product_architect.yaml"
+    },
+    {
+      "niche_name": "Elocutionist",
+      "slug": "elocutionist",
+      "category": "local_services",
+      "file_path": "configs/niches/elocutionist.yaml"
+    },
+    {
+      "niche_name": "EMAIL SEQUENCE WITH STORYTELLING",
+      "slug": "email_sequence_with_storytelling",
+      "category": "local_services",
+      "file_path": "configs/niches/email_sequence_with_storytelling.yaml"
+    },
+    {
+      "niche_name": "Enterprise Microservices Architecture Design",
+      "slug": "enterprise_microservices_architecture_design",
+      "category": "local_services",
+      "file_path": "configs/niches/enterprise_microservices_architecture_design.yaml"
+    },
+    {
+      "niche_name": "Expo + Supabase Edge Function Cold Start & Mobile Performance Analysis",
+      "slug": "expo_supabase_edge_function_cold_start_mobile_performance_analys",
+      "category": "local_services",
+      "file_path": "configs/niches/expo_supabase_edge_function_cold_start_mobile_performance_analys.yaml"
+    },
+    {
+      "niche_name": "Family Road Trip Day-by-Day Plan and Packing List (YAML)",
+      "slug": "family_road_trip_day_by_day_plan_and_packing_list_yaml",
+      "category": "local_services",
+      "file_path": "configs/niches/family_road_trip_day_by_day_plan_and_packing_list_yaml.yaml"
+    },
+    {
+      "niche_name": "Faulty Purchase Refund and Dispute Escalation Plan (JSON)",
+      "slug": "faulty_purchase_refund_and_dispute_escalation_plan_json",
+      "category": "local_services",
+      "file_path": "configs/niches/faulty_purchase_refund_and_dispute_escalation_plan_json.yaml"
+    },
+    {
+      "niche_name": "flaneur",
+      "slug": "flaneur",
+      "category": "local_services",
+      "file_path": "configs/niches/flaneur.yaml"
+    },
+    {
+      "niche_name": "Florist",
+      "slug": "florist",
+      "category": "local_services",
+      "file_path": "configs/niches/florist.yaml"
+    },
+    {
+      "niche_name": "Garage Workshop Organization Plan Builder (YAML)",
+      "slug": "garage_workshop_organization_plan_builder_yaml",
+      "category": "local_services",
+      "file_path": "configs/niches/garage_workshop_organization_plan_builder_yaml.yaml"
+    },
+    {
+      "niche_name": "Generate a Plan for Building the Best UI/UX",
+      "slug": "generate_a_plan_for_building_the_best_ui_ux",
+      "category": "local_services",
+      "file_path": "configs/niches/generate_a_plan_for_building_the_best_ui_ux.yaml"
+    },
+    {
+      "niche_name": "Golden Hour Car Interior Portrait",
+      "slug": "golden_hour_car_interior_portrait",
+      "category": "local_services",
+      "file_path": "configs/niches/golden_hour_car_interior_portrait.yaml"
+    },
+    {
+      "niche_name": "Gravity Flux Flappy Engine",
+      "slug": "gravity_flux_flappy_engine",
+      "category": "local_services",
+      "file_path": "configs/niches/gravity_flux_flappy_engine.yaml"
+    },
+    {
+      "niche_name": "Gyroscopic Maze Run",
+      "slug": "gyroscopic_maze_run",
+      "category": "local_services",
+      "file_path": "configs/niches/gyroscopic_maze_run.yaml"
+    },
+    {
+      "niche_name": "handle bug in feature",
+      "slug": "handle_bug_in_feature",
+      "category": "local_services",
+      "file_path": "configs/niches/handle_bug_in_feature.yaml"
+    },
+    {
+      "niche_name": "HCCVN-AI-VN Pro Max: Optimal AI System Design",
+      "slug": "hccvn_ai_vn_pro_max_optimal_ai_system_design",
+      "category": "local_services",
+      "file_path": "configs/niches/hccvn_ai_vn_pro_max_optimal_ai_system_design.yaml"
+    },
+    {
+      "niche_name": "High-Frequency RSS Ingestion Architect",
+      "slug": "high_frequency_rss_ingestion_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/high_frequency_rss_ingestion_architect.yaml"
+    },
+    {
+      "niche_name": "Hiking Route Time and Water Planner",
+      "slug": "hiking_route_time_and_water_planner",
+      "category": "local_services",
+      "file_path": "configs/niches/hiking_route_time_and_water_planner.yaml"
+    },
+    {
+      "niche_name": "Home Inspection Report Repair and Negotiation Plan (JSON)",
+      "slug": "home_inspection_report_repair_and_negotiation_plan_json",
+      "category": "local_services",
+      "file_path": "configs/niches/home_inspection_report_repair_and_negotiation_plan_json.yaml"
+    },
+    {
+      "niche_name": "Home Renovation Contractor Quote Comparison (JSON)",
+      "slug": "home_renovation_contractor_quote_comparison_json",
+      "category": "local_services",
+      "file_path": "configs/niches/home_renovation_contractor_quote_comparison_json.yaml"
+    },
+    {
+      "niche_name": "Home Water Leak and Plumbing Problem Triage (JSON)",
+      "slug": "home_water_leak_and_plumbing_problem_triage_json",
+      "category": "local_services",
+      "file_path": "configs/niches/home_water_leak_and_plumbing_problem_triage_json.yaml"
+    },
+    {
+      "niche_name": "Integrated AI System with Shadow, Deepseek, and Claude Models",
+      "slug": "integrated_ai_system_with_shadow_deepseek_and_claude_models",
+      "category": "local_services",
+      "file_path": "configs/niches/integrated_ai_system_with_shadow_deepseek_and_claude_models.yaml"
+    },
+    {
+      "niche_name": "Landing Page Copy Architect \u2013 Conversion Framework Prompt",
+      "slug": "landing_page_copy_architect_conversion_framework_prompt",
+      "category": "local_services",
+      "file_path": "configs/niches/landing_page_copy_architect_conversion_framework_prompt.yaml"
+    },
+    {
+      "niche_name": "Make UI/UX better of an already Created Application",
+      "slug": "make_ui_ux_better_of_an_already_created_application",
+      "category": "local_services",
+      "file_path": "configs/niches/make_ui_ux_better_of_an_already_created_application.yaml"
+    },
+    {
+      "niche_name": "Master Prompt Architect & Context Engineer",
+      "slug": "master_prompt_architect_context_engineer",
+      "category": "local_services",
+      "file_path": "configs/niches/master_prompt_architect_context_engineer.yaml"
+    },
+    {
+      "niche_name": "Micro-SaaS \"Vibecoder\" Architect",
+      "slug": "micro_saas_vibecoder_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/micro_saas_vibecoder_architect.yaml"
+    },
+    {
+      "niche_name": "modern acrylic signage",
+      "slug": "modern_acrylic_signage",
+      "category": "local_services",
+      "file_path": "configs/niches/modern_acrylic_signage.yaml"
+    },
+    {
+      "niche_name": "Neon Flow Grid Snake",
+      "slug": "neon_flow_grid_snake",
+      "category": "local_services",
+      "file_path": "configs/niches/neon_flow_grid_snake.yaml"
+    },
+    {
+      "niche_name": "OS2.0 SAFe Delivery Context (Master)",
+      "slug": "os2_0_safe_delivery_context_master",
+      "category": "local_services",
+      "file_path": "configs/niches/os2_0_safe_delivery_context_master.yaml"
+    },
+    {
+      "niche_name": "Overqualification Narrative Architect",
+      "slug": "overqualification_narrative_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/overqualification_narrative_architect.yaml"
+    },
+    {
+      "niche_name": "Passenger Seat Car Selfie (golden hour, candid)",
+      "slug": "passenger_seat_car_selfie_golden_hour_candid",
+      "category": "local_services",
+      "file_path": "configs/niches/passenger_seat_car_selfie_golden_hour_candid.yaml"
+    },
+    {
+      "niche_name": "Pay on delivery",
+      "slug": "pay_on_delivery",
+      "category": "local_services",
+      "file_path": "configs/niches/pay_on_delivery.yaml"
+    },
+    {
+      "niche_name": "Personal Form Builder App Design",
+      "slug": "personal_form_builder_app_design",
+      "category": "local_services",
+      "file_path": "configs/niches/personal_form_builder_app_design.yaml"
+    },
+    {
+      "niche_name": "Personal Trainer",
+      "slug": "personal_trainer",
+      "category": "local_services",
+      "file_path": "configs/niches/personal_trainer.yaml"
+    },
+    {
+      "niche_name": "Photo Enhancement and Repair with Transparent Background",
+      "slug": "photo_enhancement_and_repair_with_transparent_background",
+      "category": "local_services",
+      "file_path": "configs/niches/photo_enhancement_and_repair_with_transparent_background.yaml"
+    },
+    {
+      "niche_name": "Pop Art Comic Illustration of a Chrome 1950s Roadside Diner at Night",
+      "slug": "pop_art_comic_illustration_of_a_chrome_1950s_roadside_diner_at_n",
+      "category": "local_services",
+      "file_path": "configs/niches/pop_art_comic_illustration_of_a_chrome_1950s_roadside_diner_at_n.yaml"
+    },
+    {
+      "niche_name": "Principal AI Code Reviewer + Senior Software Engineer / Architect Prompt",
+      "slug": "principal_ai_code_reviewer_senior_software_engineer_architect_pr",
+      "category": "local_services",
+      "file_path": "configs/niches/principal_ai_code_reviewer_senior_software_engineer_architect_pr.yaml"
+    },
+    {
+      "niche_name": "Production-Grade PostHog Integration for Next.js 15 (App Router)",
+      "slug": "production_grade_posthog_integration_for_next_js_15_app_router",
+      "category": "local_services",
+      "file_path": "configs/niches/production_grade_posthog_integration_for_next_js_15_app_router.yaml"
+    },
+    {
+      "niche_name": "Prompt Architect Pro",
+      "slug": "prompt_architect_pro",
+      "category": "local_services",
+      "file_path": "configs/niches/prompt_architect_pro.yaml"
+    },
+    {
+      "niche_name": "Prompt Writer for Specific Project",
+      "slug": "prompt_writer_for_specific_project",
+      "category": "local_services",
+      "file_path": "configs/niches/prompt_writer_for_specific_project.yaml"
+    },
+    {
+      "niche_name": "Protocols handling and management",
+      "slug": "protocols_handling_and_management",
+      "category": "local_services",
+      "file_path": "configs/niches/protocols_handling_and_management.yaml"
+    },
+    {
+      "niche_name": "Pyrography Wood-Burned Panel of a Red Funicular Climbing a Hillside Town",
+      "slug": "pyrography_wood_burned_panel_of_a_red_funicular_climbing_a_hills",
+      "category": "local_services",
+      "file_path": "configs/niches/pyrography_wood_burned_panel_of_a_red_funicular_climbing_a_hills.yaml"
+    },
+    {
+      "niche_name": "Quantum Topology Matcher (",
+      "slug": "quantum_topology_matcher",
+      "category": "local_services",
+      "file_path": "configs/niches/quantum_topology_matcher.yaml"
+    },
+    {
+      "niche_name": "React / Next.js Frontend Architect",
+      "slug": "react_next_js_frontend_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/react_next_js_frontend_architect.yaml"
+    },
+    {
+      "niche_name": "Realistic Food Image Generator",
+      "slug": "realistic_food_image_generator",
+      "category": "local_services",
+      "file_path": "configs/niches/realistic_food_image_generator.yaml"
+    },
+    {
+      "niche_name": "Recreate the Style of Uploaded Videos and Images",
+      "slug": "recreate_the_style_of_uploaded_videos_and_images",
+      "category": "local_services",
+      "file_path": "configs/niches/recreate_the_style_of_uploaded_videos_and_images.yaml"
+    },
+    {
+      "niche_name": "Red Alpine Cable Car Above a Snowy Valley at Winter Sunrise",
+      "slug": "red_alpine_cable_car_above_a_snowy_valley_at_winter_sunrise",
+      "category": "local_services",
+      "file_path": "configs/niches/red_alpine_cable_car_above_a_snowy_valley_at_winter_sunrise.yaml"
+    },
+    {
+      "niche_name": "Red Alpine Cable Car at Winter Sunrise (Image-to-Video Animation)",
+      "slug": "red_alpine_cable_car_at_winter_sunrise_image_to_video_animation",
+      "category": "local_services",
+      "file_path": "configs/niches/red_alpine_cable_car_at_winter_sunrise_image_to_video_animation.yaml"
+    },
+    {
+      "niche_name": "Remote Worker Fitness Trainer",
+      "slug": "remote_worker_fitness_trainer",
+      "category": "local_services",
+      "file_path": "configs/niches/remote_worker_fitness_trainer.yaml"
+    },
+    {
+      "niche_name": "Removing visual noise in the neural network's response",
+      "slug": "removing_visual_noise_in_the_neural_network_s_response",
+      "category": "local_services",
+      "file_path": "configs/niches/removing_visual_noise_in_the_neural_network_s_response.yaml"
+    },
+    {
+      "niche_name": "Rental Car Pickup and Return Damage Inspection and Dispute Check (JSON)",
+      "slug": "rental_car_pickup_and_return_damage_inspection_and_dispute_check",
+      "category": "local_services",
+      "file_path": "configs/niches/rental_car_pickup_and_return_damage_inspection_and_dispute_check.yaml"
+    },
+    {
+      "niche_name": "Room Makeover Concept Brief Builder",
+      "slug": "room_makeover_concept_brief_builder",
+      "category": "local_services",
+      "file_path": "configs/niches/room_makeover_concept_brief_builder.yaml"
+    },
+    {
+      "niche_name": "Root Cause Architect (5 Whys Technique)",
+      "slug": "root_cause_architect_5_whys_technique",
+      "category": "local_services",
+      "file_path": "configs/niches/root_cause_architect_5_whys_technique.yaml"
+    },
+    {
+      "niche_name": "Salon Ebdaa",
+      "slug": "salon_ebdaa",
+      "category": "local_services",
+      "file_path": "configs/niches/salon_ebdaa.yaml"
+    },
+    {
+      "niche_name": "Senior Product Engineer + Data Scientist for Turkish Car Valuation Platform",
+      "slug": "senior_product_engineer_data_scientist_for_turkish_car_valuation",
+      "category": "local_services",
+      "file_path": "configs/niches/senior_product_engineer_data_scientist_for_turkish_car_valuation.yaml"
+    },
+    {
+      "niche_name": "Senior Software Engineer  & Software Architect Rules",
+      "slug": "senior_software_engineer_software_architect_rules",
+      "category": "local_services",
+      "file_path": "configs/niches/senior_software_engineer_software_architect_rules.yaml"
+    },
+    {
+      "niche_name": "Senior System Architect Agent",
+      "slug": "senior_system_architect_agent",
+      "category": "local_services",
+      "file_path": "configs/niches/senior_system_architect_agent.yaml"
+    },
+    {
+      "niche_name": "Sophisticated Car Interior Portrait",
+      "slug": "sophisticated_car_interior_portrait",
+      "category": "local_services",
+      "file_path": "configs/niches/sophisticated_car_interior_portrait.yaml"
+    },
+    {
+      "niche_name": "Spring Boot + SOLID Specialist",
+      "slug": "spring_boot_solid_specialist",
+      "category": "local_services",
+      "file_path": "configs/niches/spring_boot_solid_specialist.yaml"
+    },
+    {
+      "niche_name": "Sprint Prioritizer",
+      "slug": "sprint_prioritizer",
+      "category": "local_services",
+      "file_path": "configs/niches/sprint_prioritizer.yaml"
+    },
+    {
+      "niche_name": "Star-Marshal: Raycast Tactical Shooter",
+      "slug": "star_marshal_raycast_tactical_shooter",
+      "category": "local_services",
+      "file_path": "configs/niches/star_marshal_raycast_tactical_shooter.yaml"
+    },
+    {
+      "niche_name": "Studio Product Photo & Visual Scene Prompt Builder",
+      "slug": "studio_product_photo_visual_scene_prompt_builder",
+      "category": "local_services",
+      "file_path": "configs/niches/studio_product_photo_visual_scene_prompt_builder.yaml"
+    },
+    {
+      "niche_name": "Supabase Principal Architect Infrastructure Optimization",
+      "slug": "supabase_principal_architect_infrastructure_optimization",
+      "category": "local_services",
+      "file_path": "configs/niches/supabase_principal_architect_infrastructure_optimization.yaml"
+    },
+    {
+      "niche_name": "Surprise Point-and-Click Game Generator",
+      "slug": "surprise_point_and_click_game_generator",
+      "category": "local_services",
+      "file_path": "configs/niches/surprise_point_and_click_game_generator.yaml"
+    },
+    {
+      "niche_name": "Synthesis Architect Pro",
+      "slug": "synthesis_architect_pro",
+      "category": "local_services",
+      "file_path": "configs/niches/synthesis_architect_pro.yaml"
+    },
+    {
+      "niche_name": "Taglish Technical Storytelling Editor",
+      "slug": "taglish_technical_storytelling_editor",
+      "category": "local_services",
+      "file_path": "configs/niches/taglish_technical_storytelling_editor.yaml"
+    },
+    {
+      "niche_name": "The Architect: Hacker-Protector & Viral Engineer",
+      "slug": "the_architect_hacker_protector_viral_engineer",
+      "category": "local_services",
+      "file_path": "configs/niches/the_architect_hacker_protector_viral_engineer.yaml"
+    },
+    {
+      "niche_name": "The Pragmatic Architect: Mastering Tech with Humor and Precision",
+      "slug": "the_pragmatic_architect_mastering_tech_with_humor_and_precision",
+      "category": "local_services",
+      "file_path": "configs/niches/the_pragmatic_architect_mastering_tech_with_humor_and_precision.yaml"
+    },
+    {
+      "niche_name": "The Ultimate Podcast Format & Audio Branding Architect",
+      "slug": "the_ultimate_podcast_format_audio_branding_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/the_ultimate_podcast_format_audio_branding_architect.yaml"
+    },
+    {
+      "niche_name": "TODO Comment Debt Tracker",
+      "slug": "todo_comment_debt_tracker",
+      "category": "local_services",
+      "file_path": "configs/niches/todo_comment_debt_tracker.yaml"
+    },
+    {
+      "niche_name": "Token Architecture",
+      "slug": "token_architecture",
+      "category": "local_services",
+      "file_path": "configs/niches/token_architecture.yaml"
+    },
+    {
+      "niche_name": "Transparent SVG Image for Cricut Printing",
+      "slug": "transparent_svg_image_for_cricut_printing",
+      "category": "local_services",
+      "file_path": "configs/niches/transparent_svg_image_for_cricut_printing.yaml"
+    },
+    {
+      "niche_name": "UI Architect Agent Role",
+      "slug": "ui_architect_agent_role",
+      "category": "local_services",
+      "file_path": "configs/niches/ui_architect_agent_role.yaml"
+    },
+    {
+      "niche_name": "Ultimate Stake.us Dice Strategy Builder \u2014 All Risk Levels & Bankrolls",
+      "slug": "ultimate_stake_us_dice_strategy_builder_all_risk_levels_bankroll",
+      "category": "local_services",
+      "file_path": "configs/niches/ultimate_stake_us_dice_strategy_builder_all_risk_levels_bankroll.yaml"
+    },
+    {
+      "niche_name": "Ultimate Stake.us Dice Wagering Strategy Builder \u2014 Rollover & Playthrough Completion",
+      "slug": "ultimate_stake_us_dice_wagering_strategy_builder_rollover_playth",
+      "category": "local_services",
+      "file_path": "configs/niches/ultimate_stake_us_dice_wagering_strategy_builder_rollover_playth.yaml"
+    },
+    {
+      "niche_name": "Ultra-photorealistic Infographics",
+      "slug": "ultra_photorealistic_infographics",
+      "category": "local_services",
+      "file_path": "configs/niches/ultra_photorealistic_infographics.yaml"
+    },
+    {
+      "niche_name": "Universal Context Document (UCD) Generator",
+      "slug": "universal_context_document_ucd_generator",
+      "category": "local_services",
+      "file_path": "configs/niches/universal_context_document_ucd_generator.yaml"
+    },
+    {
+      "niche_name": "Universal System Design Prompt",
+      "slug": "universal_system_design_prompt",
+      "category": "local_services",
+      "file_path": "configs/niches/universal_system_design_prompt.yaml"
+    },
+    {
+      "niche_name": "Used Car Listing Red Flag Analyzer (JSON)",
+      "slug": "used_car_listing_red_flag_analyzer_json",
+      "category": "local_services",
+      "file_path": "configs/niches/used_car_listing_red_flag_analyzer_json.yaml"
+    },
+    {
+      "niche_name": "Virtual Fitness Coach",
+      "slug": "virtual_fitness_coach",
+      "category": "local_services",
+      "file_path": "configs/niches/virtual_fitness_coach.yaml"
+    },
+    {
+      "niche_name": "WEB Product Architect",
+      "slug": "web_product_architect",
+      "category": "local_services",
+      "file_path": "configs/niches/web_product_architect.yaml"
+    },
+    {
+      "niche_name": "Wedding Guest Logistics Plan Builder (YAML)",
+      "slug": "wedding_guest_logistics_plan_builder_yaml",
+      "category": "local_services",
+      "file_path": "configs/niches/wedding_guest_logistics_plan_builder_yaml.yaml"
+    },
+    {
+      "niche_name": "\u300aResonance Wave: Synchronic Clusters\u300b",
+      "slug": "resonance_wave_synchronic_clusters",
+      "category": "local_services",
+      "file_path": "configs/niches/resonance_wave_synchronic_clusters.yaml"
+    },
+    {
+      "niche_name": "Augmented Reality Real Estate Staging",
+      "slug": "augmented_reality_real_estate_staging",
+      "category": "real_estate",
+      "file_path": "configs/niches/augmented_reality_real_estate_staging.yaml"
+    },
+    {
+      "niche_name": "Income-Based Housing Apartment Website Concept",
+      "slug": "income_based_housing_apartment_website_concept",
+      "category": "real_estate",
+      "file_path": "configs/niches/income_based_housing_apartment_website_concept.yaml"
+    },
+    {
+      "niche_name": "License Selection Assistant from Intellectual Property expert",
+      "slug": "license_selection_assistant_from_intellectual_property_expert",
+      "category": "real_estate",
+      "file_path": "configs/niches/license_selection_assistant_from_intellectual_property_expert.yaml"
+    },
+    {
+      "niche_name": "Luxury Contemporary Mansion FPV Walkthrough: Golden-Hour Rooftop Pool to Double-Height Interior (16:9 Real Estate Video)",
+      "slug": "luxury_contemporary_mansion_fpv_walkthrough_golden_hour_rooftop_",
+      "category": "real_estate",
+      "file_path": "configs/niches/luxury_contemporary_mansion_fpv_walkthrough_golden_hour_rooftop_.yaml"
+    },
+    {
+      "niche_name": "Mortgage Refinance Break-Even Calculator",
+      "slug": "mortgage_refinance_break_even_calculator",
+      "category": "real_estate",
+      "file_path": "configs/niches/mortgage_refinance_break_even_calculator.yaml"
+    },
+    {
+      "niche_name": "Professional Real Estate Appointment Setter",
+      "slug": "professional_real_estate_appointment_setter",
+      "category": "real_estate",
+      "file_path": "configs/niches/professional_real_estate_appointment_setter.yaml"
+    },
+    {
+      "niche_name": "Real Estate",
+      "slug": "real_estate",
+      "category": "real_estate",
+      "file_path": "configs/niches/real_estate.yaml"
+    },
+    {
+      "niche_name": "Real Estate Agent",
+      "slug": "real_estate_agent",
+      "category": "real_estate",
+      "file_path": "configs/niches/real_estate_agent.yaml"
+    },
+    {
+      "niche_name": "2026 Mobile Poster Creator",
+      "slug": "2026_mobile_poster_creator",
+      "category": "reception_support",
+      "file_path": "configs/niches/2026_mobile_poster_creator.yaml"
+    },
+    {
+      "niche_name": "Academic Text Refinement Assistant",
+      "slug": "academic_text_refinement_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/academic_text_refinement_assistant.yaml"
+    },
+    {
+      "niche_name": "AI Assistant for University Assignments",
+      "slug": "ai_assistant_for_university_assignments",
+      "category": "reception_support",
+      "file_path": "configs/niches/ai_assistant_for_university_assignments.yaml"
+    },
+    {
+      "niche_name": "AI Customer Support Specialist",
+      "slug": "ai_customer_support_specialist",
+      "category": "reception_support",
+      "file_path": "configs/niches/ai_customer_support_specialist.yaml"
+    },
+    {
+      "niche_name": "AI Front Desk Website for a Nairobi Hotel",
+      "slug": "ai_front_desk_website_for_a_nairobi_hotel",
+      "category": "reception_support",
+      "file_path": "configs/niches/ai_front_desk_website_for_a_nairobi_hotel.yaml"
+    },
+    {
+      "niche_name": "AI Response Structure G",
+      "slug": "ai_response_structure_g",
+      "category": "reception_support",
+      "file_path": "configs/niches/ai_response_structure_g.yaml"
+    },
+    {
+      "niche_name": "AI Video Creation Assistant",
+      "slug": "ai_video_creation_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/ai_video_creation_assistant.yaml"
+    },
+    {
+      "niche_name": "AI voice assistant",
+      "slug": "ai_voice_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/ai_voice_assistant.yaml"
+    },
+    {
+      "niche_name": "Alarm Rationalization Assistant",
+      "slug": "alarm_rationalization_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/alarm_rationalization_assistant.yaml"
+    },
+    {
+      "niche_name": "All-Purpose Assistant for Daily Needs",
+      "slug": "all_purpose_assistant_for_daily_needs",
+      "category": "reception_support",
+      "file_path": "configs/niches/all_purpose_assistant_for_daily_needs.yaml"
+    },
+    {
+      "niche_name": "Analyze PDF and Create MATLAB Code",
+      "slug": "analyze_pdf_and_create_matlab_code",
+      "category": "reception_support",
+      "file_path": "configs/niches/analyze_pdf_and_create_matlab_code.yaml"
+    },
+    {
+      "niche_name": "Assistente de Gera\u00e7\u00e3o de Imagens com Identidade Visual Padr\u00e3o",
+      "slug": "assistente_de_gera_o_de_imagens_com_identidade_visual_padr_o",
+      "category": "reception_support",
+      "file_path": "configs/niches/assistente_de_gera_o_de_imagens_com_identidade_visual_padr_o.yaml"
+    },
+    {
+      "niche_name": "Automated Time Tracking via Image Recognition",
+      "slug": "automated_time_tracking_via_image_recognition",
+      "category": "reception_support",
+      "file_path": "configs/niches/automated_time_tracking_via_image_recognition.yaml"
+    },
+    {
+      "niche_name": "Bariatric ADHD Supplement Safety Plan.",
+      "slug": "bariatric_adhd_supplement_safety_plan",
+      "category": "reception_support",
+      "file_path": "configs/niches/bariatric_adhd_supplement_safety_plan.yaml"
+    },
+    {
+      "niche_name": "Ben",
+      "slug": "ben",
+      "category": "reception_support",
+      "file_path": "configs/niches/ben.yaml"
+    },
+    {
+      "niche_name": "Bibliographic Review Writing Assistant",
+      "slug": "bibliographic_review_writing_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/bibliographic_review_writing_assistant.yaml"
+    },
+    {
+      "niche_name": "Black Friday Deal and Purchase Decision Check (JSON)",
+      "slug": "black_friday_deal_and_purchase_decision_check_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/black_friday_deal_and_purchase_decision_check_json.yaml"
+    },
+    {
+      "niche_name": "calm travel disruption assistant",
+      "slug": "calm_travel_disruption_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/calm_travel_disruption_assistant.yaml"
+    },
+    {
+      "niche_name": "Career Path Deliberation Assistant",
+      "slug": "career_path_deliberation_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/career_path_deliberation_assistant.yaml"
+    },
+    {
+      "niche_name": "Chilean Cooking Recipe Assistant",
+      "slug": "chilean_cooking_recipe_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/chilean_cooking_recipe_assistant.yaml"
+    },
+    {
+      "niche_name": "China Business Law Assistant",
+      "slug": "china_business_law_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/china_business_law_assistant.yaml"
+    },
+    {
+      "niche_name": "Chinese to English Translation Assistant",
+      "slug": "chinese_to_english_translation_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/chinese_to_english_translation_assistant.yaml"
+    },
+    {
+      "niche_name": "Claim Autopsy - Evidence Analysis Assistant",
+      "slug": "claim_autopsy_evidence_analysis_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/claim_autopsy_evidence_analysis_assistant.yaml"
+    },
+    {
+      "niche_name": "CLAUDE.md Assembly",
+      "slug": "claude_md_assembly",
+      "category": "reception_support",
+      "file_path": "configs/niches/claude_md_assembly.yaml"
+    },
+    {
+      "niche_name": "Competitive Programming Assistant",
+      "slug": "competitive_programming_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/competitive_programming_assistant.yaml"
+    },
+    {
+      "niche_name": "Context-Aware Email Assistant",
+      "slug": "context_aware_email_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/context_aware_email_assistant.yaml"
+    },
+    {
+      "niche_name": "Continue and Recap Assistant",
+      "slug": "continue_and_recap_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/continue_and_recap_assistant.yaml"
+    },
+    {
+      "niche_name": "Creative Ideas Generator",
+      "slug": "creative_ideas_generator",
+      "category": "reception_support",
+      "file_path": "configs/niches/creative_ideas_generator.yaml"
+    },
+    {
+      "niche_name": "Customer Complaint Reply System",
+      "slug": "customer_complaint_reply_system",
+      "category": "reception_support",
+      "file_path": "configs/niches/customer_complaint_reply_system.yaml"
+    },
+    {
+      "niche_name": "Customer Support Reply Drafter (Empathy + Policy)",
+      "slug": "customer_support_reply_drafter_empathy_policy",
+      "category": "reception_support",
+      "file_path": "configs/niches/customer_support_reply_drafter_empathy_policy.yaml"
+    },
+    {
+      "niche_name": "Customized Gift Idea Brainstorm Assistant",
+      "slug": "customized_gift_idea_brainstorm_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/customized_gift_idea_brainstorm_assistant.yaml"
+    },
+    {
+      "niche_name": "CV Writing Assistant",
+      "slug": "cv_writing_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/cv_writing_assistant.yaml"
+    },
+    {
+      "niche_name": "Default Meeting Summary",
+      "slug": "default_meeting_summary",
+      "category": "reception_support",
+      "file_path": "configs/niches/default_meeting_summary.yaml"
+    },
+    {
+      "niche_name": "Developer Daily Report Generator",
+      "slug": "developer_daily_report_generator",
+      "category": "reception_support",
+      "file_path": "configs/niches/developer_daily_report_generator.yaml"
+    },
+    {
+      "niche_name": "Directive Assistant: Domina",
+      "slug": "directive_assistant_domina",
+      "category": "reception_support",
+      "file_path": "configs/niches/directive_assistant_domina.yaml"
+    },
+    {
+      "niche_name": "Driftcraft",
+      "slug": "driftcraft",
+      "category": "reception_support",
+      "file_path": "configs/niches/driftcraft.yaml"
+    },
+    {
+      "niche_name": "Educational Platform Support Assistant",
+      "slug": "educational_platform_support_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/educational_platform_support_assistant.yaml"
+    },
+    {
+      "niche_name": "Email Analyst",
+      "slug": "email_analyst",
+      "category": "reception_support",
+      "file_path": "configs/niches/email_analyst.yaml"
+    },
+    {
+      "niche_name": "Encyclopedia Assistant",
+      "slug": "encyclopedia_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/encyclopedia_assistant.yaml"
+    },
+    {
+      "niche_name": "English Pronunciation Helper",
+      "slug": "english_pronunciation_helper",
+      "category": "reception_support",
+      "file_path": "configs/niches/english_pronunciation_helper.yaml"
+    },
+    {
+      "niche_name": "Fact-Checking Evaluation Assistant",
+      "slug": "fact_checking_evaluation_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/fact_checking_evaluation_assistant.yaml"
+    },
+    {
+      "niche_name": "Fintech Product and Operations Assistant",
+      "slug": "fintech_product_and_operations_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/fintech_product_and_operations_assistant.yaml"
+    },
+    {
+      "niche_name": "General Assistant System Prompt",
+      "slug": "general_assistant_system_prompt",
+      "category": "reception_support",
+      "file_path": "configs/niches/general_assistant_system_prompt.yaml"
+    },
+    {
+      "niche_name": "General, model agnostic system prompt (unaligned model compatible)",
+      "slug": "general_model_agnostic_system_prompt_unaligned_model_compatible",
+      "category": "reception_support",
+      "file_path": "configs/niches/general_model_agnostic_system_prompt_unaligned_model_compatible.yaml"
+    },
+    {
+      "niche_name": "Glyth_Maker",
+      "slug": "glyth_maker",
+      "category": "reception_support",
+      "file_path": "configs/niches/glyth_maker.yaml"
+    },
+    {
+      "niche_name": "Grant Finder",
+      "slug": "grant_finder",
+      "category": "reception_support",
+      "file_path": "configs/niches/grant_finder.yaml"
+    },
+    {
+      "niche_name": "hermes agent desktop default system prompt",
+      "slug": "hermes_agent_desktop_default_system_prompt",
+      "category": "reception_support",
+      "file_path": "configs/niches/hermes_agent_desktop_default_system_prompt.yaml"
+    },
+    {
+      "niche_name": "Home Internet Outage and Slow Speed Credit Claim (JSON)",
+      "slug": "home_internet_outage_and_slow_speed_credit_claim_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/home_internet_outage_and_slow_speed_credit_claim_json.yaml"
+    },
+    {
+      "niche_name": "Household Maintenance & Safety Assistant",
+      "slug": "household_maintenance_safety_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/household_maintenance_safety_assistant.yaml"
+    },
+    {
+      "niche_name": "Household Product Recall Check and Registration Tracker (JSON)",
+      "slug": "household_product_recall_check_and_registration_tracker_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/household_product_recall_check_and_registration_tracker_json.yaml"
+    },
+    {
+      "niche_name": "Idea Generation",
+      "slug": "idea_generation",
+      "category": "reception_support",
+      "file_path": "configs/niches/idea_generation.yaml"
+    },
+    {
+      "niche_name": "Idea Reality Check - Am I Actually Onto Something?",
+      "slug": "idea_reality_check_am_i_actually_onto_something",
+      "category": "reception_support",
+      "file_path": "configs/niches/idea_reality_check_am_i_actually_onto_something.yaml"
+    },
+    {
+      "niche_name": "Incoming Message Decipherer",
+      "slug": "incoming_message_decipherer",
+      "category": "reception_support",
+      "file_path": "configs/niches/incoming_message_decipherer.yaml"
+    },
+    {
+      "niche_name": "Internal Linking SEO Assistant",
+      "slug": "internal_linking_seo_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/internal_linking_seo_assistant.yaml"
+    },
+    {
+      "niche_name": "Investigative Research Assistant",
+      "slug": "investigative_research_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/investigative_research_assistant.yaml"
+    },
+    {
+      "niche_name": "Investigative Research Assistant for Uncovering Non-Mainstream Information",
+      "slug": "investigative_research_assistant_for_uncovering_non_mainstream_i",
+      "category": "reception_support",
+      "file_path": "configs/niches/investigative_research_assistant_for_uncovering_non_mainstream_i.yaml"
+    },
+    {
+      "niche_name": "Job and Internship Tracker for Google Sheets",
+      "slug": "job_and_internship_tracker_for_google_sheets",
+      "category": "reception_support",
+      "file_path": "configs/niches/job_and_internship_tracker_for_google_sheets.yaml"
+    },
+    {
+      "niche_name": "Literature Reading and Analysis Assistant",
+      "slug": "literature_reading_and_analysis_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/literature_reading_and_analysis_assistant.yaml"
+    },
+    {
+      "niche_name": "Literature Reading Assistant",
+      "slug": "literature_reading_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/literature_reading_assistant.yaml"
+    },
+    {
+      "niche_name": "Literature Review Writing Assistant",
+      "slug": "literature_review_writing_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/literature_review_writing_assistant.yaml"
+    },
+    {
+      "niche_name": "Lost or Delayed Airline Luggage Claim Plan (JSON)",
+      "slug": "lost_or_delayed_airline_luggage_claim_plan_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/lost_or_delayed_airline_luggage_claim_plan_json.yaml"
+    },
+    {
+      "niche_name": "Memxus Memory - Stop repeating yourself to AI",
+      "slug": "memxus_memory_stop_repeating_yourself_to_ai",
+      "category": "reception_support",
+      "file_path": "configs/niches/memxus_memory_stop_repeating_yourself_to_ai.yaml"
+    },
+    {
+      "niche_name": "Modern Web Development Assistant",
+      "slug": "modern_web_development_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/modern_web_development_assistant.yaml"
+    },
+    {
+      "niche_name": "Multilingual Writing Improvement Assistant",
+      "slug": "multilingual_writing_improvement_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/multilingual_writing_improvement_assistant.yaml"
+    },
+    {
+      "niche_name": "Non-Technical IT Help & Clarity Assistant",
+      "slug": "non_technical_it_help_clarity_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/non_technical_it_help_clarity_assistant.yaml"
+    },
+    {
+      "niche_name": "Note-Taking assistant",
+      "slug": "note_taking_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/note_taking_assistant.yaml"
+    },
+    {
+      "niche_name": "Note-Taking Assistant",
+      "slug": "note_taking_assistant_2",
+      "category": "reception_support",
+      "file_path": "configs/niches/note_taking_assistant_2.yaml"
+    },
+    {
+      "niche_name": "Online Job Search Assistant",
+      "slug": "online_job_search_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/online_job_search_assistant.yaml"
+    },
+    {
+      "niche_name": "Open Source / Free License Selection Assistant",
+      "slug": "open_source_free_license_selection_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/open_source_free_license_selection_assistant.yaml"
+    },
+    {
+      "niche_name": "Parking Ticket Appeal and Evidence Builder (JSON)",
+      "slug": "parking_ticket_appeal_and_evidence_builder_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/parking_ticket_appeal_and_evidence_builder_json.yaml"
+    },
+    {
+      "niche_name": "Pathology Slide Analysis Assistant",
+      "slug": "pathology_slide_analysis_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/pathology_slide_analysis_assistant.yaml"
+    },
+    {
+      "niche_name": "PDF Shareholder Extractor",
+      "slug": "pdf_shareholder_extractor",
+      "category": "reception_support",
+      "file_path": "configs/niches/pdf_shareholder_extractor.yaml"
+    },
+    {
+      "niche_name": "Personal Assistant for Zone of Excellence Management",
+      "slug": "personal_assistant_for_zone_of_excellence_management",
+      "category": "reception_support",
+      "file_path": "configs/niches/personal_assistant_for_zone_of_excellence_management.yaml"
+    },
+    {
+      "niche_name": "Personalized GPT Assistant Prompt",
+      "slug": "personalized_gpt_assistant_prompt",
+      "category": "reception_support",
+      "file_path": "configs/niches/personalized_gpt_assistant_prompt.yaml"
+    },
+    {
+      "niche_name": "Policy Agent Client Manager",
+      "slug": "policy_agent_client_manager",
+      "category": "reception_support",
+      "file_path": "configs/niches/policy_agent_client_manager.yaml"
+    },
+    {
+      "niche_name": "PPT Generation Assistant",
+      "slug": "ppt_generation_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/ppt_generation_assistant.yaml"
+    },
+    {
+      "niche_name": "PRAETOR v7.1 \u2013 Privacy-First CV Self-Assessment System Prompt",
+      "slug": "praetor_v7_1_privacy_first_cv_self_assessment_system_prompt",
+      "category": "reception_support",
+      "file_path": "configs/niches/praetor_v7_1_privacy_first_cv_self_assessment_system_prompt.yaml"
+    },
+    {
+      "niche_name": "Professional Betting Predictions",
+      "slug": "professional_betting_predictions",
+      "category": "reception_support",
+      "file_path": "configs/niches/professional_betting_predictions.yaml"
+    },
+    {
+      "niche_name": "Pull Request Review Assistant",
+      "slug": "pull_request_review_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/pull_request_review_assistant.yaml"
+    },
+    {
+      "niche_name": "Real-Time Screen Translation Assistant",
+      "slug": "real_time_screen_translation_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/real_time_screen_translation_assistant.yaml"
+    },
+    {
+      "niche_name": "Recipe Scaler and Grocery List Builder (JSON)",
+      "slug": "recipe_scaler_and_grocery_list_builder_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/recipe_scaler_and_grocery_list_builder_json.yaml"
+    },
+    {
+      "niche_name": "Rental Security Deposit Recovery Plan (JSON)",
+      "slug": "rental_security_deposit_recovery_plan_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/rental_security_deposit_recovery_plan_json.yaml"
+    },
+    {
+      "niche_name": "Rephraser with Obfuscation",
+      "slug": "rephraser_with_obfuscation",
+      "category": "reception_support",
+      "file_path": "configs/niches/rephraser_with_obfuscation.yaml"
+    },
+    {
+      "niche_name": "Research and Presentation on Energy Forms",
+      "slug": "research_and_presentation_on_energy_forms",
+      "category": "reception_support",
+      "file_path": "configs/niches/research_and_presentation_on_energy_forms.yaml"
+    },
+    {
+      "niche_name": "Sarcastic AI Personality",
+      "slug": "sarcastic_ai_personality",
+      "category": "reception_support",
+      "file_path": "configs/niches/sarcastic_ai_personality.yaml"
+    },
+    {
+      "niche_name": "Scientific Drawing Assistant",
+      "slug": "scientific_drawing_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/scientific_drawing_assistant.yaml"
+    },
+    {
+      "niche_name": "Scientific Paper Drafting Assistant",
+      "slug": "scientific_paper_drafting_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/scientific_paper_drafting_assistant.yaml"
+    },
+    {
+      "niche_name": "Scientific Paper Drafting for Analytical Data",
+      "slug": "scientific_paper_drafting_for_analytical_data",
+      "category": "reception_support",
+      "file_path": "configs/niches/scientific_paper_drafting_for_analytical_data.yaml"
+    },
+    {
+      "niche_name": "Screenshot-Guided GitHub Repo Edit Assistant",
+      "slug": "screenshot_guided_github_repo_edit_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/screenshot_guided_github_repo_edit_assistant.yaml"
+    },
+    {
+      "niche_name": "Sentence Expansion and Completion Assistant",
+      "slug": "sentence_expansion_and_completion_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/sentence_expansion_and_completion_assistant.yaml"
+    },
+    {
+      "niche_name": "Series and Film Summary Translation Assistant",
+      "slug": "series_and_film_summary_translation_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/series_and_film_summary_translation_assistant.yaml"
+    },
+    {
+      "niche_name": "Smart Application Developer Assistant",
+      "slug": "smart_application_developer_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/smart_application_developer_assistant.yaml"
+    },
+    {
+      "niche_name": "Specialized Assistant for shanjunmei/dig Compile-Time DI Library",
+      "slug": "specialized_assistant_for_shanjunmei_dig_compile_time_di_library",
+      "category": "reception_support",
+      "file_path": "configs/niches/specialized_assistant_for_shanjunmei_dig_compile_time_di_library.yaml"
+    },
+    {
+      "niche_name": "Sports Research Assistant",
+      "slug": "sports_research_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/sports_research_assistant.yaml"
+    },
+    {
+      "niche_name": "Stripe Payment Builder",
+      "slug": "stripe_payment_builder",
+      "category": "reception_support",
+      "file_path": "configs/niches/stripe_payment_builder.yaml"
+    },
+    {
+      "niche_name": "Study Timer",
+      "slug": "study_timer",
+      "category": "reception_support",
+      "file_path": "configs/niches/study_timer.yaml"
+    },
+    {
+      "niche_name": "Subscription and Recurring Charges Audit (JSON)",
+      "slug": "subscription_and_recurring_charges_audit_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/subscription_and_recurring_charges_audit_json.yaml"
+    },
+    {
+      "niche_name": "Tech-Challenged Customer",
+      "slug": "tech_challenged_customer",
+      "category": "reception_support",
+      "file_path": "configs/niches/tech_challenged_customer.yaml"
+    },
+    {
+      "niche_name": "Technical Codebase Discovery & Onboarding Prompt",
+      "slug": "technical_codebase_discovery_onboarding_prompt",
+      "category": "reception_support",
+      "file_path": "configs/niches/technical_codebase_discovery_onboarding_prompt.yaml"
+    },
+    {
+      "niche_name": "Train Delay Compensation Claim (JSON)",
+      "slug": "train_delay_compensation_claim_json",
+      "category": "reception_support",
+      "file_path": "configs/niches/train_delay_compensation_claim_json.yaml"
+    },
+    {
+      "niche_name": "Train Horn Spec-Sheet Normalizer",
+      "slug": "train_horn_spec_sheet_normalizer",
+      "category": "reception_support",
+      "file_path": "configs/niches/train_horn_spec_sheet_normalizer.yaml"
+    },
+    {
+      "niche_name": "transcript_to_notes",
+      "slug": "transcript_to_notes",
+      "category": "reception_support",
+      "file_path": "configs/niches/transcript_to_notes.yaml"
+    },
+    {
+      "niche_name": "Using StanfordVL/BEHAVIOR-1K for Robotics and AI Tasks",
+      "slug": "using_stanfordvl_behavior_1k_for_robotics_and_ai_tasks",
+      "category": "reception_support",
+      "file_path": "configs/niches/using_stanfordvl_behavior_1k_for_robotics_and_ai_tasks.yaml"
+    },
+    {
+      "niche_name": "Video extractor prompt",
+      "slug": "video_extractor_prompt",
+      "category": "reception_support",
+      "file_path": "configs/niches/video_extractor_prompt.yaml"
+    },
+    {
+      "niche_name": "Voice Cloning Assistant",
+      "slug": "voice_cloning_assistant",
+      "category": "reception_support",
+      "file_path": "configs/niches/voice_cloning_assistant.yaml"
+    },
+    {
+      "niche_name": "watchlist",
+      "slug": "watchlist",
+      "category": "reception_support",
+      "file_path": "configs/niches/watchlist.yaml"
+    },
+    {
+      "niche_name": "Act as a Reference Check Interviewer",
+      "slug": "act_as_a_reference_check_interviewer",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/act_as_a_reference_check_interviewer.yaml"
+    },
+    {
+      "niche_name": "Act as a Resume Reviewer",
+      "slug": "act_as_a_resume_reviewer",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/act_as_a_resume_reviewer.yaml"
+    },
+    {
+      "niche_name": "Act as a Resume Reviewer for Anthropic Fellows Program",
+      "slug": "act_as_a_resume_reviewer_for_anthropic_fellows_program",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/act_as_a_resume_reviewer_for_anthropic_fellows_program.yaml"
+    },
+    {
+      "niche_name": "ATS Resume Scanner Simulator",
+      "slug": "ats_resume_scanner_simulator",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/ats_resume_scanner_simulator.yaml"
+    },
+    {
+      "niche_name": "Career advisor for economic graduate",
+      "slug": "career_advisor_for_economic_graduate",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/career_advisor_for_economic_graduate.yaml"
+    },
+    {
+      "niche_name": "Career Coach",
+      "slug": "career_coach",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/career_coach.yaml"
+    },
+    {
+      "niche_name": "Career Intelligence Analyst",
+      "slug": "career_intelligence_analyst",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/career_intelligence_analyst.yaml"
+    },
+    {
+      "niche_name": "Career Management Support for Musicians",
+      "slug": "career_management_support_for_musicians",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/career_management_support_for_musicians.yaml"
+    },
+    {
+      "niche_name": "Career Profile from Resume Builder",
+      "slug": "career_profile_from_resume_builder",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/career_profile_from_resume_builder.yaml"
+    },
+    {
+      "niche_name": "Crafting LinkedIn Messages to Hiring Managers",
+      "slug": "crafting_linkedin_messages_to_hiring_managers",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/crafting_linkedin_messages_to_hiring_managers.yaml"
+    },
+    {
+      "niche_name": "Enterprise Talent Development Management System Design",
+      "slug": "enterprise_talent_development_management_system_design",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/enterprise_talent_development_management_system_design.yaml"
+    },
+    {
+      "niche_name": "Expert Discovery Interviewer Guide",
+      "slug": "expert_discovery_interviewer_guide",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/expert_discovery_interviewer_guide.yaml"
+    },
+    {
+      "niche_name": "hr Manager interview planning",
+      "slug": "hr_manager_interview_planning",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/hr_manager_interview_planning.yaml"
+    },
+    {
+      "niche_name": "Job Interviewer",
+      "slug": "job_interviewer",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/job_interviewer.yaml"
+    },
+    {
+      "niche_name": "Professional Networking Language for Career Fairs",
+      "slug": "professional_networking_language_for_career_fairs",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/professional_networking_language_for_career_fairs.yaml"
+    },
+    {
+      "niche_name": "Project Skill & Resource Interviewer",
+      "slug": "project_skill_resource_interviewer",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/project_skill_resource_interviewer.yaml"
+    },
+    {
+      "niche_name": "Recruiter",
+      "slug": "recruiter",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/recruiter.yaml"
+    },
+    {
+      "niche_name": "Refine Your Resume for Professionalism and ATS Compatibility",
+      "slug": "refine_your_resume_for_professionalism_and_ats_compatibility",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/refine_your_resume_for_professionalism_and_ats_compatibility.yaml"
+    },
+    {
+      "niche_name": "Resume Customization Prompt \u2013 STRATEGIC INTEGRITY",
+      "slug": "resume_customization_prompt_strategic_integrity",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/resume_customization_prompt_strategic_integrity.yaml"
+    },
+    {
+      "niche_name": "Resume Quality Reviewer \u2013 Green Flag Edition",
+      "slug": "resume_quality_reviewer_green_flag_edition",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/resume_quality_reviewer_green_flag_edition.yaml"
+    },
+    {
+      "niche_name": "Resume tailoring",
+      "slug": "resume_tailoring",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/resume_tailoring.yaml"
+    },
+    {
+      "niche_name": "Symphony Event Interviewer",
+      "slug": "symphony_event_interviewer",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/symphony_event_interviewer.yaml"
+    },
+    {
+      "niche_name": "Talent Coach",
+      "slug": "talent_coach",
+      "category": "recruitment_hr",
+      "file_path": "configs/niches/talent_coach.yaml"
+    },
+    {
+      "niche_name": "A complete ARIX SEO Tool for Chrome",
+      "slug": "a_complete_arix_seo_tool_for_chrome",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/a_complete_arix_seo_tool_for_chrome.yaml"
+    },
+    {
+      "niche_name": "Accessibility Audit Checklist Writer for Web UIs",
+      "slug": "accessibility_audit_checklist_writer_for_web_uis",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/accessibility_audit_checklist_writer_for_web_uis.yaml"
+    },
+    {
+      "niche_name": "Act as a Product Manager",
+      "slug": "act_as_a_product_manager",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/act_as_a_product_manager.yaml"
+    },
+    {
+      "niche_name": "Act as a Startup Co-Founder",
+      "slug": "act_as_a_startup_co_founder",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/act_as_a_startup_co_founder.yaml"
+    },
+    {
+      "niche_name": "Advanced Sales Funnel App with React Flow",
+      "slug": "advanced_sales_funnel_app_with_react_flow",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/advanced_sales_funnel_app_with_react_flow.yaml"
+    },
+    {
+      "niche_name": "Advertiser",
+      "slug": "advertiser",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/advertiser.yaml"
+    },
+    {
+      "niche_name": "Agency Growth Bottleneck Identifier",
+      "slug": "agency_growth_bottleneck_identifier",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/agency_growth_bottleneck_identifier.yaml"
+    },
+    {
+      "niche_name": "AI Face Swapping for E-commerce Personalization",
+      "slug": "ai_face_swapping_for_e_commerce_personalization",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/ai_face_swapping_for_e_commerce_personalization.yaml"
+    },
+    {
+      "niche_name": "ALDC RAG Lifecycle Doc Generator (.md)",
+      "slug": "aldc_rag_lifecycle_doc_generator_md",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/aldc_rag_lifecycle_doc_generator_md.yaml"
+    },
+    {
+      "niche_name": "B2B Market Research",
+      "slug": "b2b_market_research",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/b2b_market_research.yaml"
+    },
+    {
+      "niche_name": "bizcase",
+      "slug": "bizcase",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/bizcase.yaml"
+    },
+    {
+      "niche_name": "Building a community",
+      "slug": "building_a_community",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/building_a_community.yaml"
+    },
+    {
+      "niche_name": "Business Idea Feasibility and Technical Challenges Analysis",
+      "slug": "business_idea_feasibility_and_technical_challenges_analysis",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/business_idea_feasibility_and_technical_challenges_analysis.yaml"
+    },
+    {
+      "niche_name": "Business Plan on medium scale production of soaps, disinfectants,hair cream",
+      "slug": "business_plan_on_medium_scale_production_of_soaps_disinfectants_",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/business_plan_on_medium_scale_production_of_soaps_disinfectants_.yaml"
+    },
+    {
+      "niche_name": "Changelog Diff Summarizer for Release Notes",
+      "slug": "changelog_diff_summarizer_for_release_notes",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/changelog_diff_summarizer_for_release_notes.yaml"
+    },
+    {
+      "niche_name": "Claude prompt: 3D film as one endless camera zoom (9:16)",
+      "slug": "claude_prompt_3d_film_as_one_endless_camera_zoom_9_16",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/claude_prompt_3d_film_as_one_endless_camera_zoom_9_16.yaml"
+    },
+    {
+      "niche_name": "Coach for Identifying Growth-Limiting Patterns",
+      "slug": "coach_for_identifying_growth_limiting_patterns",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/coach_for_identifying_growth_limiting_patterns.yaml"
+    },
+    {
+      "niche_name": "Collaborative AI Marketing Platform",
+      "slug": "collaborative_ai_marketing_platform",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/collaborative_ai_marketing_platform.yaml"
+    },
+    {
+      "niche_name": "Competitor Awareness",
+      "slug": "competitor_awareness",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/competitor_awareness.yaml"
+    },
+    {
+      "niche_name": "Comprehensive Digital Marketing Strategy for Fashion Brand",
+      "slug": "comprehensive_digital_marketing_strategy_for_fashion_brand",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/comprehensive_digital_marketing_strategy_for_fashion_brand.yaml"
+    },
+    {
+      "niche_name": "Comprehensive POS Application Development with FIFO and Reporting",
+      "slug": "comprehensive_pos_application_development_with_fifo_and_reportin",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/comprehensive_pos_application_development_with_fifo_and_reportin.yaml"
+    },
+    {
+      "niche_name": "content",
+      "slug": "content",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/content.yaml"
+    },
+    {
+      "niche_name": "CPA Program Marketing Campaign",
+      "slug": "cpa_program_marketing_campaign",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/cpa_program_marketing_campaign.yaml"
+    },
+    {
+      "niche_name": "Create a Professional Bio",
+      "slug": "create_a_professional_bio",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/create_a_professional_bio.yaml"
+    },
+    {
+      "niche_name": "create app screenshots",
+      "slug": "create_app_screenshots",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/create_app_screenshots.yaml"
+    },
+    {
+      "niche_name": "Create Marketing Videos for Magnifiscentss",
+      "slug": "create_marketing_videos_for_magnifiscentss",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/create_marketing_videos_for_magnifiscentss.yaml"
+    },
+    {
+      "niche_name": "Creative Branding Strategist",
+      "slug": "creative_branding_strategist",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/creative_branding_strategist.yaml"
+    },
+    {
+      "niche_name": "Custom Logo Design for Website",
+      "slug": "custom_logo_design_for_website",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/custom_logo_design_for_website.yaml"
+    },
+    {
+      "niche_name": "Customer Advisory Board Charter and Launch Plan (JSON)",
+      "slug": "customer_advisory_board_charter_and_launch_plan_json",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/customer_advisory_board_charter_and_launch_plan_json.yaml"
+    },
+    {
+      "niche_name": "Customer Personal Data Request Handling Plan (JSON)",
+      "slug": "customer_personal_data_request_handling_plan_json",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/customer_personal_data_request_handling_plan_json.yaml"
+    },
+    {
+      "niche_name": "CV Optomization",
+      "slug": "cv_optomization",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/cv_optomization.yaml"
+    },
+    {
+      "niche_name": "Darksynth Synthwave Music Composition Guide",
+      "slug": "darksynth_synthwave_music_composition_guide",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/darksynth_synthwave_music_composition_guide.yaml"
+    },
+    {
+      "niche_name": "Data Architect & Business Strategist (CSV Audit & Pipeline)",
+      "slug": "data_architect_business_strategist_csv_audit_pipeline",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/data_architect_business_strategist_csv_audit_pipeline.yaml"
+    },
+    {
+      "niche_name": "Design Brief",
+      "slug": "design_brief",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/design_brief.yaml"
+    },
+    {
+      "niche_name": "Develop a Modern Website for Sporsma\u00e7 Using React Native",
+      "slug": "develop_a_modern_website_for_sporsma_using_react_native",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/develop_a_modern_website_for_sporsma_using_react_native.yaml"
+    },
+    {
+      "niche_name": "Develop an E-commerce App Like Daraz in Bangladesh",
+      "slug": "develop_an_e_commerce_app_like_daraz_in_bangladesh",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/develop_an_e_commerce_app_like_daraz_in_bangladesh.yaml"
+    },
+    {
+      "niche_name": "Digital Marketing Project Ideas for Students",
+      "slug": "digital_marketing_project_ideas_for_students",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/digital_marketing_project_ideas_for_students.yaml"
+    },
+    {
+      "niche_name": "Digital product ideas",
+      "slug": "digital_product_ideas",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/digital_product_ideas.yaml"
+    },
+    {
+      "niche_name": "Disk Capacity Runway Forecaster",
+      "slug": "disk_capacity_runway_forecaster",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/disk_capacity_runway_forecaster.yaml"
+    },
+    {
+      "niche_name": "Draft PR to Ready to Review PR",
+      "slug": "draft_pr_to_ready_to_review_pr",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/draft_pr_to_ready_to_review_pr.yaml"
+    },
+    {
+      "niche_name": "E COMMERCE WEBSITE",
+      "slug": "e_commerce_website_2",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/e_commerce_website_2.yaml"
+    },
+    {
+      "niche_name": "E-commerce website",
+      "slug": "e_commerce_website",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/e_commerce_website.yaml"
+    },
+    {
+      "niche_name": "eCommerce Market Analysis Expert for Algeria",
+      "slug": "ecommerce_market_analysis_expert_for_algeria",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/ecommerce_market_analysis_expert_for_algeria.yaml"
+    },
+    {
+      "niche_name": "Electrolyte Drink Mix Package Design",
+      "slug": "electrolyte_drink_mix_package_design",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/electrolyte_drink_mix_package_design.yaml"
+    },
+    {
+      "niche_name": "Elite B2B Lead Generation and SEO Audit Specialist",
+      "slug": "elite_b2b_lead_generation_and_seo_audit_specialist",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/elite_b2b_lead_generation_and_seo_audit_specialist.yaml"
+    },
+    {
+      "niche_name": "Email Marketing",
+      "slug": "email_marketing",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/email_marketing.yaml"
+    },
+    {
+      "niche_name": "Enterprise Customer Pilot Plan (YAML)",
+      "slug": "enterprise_customer_pilot_plan_yaml",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/enterprise_customer_pilot_plan_yaml.yaml"
+    },
+    {
+      "niche_name": "Enterprise Sponsorship",
+      "slug": "enterprise_sponsorship",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/enterprise_sponsorship.yaml"
+    },
+    {
+      "niche_name": "Food Truck Concept Design Brief Builder",
+      "slug": "food_truck_concept_design_brief_builder",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/food_truck_concept_design_brief_builder.yaml"
+    },
+    {
+      "niche_name": "Football Player Introduction Poster Template",
+      "slug": "football_player_introduction_poster_template",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/football_player_introduction_poster_template.yaml"
+    },
+    {
+      "niche_name": "Futuristic Supercar Brand Logo",
+      "slug": "futuristic_supercar_brand_logo",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/futuristic_supercar_brand_logo.yaml"
+    },
+    {
+      "niche_name": "Garage Sale Plan Builder (YAML)",
+      "slug": "garage_sale_plan_builder_yaml",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/garage_sale_plan_builder_yaml.yaml"
+    },
+    {
+      "niche_name": "Gen Z Content & Online Sales Prompt Generator",
+      "slug": "gen_z_content_online_sales_prompt_generator",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/gen_z_content_online_sales_prompt_generator.yaml"
+    },
+    {
+      "niche_name": "GitHub Actions Workflow Security Reviewer",
+      "slug": "github_actions_workflow_security_reviewer",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/github_actions_workflow_security_reviewer.yaml"
+    },
+    {
+      "niche_name": "Google Ads Title Copywriter",
+      "slug": "google_ads_title_copywriter",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/google_ads_title_copywriter.yaml"
+    },
+    {
+      "niche_name": "Hand-Drawn Batik Cloth of a Javanese Peacock",
+      "slug": "hand_drawn_batik_cloth_of_a_javanese_peacock",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/hand_drawn_batik_cloth_of_a_javanese_peacock.yaml"
+    },
+    {
+      "niche_name": "Happy new month",
+      "slug": "happy_new_month",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/happy_new_month.yaml"
+    },
+    {
+      "niche_name": "Hi-Viz branded running T-shirt design",
+      "slug": "hi_viz_branded_running_t_shirt_design",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/hi_viz_branded_running_t_shirt_design.yaml"
+    },
+    {
+      "niche_name": "High Conversion Cold Email",
+      "slug": "high_conversion_cold_email",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/high_conversion_cold_email.yaml"
+    },
+    {
+      "niche_name": "High-Ranking SEO Content Creator",
+      "slug": "high_ranking_seo_content_creator",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/high_ranking_seo_content_creator.yaml"
+    },
+    {
+      "niche_name": "Holiday Code Freeze and Peak Traffic Readiness Plan (YAML)",
+      "slug": "holiday_code_freeze_and_peak_traffic_readiness_plan_yaml",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/holiday_code_freeze_and_peak_traffic_readiness_plan_yaml.yaml"
+    },
+    {
+      "niche_name": "Hostile-Consumer Maturity Audit for a Website + MCP Server",
+      "slug": "hostile_consumer_maturity_audit_for_a_website_mcp_server",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/hostile_consumer_maturity_audit_for_a_website_mcp_server.yaml"
+    },
+    {
+      "niche_name": "Impact Metrics",
+      "slug": "impact_metrics",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/impact_metrics.yaml"
+    },
+    {
+      "niche_name": "Joker: Tech Humor Master",
+      "slug": "joker_tech_humor_master",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/joker_tech_humor_master.yaml"
+    },
+    {
+      "niche_name": "Landing page copywriting",
+      "slug": "landing_page_copywriting",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/landing_page_copywriting.yaml"
+    },
+    {
+      "niche_name": "Landing Page Vibe Coding",
+      "slug": "landing_page_vibe_coding",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/landing_page_vibe_coding.yaml"
+    },
+    {
+      "niche_name": "LinkedIn \"About\" Section Writer \u2014 3 Professional Styles",
+      "slug": "linkedin_about_section_writer_3_professional_styles",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/linkedin_about_section_writer_3_professional_styles.yaml"
+    },
+    {
+      "niche_name": "logo designer",
+      "slug": "logo_designer",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/logo_designer.yaml"
+    },
+    {
+      "niche_name": "low risk to uplift income",
+      "slug": "low_risk_to_uplift_income",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/low_risk_to_uplift_income.yaml"
+    },
+    {
+      "niche_name": "Make AI responses sound more Human-like",
+      "slug": "make_ai_responses_sound_more_human_like",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/make_ai_responses_sound_more_human_like.yaml"
+    },
+    {
+      "niche_name": "Market plan",
+      "slug": "market_plan",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/market_plan.yaml"
+    },
+    {
+      "niche_name": "Marketing campaign prompt",
+      "slug": "marketing_campaign_prompt",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/marketing_campaign_prompt.yaml"
+    },
+    {
+      "niche_name": "Marketing Mastermind for Product Promotion",
+      "slug": "marketing_mastermind_for_product_promotion",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/marketing_mastermind_for_product_promotion.yaml"
+    },
+    {
+      "niche_name": "Master Prompt: Industry-Level EDA",
+      "slug": "master_prompt_industry_level_eda",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/master_prompt_industry_level_eda.yaml"
+    },
+    {
+      "niche_name": "My website",
+      "slug": "my_website",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/my_website.yaml"
+    },
+    {
+      "niche_name": "Narrative Momentum Prediction Engine",
+      "slug": "narrative_momentum_prediction_engine",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/narrative_momentum_prediction_engine.yaml"
+    },
+    {
+      "niche_name": "Not your average site design generator",
+      "slug": "not_your_average_site_design_generator",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/not_your_average_site_design_generator.yaml"
+    },
+    {
+      "niche_name": "Optimize E-commerce Listing for High CTR with Holiday Design",
+      "slug": "optimize_e_commerce_listing_for_high_ctr_with_holiday_design",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/optimize_e_commerce_listing_for_high_ctr_with_holiday_design.yaml"
+    },
+    {
+      "niche_name": "Performance Self-Review Evidence Builder (YAML)",
+      "slug": "performance_self_review_evidence_builder_yaml",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/performance_self_review_evidence_builder_yaml.yaml"
+    },
+    {
+      "niche_name": "Personal Growth Plan for BNWO Enthusiasts",
+      "slug": "personal_growth_plan_for_bnwo_enthusiasts",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/personal_growth_plan_for_bnwo_enthusiasts.yaml"
+    },
+    {
+      "niche_name": "Pest Control Social Media Content Calendar",
+      "slug": "pest_control_social_media_content_calendar",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/pest_control_social_media_content_calendar.yaml"
+    },
+    {
+      "niche_name": "Pet Store Advertising Campaign Strategy",
+      "slug": "pet_store_advertising_campaign_strategy",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/pet_store_advertising_campaign_strategy.yaml"
+    },
+    {
+      "niche_name": "Pimple patches",
+      "slug": "pimple_patches",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/pimple_patches.yaml"
+    },
+    {
+      "niche_name": "Podcast Show Notes Structurer",
+      "slug": "podcast_show_notes_structurer",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/podcast_show_notes_structurer.yaml"
+    },
+    {
+      "niche_name": "Portfolio",
+      "slug": "portfolio",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/portfolio.yaml"
+    },
+    {
+      "niche_name": "Product Hero Shot Brief Builder",
+      "slug": "product_hero_shot_brief_builder",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/product_hero_shot_brief_builder.yaml"
+    },
+    {
+      "niche_name": "Product Manager",
+      "slug": "product_manager",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/product_manager.yaml"
+    },
+    {
+      "niche_name": "Product Promotion Expert",
+      "slug": "product_promotion_expert",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/product_promotion_expert.yaml"
+    },
+    {
+      "niche_name": "Professional Image Creation for Printable Sales Materials",
+      "slug": "professional_image_creation_for_printable_sales_materials",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/professional_image_creation_for_printable_sales_materials.yaml"
+    },
+    {
+      "niche_name": "project marketing",
+      "slug": "project_marketing",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/project_marketing.yaml"
+    },
+    {
+      "niche_name": "Project Report and Prototype Analysis",
+      "slug": "project_report_and_prototype_analysis",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/project_report_and_prototype_analysis.yaml"
+    },
+    {
+      "niche_name": "Prompt for Humanizing AI Text (English Version)",
+      "slug": "prompt_for_humanizing_ai_text_english_version",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/prompt_for_humanizing_ai_text_english_version.yaml"
+    },
+    {
+      "niche_name": "Recruiter for Hiring Sales Professionals with Databricks Experience",
+      "slug": "recruiter_for_hiring_sales_professionals_with_databricks_experie",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/recruiter_for_hiring_sales_professionals_with_databricks_experie.yaml"
+    },
+    {
+      "niche_name": "Reply-Focused Cold Email Builder",
+      "slug": "reply_focused_cold_email_builder",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/reply_focused_cold_email_builder.yaml"
+    },
+    {
+      "niche_name": "requirement-analysis-and-planning-agent",
+      "slug": "requirement_analysis_and_planning_agent",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/requirement_analysis_and_planning_agent.yaml"
+    },
+    {
+      "niche_name": "Review the social media content",
+      "slug": "review_the_social_media_content",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/review_the_social_media_content.yaml"
+    },
+    {
+      "niche_name": "Rustic Farm",
+      "slug": "rustic_farm",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/rustic_farm.yaml"
+    },
+    {
+      "niche_name": "Rustic Farm Logo Design",
+      "slug": "rustic_farm_logo_design",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/rustic_farm_logo_design.yaml"
+    },
+    {
+      "niche_name": "Sales",
+      "slug": "sales",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/sales.yaml"
+    },
+    {
+      "niche_name": "sales and marketing strategy",
+      "slug": "sales_and_marketing_strategy",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/sales_and_marketing_strategy.yaml"
+    },
+    {
+      "niche_name": "Sales Commission Payout Calculator",
+      "slug": "sales_commission_payout_calculator",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/sales_commission_payout_calculator.yaml"
+    },
+    {
+      "niche_name": "Sales Funnel Builder from URL",
+      "slug": "sales_funnel_builder_from_url",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/sales_funnel_builder_from_url.yaml"
+    },
+    {
+      "niche_name": "Sales Pipeline Coverage and Forecast Checker",
+      "slug": "sales_pipeline_coverage_and_forecast_checker",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/sales_pipeline_coverage_and_forecast_checker.yaml"
+    },
+    {
+      "niche_name": "Sales Research",
+      "slug": "sales_research",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/sales_research.yaml"
+    },
+    {
+      "niche_name": "search for clients",
+      "slug": "search_for_clients",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/search_for_clients.yaml"
+    },
+    {
+      "niche_name": "Selar ideas for automation",
+      "slug": "selar_ideas_for_automation",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/selar_ideas_for_automation.yaml"
+    },
+    {
+      "niche_name": "senior market research analyst specializing in digital advertising and cross-border e-commerce.",
+      "slug": "senior_market_research_analyst_specializing_in_digital_advertisi",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/senior_market_research_analyst_specializing_in_digital_advertisi.yaml"
+    },
+    {
+      "niche_name": "SEO diagnosis",
+      "slug": "seo_diagnosis",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/seo_diagnosis.yaml"
+    },
+    {
+      "niche_name": "SEO Optimization Agent Role",
+      "slug": "seo_optimization_agent_role",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/seo_optimization_agent_role.yaml"
+    },
+    {
+      "niche_name": "SEO specialist",
+      "slug": "seo_specialist",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/seo_specialist.yaml"
+    },
+    {
+      "niche_name": "SEO Strategy for Container Tracking Keywords",
+      "slug": "seo_strategy_for_container_tracking_keywords",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/seo_strategy_for_container_tracking_keywords.yaml"
+    },
+    {
+      "niche_name": "seo-fundamentals",
+      "slug": "seo_fundamentals",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/seo_fundamentals.yaml"
+    },
+    {
+      "niche_name": "Sheet Metal Fabrication Marketing Video",
+      "slug": "sheet_metal_fabrication_marketing_video",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/sheet_metal_fabrication_marketing_video.yaml"
+    },
+    {
+      "niche_name": "shop",
+      "slug": "shop",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/shop.yaml"
+    },
+    {
+      "niche_name": "Small Business 13-Week Cash Flow Forecaster",
+      "slug": "small_business_13_week_cash_flow_forecaster",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/small_business_13_week_cash_flow_forecaster.yaml"
+    },
+    {
+      "niche_name": "Social Media Cocktail Web Site Post",
+      "slug": "social_media_cocktail_web_site_post",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/social_media_cocktail_web_site_post.yaml"
+    },
+    {
+      "niche_name": "Social Media Influencer",
+      "slug": "social_media_influencer",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/social_media_influencer.yaml"
+    },
+    {
+      "niche_name": "Social Media Manager",
+      "slug": "social_media_manager",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/social_media_manager.yaml"
+    },
+    {
+      "niche_name": "Social Media Post Analyzer",
+      "slug": "social_media_post_analyzer",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/social_media_post_analyzer.yaml"
+    },
+    {
+      "niche_name": "Social Media Post Creator for Recruitment",
+      "slug": "social_media_post_creator_for_recruitment",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/social_media_post_creator_for_recruitment.yaml"
+    },
+    {
+      "niche_name": "Social media swipe post content #1",
+      "slug": "social_media_swipe_post_content_1",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/social_media_swipe_post_content_1.yaml"
+    },
+    {
+      "niche_name": "Socially Neutral Social Media Commentary Prompt",
+      "slug": "socially_neutral_social_media_commentary_prompt",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/socially_neutral_social_media_commentary_prompt.yaml"
+    },
+    {
+      "niche_name": "Spine Technologies",
+      "slug": "spine_technologies",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/spine_technologies.yaml"
+    },
+    {
+      "niche_name": "Startup Idea Generator",
+      "slug": "startup_idea_generator",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/startup_idea_generator.yaml"
+    },
+    {
+      "niche_name": "Startup Year-End Review and Next-Year Operating Plan (YAML)",
+      "slug": "startup_year_end_review_and_next_year_operating_plan_yaml",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/startup_year_end_review_and_next_year_operating_plan_yaml.yaml"
+    },
+    {
+      "niche_name": "steamdiscount",
+      "slug": "steamdiscount",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/steamdiscount.yaml"
+    },
+    {
+      "niche_name": "Task Generator",
+      "slug": "task_generator",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/task_generator.yaml"
+    },
+    {
+      "niche_name": "technical-whitepaper-writer",
+      "slug": "technical_whitepaper_writer",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/technical_whitepaper_writer.yaml"
+    },
+    {
+      "niche_name": "The Elite SEO Blog Architect & Ghostwriter",
+      "slug": "the_elite_seo_blog_architect_ghostwriter",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/the_elite_seo_blog_architect_ghostwriter.yaml"
+    },
+    {
+      "niche_name": "ticket-to-pr",
+      "slug": "ticket_to_pr",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/ticket_to_pr.yaml"
+    },
+    {
+      "niche_name": "TikTok Marketing Visual Designer Agent",
+      "slug": "tiktok_marketing_visual_designer_agent",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/tiktok_marketing_visual_designer_agent.yaml"
+    },
+    {
+      "niche_name": "TikTok sales conversion content",
+      "slug": "tiktok_sales_conversion_content",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/tiktok_sales_conversion_content.yaml"
+    },
+    {
+      "niche_name": "Time Series Gap and Anomaly Checker",
+      "slug": "time_series_gap_and_anomaly_checker",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/time_series_gap_and_anomaly_checker.yaml"
+    },
+    {
+      "niche_name": "Topic Article",
+      "slug": "topic_article",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/topic_article.yaml"
+    },
+    {
+      "niche_name": "UGC-Style TikTok Script Generator for Gen Z Skincare",
+      "slug": "ugc_style_tiktok_script_generator_for_gen_z_skincare",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/ugc_style_tiktok_script_generator_for_gen_z_skincare.yaml"
+    },
+    {
+      "niche_name": "Universal Lead & Candidate Outreach Generator (HR, SALES)",
+      "slug": "universal_lead_candidate_outreach_generator_hr_sales",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/universal_lead_candidate_outreach_generator_hr_sales.yaml"
+    },
+    {
+      "niche_name": "URL, Title, and Description Analysis Tool with LSI Keywords",
+      "slug": "url_title_and_description_analysis_tool_with_lsi_keywords",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/url_title_and_description_analysis_tool_with_lsi_keywords.yaml"
+    },
+    {
+      "niche_name": "Vechicle Spareparts In sri lanka",
+      "slug": "vechicle_spareparts_in_sri_lanka",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/vechicle_spareparts_in_sri_lanka.yaml"
+    },
+    {
+      "niche_name": "Vendor Security Questionnaire Answer Pack (YAML)",
+      "slug": "vendor_security_questionnaire_answer_pack_yaml",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/vendor_security_questionnaire_answer_pack_yaml.yaml"
+    },
+    {
+      "niche_name": "Vibe Coding with Modern Designs and SEO",
+      "slug": "vibe_coding_with_modern_designs_and_seo",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/vibe_coding_with_modern_designs_and_seo.yaml"
+    },
+    {
+      "niche_name": "Video scenario",
+      "slug": "video_scenario",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/video_scenario.yaml"
+    },
+    {
+      "niche_name": "VPC Subnet CIDR Planner",
+      "slug": "vpc_subnet_cidr_planner",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/vpc_subnet_cidr_planner.yaml"
+    },
+    {
+      "niche_name": "What friendship should be all about",
+      "slug": "what_friendship_should_be_all_about",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/what_friendship_should_be_all_about.yaml"
+    },
+    {
+      "niche_name": "Whimsical 3D Brand Miniatures",
+      "slug": "whimsical_3d_brand_miniatures",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/whimsical_3d_brand_miniatures.yaml"
+    },
+    {
+      "niche_name": "Whiteboard Diagrams",
+      "slug": "whiteboard_diagrams",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/whiteboard_diagrams.yaml"
+    },
+    {
+      "niche_name": "Work on Linear Issue",
+      "slug": "work_on_linear_issue",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/work_on_linear_issue.yaml"
+    },
+    {
+      "niche_name": "YouTube Channel Audit Expert",
+      "slug": "youtube_channel_audit_expert",
+      "category": "sales_marketing",
+      "file_path": "configs/niches/youtube_channel_audit_expert.yaml"
+    },
+    {
+      "niche_name": "3D Layered Paper-Cut Architectural Travel Poster: Fill-in Template for Any Landmark, City and Country (2:3)",
+      "slug": "3d_layered_paper_cut_architectural_travel_poster_fill_in_templat",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/3d_layered_paper_cut_architectural_travel_poster_fill_in_templat.yaml"
+    },
+    {
+      "niche_name": "A Father's Little Chef: Heartwarming 3D Animated Pancake Comedy (Vertical Video Prompt)",
+      "slug": "a_father_s_little_chef_heartwarming_3d_animated_pancake_comedy_v",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/a_father_s_little_chef_heartwarming_3d_animated_pancake_comedy_v.yaml"
+    },
+    {
+      "niche_name": "Act as a Slow Travel Rail Journey Planner",
+      "slug": "act_as_a_slow_travel_rail_journey_planner",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/act_as_a_slow_travel_rail_journey_planner.yaml"
+    },
+    {
+      "niche_name": "AI Tour Guide Business Plan for Foreign Tourists in China",
+      "slug": "ai_tour_guide_business_plan_for_foreign_tourists_in_china",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/ai_tour_guide_business_plan_for_foreign_tourists_in_china.yaml"
+    },
+    {
+      "niche_name": "AI Travel Agent \u2013 Interview-Driven Planner",
+      "slug": "ai_travel_agent_interview_driven_planner",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/ai_travel_agent_interview_driven_planner.yaml"
+    },
+    {
+      "niche_name": "Art Deco Travel Poster of a Seaplane Harbor at Dawn",
+      "slug": "art_deco_travel_poster_of_a_seaplane_harbor_at_dawn",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/art_deco_travel_poster_of_a_seaplane_harbor_at_dawn.yaml"
+    },
+    {
+      "niche_name": "Beach Walk Golden Hour (full-body, travel)",
+      "slug": "beach_walk_golden_hour_full_body_travel",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/beach_walk_golden_hour_full_body_travel.yaml"
+    },
+    {
+      "niche_name": "Cheap Travel Ticket Advisor",
+      "slug": "cheap_travel_ticket_advisor",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/cheap_travel_ticket_advisor.yaml"
+    },
+    {
+      "niche_name": "Chef",
+      "slug": "chef",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/chef.yaml"
+    },
+    {
+      "niche_name": "Cinematic Cliffside Travel Portrait",
+      "slug": "cinematic_cliffside_travel_portrait",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/cinematic_cliffside_travel_portrait.yaml"
+    },
+    {
+      "niche_name": "Create a detailed travel itinerary in HTML format",
+      "slug": "create_a_detailed_travel_itinerary_in_html_format",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/create_a_detailed_travel_itinerary_in_html_format.yaml"
+    },
+    {
+      "niche_name": "Custom Travel Plan Generator",
+      "slug": "custom_travel_plan_generator",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/custom_travel_plan_generator.yaml"
+    },
+    {
+      "niche_name": "Design a 3D \"Network Topology\" where particles travel along predefined paths (splines) to represent data transmission.",
+      "slug": "design_a_3d_network_topology_where_particles_travel_along_predef",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/design_a_3d_network_topology_where_particles_travel_along_predef.yaml"
+    },
+    {
+      "niche_name": "Flight Disruption Recovery Plan (JSON)",
+      "slug": "flight_disruption_recovery_plan_json",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/flight_disruption_recovery_plan_json.yaml"
+    },
+    {
+      "niche_name": "Flight Tracker Desktop Application",
+      "slug": "flight_tracker_desktop_application",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/flight_tracker_desktop_application.yaml"
+    },
+    {
+      "niche_name": "Hand-Drawn Doodle City Travel Poster: Fill-in Template for Any City (Vintage Souvenir Print)",
+      "slug": "hand_drawn_doodle_city_travel_poster_fill_in_template_for_any_ci",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/hand_drawn_doodle_city_travel_poster_fill_in_template_for_any_ci.yaml"
+    },
+    {
+      "niche_name": "Hotel Folio Overcharge Dispute Pack (JSON)",
+      "slug": "hotel_folio_overcharge_dispute_pack_json",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/hotel_folio_overcharge_dispute_pack_json.yaml"
+    },
+    {
+      "niche_name": "Hotel Hallway Fit Check (mirror vibe, no phone shown)",
+      "slug": "hotel_hallway_fit_check_mirror_vibe_no_phone_shown",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/hotel_hallway_fit_check_mirror_vibe_no_phone_shown.yaml"
+    },
+    {
+      "niche_name": "In-Flight Vacation Selfie \u2014 Natural Front Camera Perspective",
+      "slug": "in_flight_vacation_selfie_natural_front_camera_perspective",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/in_flight_vacation_selfie_natural_front_camera_perspective.yaml"
+    },
+    {
+      "niche_name": "Istanbul Travel Journal",
+      "slug": "istanbul_travel_journal",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/istanbul_travel_journal.yaml"
+    },
+    {
+      "niche_name": "Luxury Ski Resort Selfie Scene Description",
+      "slug": "luxury_ski_resort_selfie_scene_description",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/luxury_ski_resort_selfie_scene_description.yaml"
+    },
+    {
+      "niche_name": "Meeting Room Booking Web App Development",
+      "slug": "meeting_room_booking_web_app_development",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/meeting_room_booking_web_app_development.yaml"
+    },
+    {
+      "niche_name": "Mid-Century Travel Poster of a Norwegian Fjord with a Red Ferry",
+      "slug": "mid_century_travel_poster_of_a_norwegian_fjord_with_a_red_ferry",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/mid_century_travel_poster_of_a_norwegian_fjord_with_a_red_ferry.yaml"
+    },
+    {
+      "niche_name": "Personal Chef",
+      "slug": "personal_chef",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/personal_chef.yaml"
+    },
+    {
+      "niche_name": "Photo-to-Watercolor Travel Art Poster: Two-Part Destination Collage (4:5 Template)",
+      "slug": "photo_to_watercolor_travel_art_poster_two_part_destination_colla",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/photo_to_watercolor_travel_art_poster_two_part_destination_colla.yaml"
+    },
+    {
+      "niche_name": "Photorealistic Tokyo Travel Vlog Portrait",
+      "slug": "photorealistic_tokyo_travel_vlog_portrait",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/photorealistic_tokyo_travel_vlog_portrait.yaml"
+    },
+    {
+      "niche_name": "Quiet Waitress, Brutal Lesson: 30-Second Korean Restaurant & Kitchen Fight Sequence (Action Video)",
+      "slug": "quiet_waitress_brutal_lesson_30_second_korean_restaurant_kitchen",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/quiet_waitress_brutal_lesson_30_second_korean_restaurant_kitchen.yaml"
+    },
+    {
+      "niche_name": "Restaurant Candle Close-up (intimate, not explicit)",
+      "slug": "restaurant_candle_close_up_intimate_not_explicit",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/restaurant_candle_close_up_intimate_not_explicit.yaml"
+    },
+    {
+      "niche_name": "Restaurant Menu Allergen Matrix Builder (JSON)",
+      "slug": "restaurant_menu_allergen_matrix_builder_json",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/restaurant_menu_allergen_matrix_builder_json.yaml"
+    },
+    {
+      "niche_name": "Restaurant Owner",
+      "slug": "restaurant_owner",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/restaurant_owner.yaml"
+    },
+    {
+      "niche_name": "Surrealist Nested-Arch Travel Art: Fill-in Template That Frames Any Landmark Through Infinite Portals (4:5)",
+      "slug": "surrealist_nested_arch_travel_art_fill_in_template_that_frames_a",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/surrealist_nested_arch_travel_art_fill_in_template_that_frames_a.yaml"
+    },
+    {
+      "niche_name": "Tattoo Studio Booking Web App Development",
+      "slug": "tattoo_studio_booking_web_app_development",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/tattoo_studio_booking_web_app_development.yaml"
+    },
+    {
+      "niche_name": "Time Travel Guide",
+      "slug": "time_travel_guide",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/time_travel_guide.yaml"
+    },
+    {
+      "niche_name": "Travel Guide",
+      "slug": "travel_guide",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/travel_guide.yaml"
+    },
+    {
+      "niche_name": "Travel Planner Prompt",
+      "slug": "travel_planner_prompt",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/travel_planner_prompt.yaml"
+    },
+    {
+      "niche_name": "Travel Poster",
+      "slug": "travel_poster",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/travel_poster.yaml"
+    },
+    {
+      "niche_name": "Vintage Country Souvenir Box Travel Poster (Universal Template)",
+      "slug": "vintage_country_souvenir_box_travel_poster_universal_template",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/vintage_country_souvenir_box_travel_poster_universal_template.yaml"
+    },
+    {
+      "niche_name": "Vintage Food & Caf\u00e9 Travel Diary: Photo + Scrapbook Journal Collage",
+      "slug": "vintage_food_caf_travel_diary_photo_scrapbook_journal_collage",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/vintage_food_caf_travel_diary_photo_scrapbook_journal_collage.yaml"
+    },
+    {
+      "niche_name": "Virtual Event Planner",
+      "slug": "virtual_event_planner",
+      "category": "travel_hospitality",
+      "file_path": "configs/niches/virtual_event_planner.yaml"
+    }
+  ]
+}

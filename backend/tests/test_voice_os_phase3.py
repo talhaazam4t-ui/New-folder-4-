@@ -299,3 +299,31 @@ def test_prompt_isolation_receptionist_session_and_call_artifact(booking_env) ->
     assert artifact_res.json()["saved"] is True
     assert artifact_res.json()["minutes_billed"] == 2.0
     assert booking_env.tables["vos_tenant_configs"][0]["minutes_used"] == 12.0
+
+
+def test_niche_yaml_library_and_compiler() -> None:
+    from app.voice_os.services.prompt_templates import (
+        compile_industry_prompt,
+        get_niche_yaml_template,
+        load_niche_index,
+    )
+
+    items = load_niche_index()
+    assert len(items) >= 500
+    first_slug = items[0]["slug"]
+    tpl = get_niche_yaml_template(first_slug)
+    assert tpl is not None
+    for ph in ("{{business_name}}", "{{business_hours}}", "{{services_list}}", "{{booking_link}}"):
+        assert ph in tpl["template_body"]
+    compiled = compile_industry_prompt(
+        tpl["template_body"],
+        {
+            "business_name": "Apex Clinic",
+            "business_hours": "9 AM - 5 PM",
+            "services_offered": "Consultations and Care",
+            "booking_link": "https://cal.example.com",
+        },
+    )
+    assert "Apex Clinic" in compiled
+    assert "Consultations and Care" in compiled
+    assert "{{" not in compiled

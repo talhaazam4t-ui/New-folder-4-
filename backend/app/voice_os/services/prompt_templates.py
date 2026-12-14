@@ -1,7 +1,23 @@
 """Industry Prompt Template Library & Kokoro-TTS-friendly compiler for Voice OS."""
 
+import json
 import re
-from typing import Any, Dict, List
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import yaml
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+_APP_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _resolve_configs_dir() -> Path:
+    for base in (_APP_ROOT, _REPO_ROOT):
+        cand = base / "configs"
+        if cand.exists():
+            return cand
+    return _REPO_ROOT / "configs"
 
 DEFAULT_PLACEHOLDERS: List[str] = [
     "business_name",
@@ -122,7 +138,7 @@ def sanitize_kokoro_prompt(text: str) -> str:
 
 
 def compile_industry_prompt(template_body: str, variables: Dict[str, Any]) -> str:
-    """Inject the 7 standard business variables into a template and return clean spoken text."""
+    """Inject the standard business variables into a template and return clean spoken text."""
     defaults = {
         "business_name": "Our Business",
         "agent_name": "Alex",
@@ -137,4 +153,40 @@ def compile_industry_prompt(template_body: str, variables: Dict[str, Any]) -> st
         raw_val = str(variables.get(key) or "").strip()
         val = raw_val if raw_val else defaults[key]
         rendered = rendered.replace(f"{{{{{key}}}}}", val)
+    # Support {{services_list}} alias used in modular niche YAML configs
+    svc_val = str(variables.get("services_list") or variables.get("services_offered") or "").strip()
+    rendered = rendered.replace("{{services_list}}", svc_val or defaults["services_offered"])
     return sanitize_kokoro_prompt(rendered)
+
+
+@lru_cache(maxsize=1)
+def load_niche_index() -> List[Dict[str, str]]:
+    """Load the generated Voice AI niche YAML index from configs/niches_index.json."""
+    index_file = _resolve_configs_dir() / "niches_index.json"
+    if not index_file.exists():
+        return []
+    try:
+        payload = json.loads(index_file.read_text(encoding="utf-8"))
+        return list(payload.get("items") or [])
+    except Exception:
+        return []
+
+
+def get_niche_yaml_template(slug: str) -> Optional[Dict[str, Any]]:
+    """Load a modular LiveKit Voice AI niche YAML config by slug."""
+    clean = re.sub(r"[^a-z0-9_]+", "", (slug or "").strip().lower())
+    if not clean:
+        return None
+    yaml_file = _resolve_configs_dir() / "niches" / f"{clean}.yaml"
+    if not yaml_file.exists():
+        return None
+    data = yaml.safe_load(yaml_file.read_text(encoding="utf-8")) or {}
+    return {
+        "slug": data.get("slug", clean),
+        "industry_name": data.get("niche_name", clean),
+        "category": data.get("category", "general"),
+        "description": f"LiveKit Voice AI Receptionist ({data.get('category', 'business')})",
+        "placeholders": list(data.get("placeholders") or DEFAULT_PLACEHOLDERS),
+        "template_body": str(data.get("system_prompt") or ""),
+        "guardrails": data.get("guardrails") or {},
+    }
