@@ -88,7 +88,6 @@ if [ -n "${LINPHONE_SIP_PASSWORD:-}" ]; then
 ; ------------------------------------------------------------------------------
 [${LINPHONE_USER_ESC}]
 type=endpoint
-transport=transport-udp
 context=from-linphone
 disallow=all
 allow=opus
