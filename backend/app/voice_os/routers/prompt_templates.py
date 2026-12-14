@@ -16,6 +16,10 @@ from app.voice_os.core.security import (
     verify_internal_webhook_secret,
 )
 from app.voice_os.core.supabase_client import SupabaseRestClient, get_user_supabase_client
+from app.voice_os.services.outbound_playbooks import (
+    list_outbound_playbooks,
+    load_outbound_playbook,
+)
 from app.voice_os.services.prompt_templates import (
     BUILTIN_PROMPT_TEMPLATES,
     compile_industry_prompt,
@@ -90,6 +94,20 @@ async def list_niche_yaml_templates(
         ]
     bounded = items[: max(1, min(limit, 1000))]
     return {"items": bounded, "count": len(bounded), "total_available": len(items)}
+
+
+@router.get("/prompt-templates/outbound-playbooks")
+async def get_outbound_sales_playbooks(
+    playbook_id: Optional[str] = None,
+    _auth: VosAuthContext = Depends(get_vos_current_user),
+) -> Dict[str, Any]:
+    """Return SalesGPT 7-stage closer, 12 objection battlecards, BANT qualifier, and 10 niche hooks."""
+    if playbook_id:
+        doc = load_outbound_playbook(playbook_id)
+        if not doc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outbound playbook not found")
+        return doc
+    return list_outbound_playbooks()
 
 
 class MatchNicheRequest(BaseModel):

@@ -415,3 +415,43 @@ def test_approve_and_call_single_lead_with_whatsapp_handoff(phase5_env, monkeypa
     sess = create_session_for_room(meta)
     assert isinstance(sess, LeadOutreachAgentSession)
     assert "03238300330" in sess.system_prompt
+
+
+def test_outbound_sales_playbooks_and_live_objection_battlecards() -> None:
+    """Verify SalesGPT 7-stage closer, 12 objection battlecards, and 10 niche pitch hooks."""
+    from app.voice_os.services.outbound_playbooks import (
+        detect_objection_battlecard,
+        get_niche_pitch_hook,
+        list_outbound_playbooks,
+    )
+    from voice_worker.agent.lead_outreach_agent import (
+        build_lead_outreach_prompt,
+        detect_worker_objection,
+    )
+
+    summary = list_outbound_playbooks()
+    ids = {p["id"] for p in summary["playbooks"]}
+    assert {"salesgpt_7stage_closer", "objection_battlecards", "bant_meddic_qualifier", "niche_pitch_hooks"} <= ids
+
+    dental = get_niche_pitch_hook("Dental Clinic")
+    assert dental["niche"] == "dental_medical"
+    assert "patient" in dental["roi_anchor"].lower()
+
+    card = detect_objection_battlecard("We already have a receptionist at the front desk")
+    assert card is not None and card["id"] == "already_have_staff"
+
+    worker_card = detect_worker_objection("That sounds too expensive for us right now")
+    assert worker_card is not None and worker_card["id"] == "price"
+
+    prompt = build_lead_outreach_prompt(
+        {
+            "business_name": "TaloxTech",
+            "lead_business_name": "Austin Rapid HVAC",
+            "lead_category": "HVAC Repair",
+            "lead_city": "Austin, TX",
+        }
+    )
+    assert "hvac_plumbing_electrical" in prompt
+    assert "SALESGPT 7-STAGE CONSULTATIVE FLOW" in prompt
+    assert "03238300330" in prompt
+

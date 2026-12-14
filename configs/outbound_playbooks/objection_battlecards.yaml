@@ -1,0 +1,155 @@
+playbook_id: objection_battlecards
+title: 12 Phone Objection Battlecards (Acknowledge -> Reframe -> Advance)
+source_repos:
+- e-johnstonn/SalesCopilot
+- stephancselinger-arch/sales-ai-prompt-library
+salescopilot_objection_verified: true
+voice_ready: true
+battlecards:
+- id: already_have_staff
+  label: Already Have Receptionist / Staff
+  triggers:
+  - already have a receptionist
+  - already have staff
+  - front desk handles
+  - someone answers
+  - have a secretary
+  - in-house staff
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: That's great, and we never replace good staff. Most clients use us only
+    for after-hours, lunch breaks, and busy overflow so zero callers hit voicemail.
+    Would after-hours backup help?
+- id: price
+  label: Too Expensive / No Budget
+  triggers:
+  - too expensive
+  - no budget
+  - costs too much
+  - can't afford
+  - what's the price
+  - how much does it cost
+  - pricing
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: Totally fair to watch costs. Even one recovered missed customer usually
+    pays for the entire month, and our Starter plan starts low with zero lock-in.
+    Want a quick 2-minute cost breakdown?
+- id: send_email
+  label: Send Me an Email / Info
+  triggers:
+  - send me an email
+  - email me
+  - send info
+  - send information
+  - just email
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: Happy to send that right over. So I send the right example, do you lose
+    more calls after hours or when the team is busy during the day?
+- id: ai_skepticism
+  label: Don't Trust AI / Sounds Robotic
+  triggers:
+  - hate ai
+  - don't trust ai
+  - sounds robotic
+  - clients hate robots
+  - real person
+  - prefer human
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: "I completely hear you\u2014nobody likes stiff phone trees. You're actually\
+    \ speaking with our live AI right now, and callers can transfer to a human anytime.\
+    \ How does this sound so far?"
+- id: busy_now
+  label: Busy Right Now / Bad Time
+  triggers:
+  - busy right now
+  - bad time
+  - in a meeting
+  - with a client
+  - with a patient
+  - driving
+  - call me back later
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: No problem at all, I respect your time. Should I call back tomorrow morning,
+    or would you like our WhatsApp number 03238300330 to see a quick demo when you're
+    free?
+- id: not_interested
+  label: Soft Brush-Off / Not Interested
+  triggers:
+  - not interested
+  - no thanks
+  - we're good
+  - all set
+  - don't need it
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: "Understood, I won't push. Quick check before I go\u2014are you already\
+    \ capturing 100 percent of after-hours calls automatically? If so, I'll let you\
+    \ get back to your day."
+- id: gatekeeper
+  label: Gatekeeper Screening
+  triggers:
+  - what is this regarding
+  - who's calling
+  - is this a sales call
+  - can i take a message
+  - owner is not here
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: "Sure thing\u2014I'm calling from TaloxTech about a quick 24/7 after-hours\
+    \ call backup option for the office. Is the owner or office manager around, or\
+    \ what's the best time to reach them?"
+- id: no_missed_calls
+  label: We Don't Miss Calls
+  triggers:
+  - don't miss calls
+  - never miss
+  - answer every call
+  - voicemail is fine
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: That's rare and awesome. Usually the hidden leak is callers who hang up
+    on voicemail after 6 PM and call the next Google listing. Would you like to test
+    how fast our AI answers?
+- id: partner_decision
+  label: Need to Ask Partner / Spouse / Boss
+  triggers:
+  - talk to my partner
+  - ask my boss
+  - check with my wife
+  - check with my husband
+  - decision maker
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: Makes complete sense to decide together. I can share a 60-second live
+    test line on WhatsApp 03238300330 so you both can hear it in 1 minute. Should
+    I read that number slowly?
+- id: call_later
+  label: Call Next Month / Next Quarter
+  triggers:
+  - next month
+  - next quarter
+  - few months
+  - not right now
+  - maybe later
+  framework: Acknowledge -> Reframe -> Advance
+  rebuttal: Got it, timing matters. Would you like me to pencil a quick 10-minute
+    check-in for next month so you don't have to remember?
+- id: robocall_check
+  label: Are You a Bot / Robocall?
+  triggers:
+  - are you a robot
+  - are you ai
+  - is this a robocall
+  - are you real
+  - automated call
+  framework: Transparent Compliance -> Reframe
+  rebuttal: "Yes, I'm an AI voice assistant calling on behalf of TaloxTech, and this\
+    \ call may be recorded. That's actually why I called\u2014we set up this same\
+    \ natural AI receptionist for local businesses. Curious how it works?"
+- id: whatsapp_request
+  label: WhatsApp / Text Details Request
+  triggers:
+  - whatsapp
+  - text me
+  - send on whatsapp
+  - message me
+  - your number
+  framework: Direct Handoff
+  rebuttal: "Of course! Our official WhatsApp number is 03238300330\u2014that's zero\
+    \ three two three, eight three zero, zero three three zero. Message us anytime\
+    \ and we'll send your custom demo right away."

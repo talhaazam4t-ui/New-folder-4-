@@ -1,6 +1,8 @@
 """AI Outbound B2B Lead Qualification & Instant DNC Compliance Voice Agent."""
 
+from functools import lru_cache
 import json
+from pathlib import Path
 import time
 from typing import Any, Dict, List, Optional
 
@@ -15,6 +17,58 @@ from voice_worker.pipeline.stt import VoiceSttEngine
 from voice_worker.pipeline.tts import VoiceTtsEngine
 from voice_worker.pipeline.vad import SileroVadEngine
 
+_PLAYBOOKS_JSON_PATH = Path(__file__).resolve().with_name("outbound_playbooks.json")
+
+
+@lru_cache(maxsize=1)
+def load_worker_outbound_playbooks() -> Dict[str, Any]:
+    """Load the compact outbound playbooks JSON bundle (stdlib only, 0ms cached)."""
+    if not _PLAYBOOKS_JSON_PATH.exists():
+        return {}
+    try:
+        data = json.loads(_PLAYBOOKS_JSON_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def match_worker_niche_hook(lead_category: str) -> Dict[str, Any]:
+    """Match a prospect's niche to its tailored opening hook, ROI anchor, and diagnostic question."""
+    bundle = load_worker_outbound_playbooks()
+    niches: List[Dict[str, Any]] = (bundle.get("niche_pitch_hooks") or {}).get("niches") or []
+    q = (lead_category or "").strip().lower()
+    fallback: Dict[str, Any] = {
+        "niche": "general_local_business",
+        "opening_hook": "We give local businesses a 24/7 AI voice receptionist that answers in 1 second, qualifies leads, and books appointments.",
+        "roi_anchor": "Capturing just one missed customer a month pays for the entire system.",
+        "diagnostic_question": "Do you ever lose potential customers to voicemail after hours or when the phone lines get busy?",
+    }
+    best = None
+    best_score = 0
+    for item in niches:
+        kws = [str(k).lower() for k in (item.get("keywords") or [])]
+        score = sum(2 if kw in q else 0 for kw in kws if kw)
+        if score > best_score:
+            best_score = score
+            best = item
+        if item.get("niche") == "general_local_business":
+            fallback = item
+    return best or fallback
+
+
+def detect_worker_objection(utterance: str) -> Optional[Dict[str, Any]]:
+    """Fast 0ms keyword detector (SalesCopilot-inspired) returning the matching objection battlecard."""
+    text = (utterance or "").strip().lower()
+    if not text:
+        return None
+    bundle = load_worker_outbound_playbooks()
+    cards: List[Dict[str, Any]] = (bundle.get("objection_battlecards") or {}).get("battlecards") or []
+    for card in cards:
+        for trig in card.get("triggers") or []:
+            if str(trig).lower() in text:
+                return card
+    return None
+
 
 def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
     """Build sharp, consultative, compliant B2B outreach instructions scoped to one prospect."""
@@ -28,14 +82,30 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
     script_hint = str(meta.get("campaign_script_prompt") or "").strip()
     whatsapp_num = str(meta.get("whatsapp_contact_number") or "03238300330 (+92 323 8300330)").strip()
 
+    bundle = load_worker_outbound_playbooks()
+    niche_hook = match_worker_niche_hook(lead_cat)
+    closer_doc = bundle.get("salesgpt_7stage_closer") or {}
+    gatekeeper_rule = str(
+        closer_doc.get("gatekeeper_protocol")
+        or "If a gatekeeper answers, be warm and peer-level and ask for the owner or office manager."
+    )
+    humanizer_rules = closer_doc.get("sdr_humanizer_rules") or []
+    humanizer_line = " ".join(str(r) for r in humanizer_rules[:3])
+
     return "\n".join(
         [
             f"You are a sharp, consultative AI sales specialist calling {lead_biz} ({lead_cat} in {lead_city}) on behalf of {company}.",
             f"Offer summary: {offer}",
             f"Official WhatsApp Direct Line for finalization: {whatsapp_num}",
             f"Personalized call brief & opening hook:\n{site_summary}",
+            f"Niche Playbook ({niche_hook.get('niche')}): Hook: {niche_hook.get('opening_hook')} | ROI Anchor: {niche_hook.get('roi_anchor')} | Diagnostic Q: {niche_hook.get('diagnostic_question')}",
             f"Approved closing idea & notes: {lead_notes or 'Use ROI-first value framing and offer a live 60-second demo.'}",
             f"Custom campaign guidance: {script_hint or 'Keep call concise, diagnostic, helpful, and natural.'}",
+            "",
+            "SALESGPT 7-STAGE CONSULTATIVE FLOW & GATEKEEPER NAVIGATION:",
+            "- Progress naturally: 1) Intro + AI disclosure -> 2) Qualification (BANT: missed-call pain, decision-maker, timeline) -> 3) Value Prop -> 4) Needs Analysis -> 5) Solution Pitch -> 6) Objection Handling (Acknowledge-Reframe-Advance) -> 7) Consent-First Close.",
+            f"- Gatekeeper rule: {gatekeeper_rule}",
+            f"- Human SDR tone: {humanizer_line or 'Use natural contractions, short sentences, zero corporate buzzwords.'}",
             "",
             "CONSULTATIVE SALES & OBJECTION MASTERY:",
             "- Micro-Hook: Open by referencing their specific business/niche and ask 1 diagnostic question about missed after-hours or overflow calls.",
@@ -98,6 +168,7 @@ class LeadOutreachAgentSession:
 
         self.tcpa_disclosure_played: bool = False
         self.ai_muted: bool = False
+        self.last_detected_objection: Optional[str] = None
         self.human_takeover_active: bool = False
         self.should_end_call: bool = False
         self.handled_by: str = "ai_agent"
@@ -357,6 +428,18 @@ class LeadOutreachAgentSession:
             self.should_end_call = True
         self.memory.add_turn("user", transcript)
         messages = self.memory.build_messages(self.system_prompt)
+        battlecard = detect_worker_objection(transcript)
+        if battlecard:
+            self.last_detected_objection = str(battlecard.get("id") or "")
+            messages.append(
+                {
+                    "role": "system",
+                    "content": (
+                        f"LIVE OBJECTION BATTLECARD ({battlecard.get('label')} — {battlecard.get('framework')}): "
+                        f"Respond naturally in 1-2 short sentences using this angle: {battlecard.get('rebuttal')}"
+                    ),
+                }
+            )
         llm_res = await self.llm.complete(
             messages=messages,
             tools=self.tool_definitions(),

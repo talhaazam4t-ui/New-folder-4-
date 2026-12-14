@@ -1,0 +1,21 @@
+playbook_id: bant_meddic_qualifier
+title: 3-Question Voice-Friendly BANT & SPIN Lead Qualifier
+source_repos:
+- filip-michalsky/SalesGPT
+- stephancselinger-arch/sales-ai-prompt-library
+voice_ready: true
+rules:
+- Never ask more than 1 qualification question per turn.
+- "Keep qualification conversational\u2014never sound like a checklist survey."
+- Score lead as hot when missed-call pain + decision authority + near-term interest
+  are confirmed.
+questions:
+- dimension: need_pain
+  prompt: Roughly how many calls go to voicemail after hours or when your team is
+    tied up?
+- dimension: authority
+  prompt: Are you the one who handles phone and booking setup for the office, or is
+    someone else involved?
+- dimension: timeline_next_step
+  prompt: If we could get an AI backup answering and booking calls in 24 hours, would
+    you want a 10-minute demo this week?

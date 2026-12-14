@@ -1,0 +1,165 @@
+playbook_id: niche_pitch_hooks
+title: 10 High-ROI US/Canada Niche Pitch Hooks for AI Receptionist Outreach
+source_repos:
+- stephancselinger-arch/sales-ai-prompt-library
+- filip-michalsky/SalesGPT
+voice_ready: true
+niches:
+- niche: dental_medical
+  keywords:
+  - dental
+  - dentist
+  - clinic
+  - medical
+  - doctor
+  - chiro
+  - orthodont
+  - optometr
+  - therapy
+  - health
+  opening_hook: We help clinics capture new patient calls after hours and book appointments
+    directly without front-desk bottlenecks.
+  roi_anchor: "One missed new patient is worth 500 to 2,000 dollars in lifetime value\u2014\
+    capturing just one pays for months of service."
+  diagnostic_question: When patients call during lunch or after 5 PM, do those calls
+    go to voicemail right now?
+- niche: hvac_plumbing_electrical
+  keywords:
+  - hvac
+  - plumb
+  - electric
+  - heating
+  - cooling
+  - air conditioning
+  - drain
+  - handyman
+  - contractor
+  opening_hook: We answer emergency and estimate calls 24/7 while your techs are on
+    jobs so hot leads never call the next contractor.
+  roi_anchor: A single missed emergency repair or install call can easily cost 500
+    to 3,000 dollars.
+  diagnostic_question: When you're out on a job and can't pick up, how are urgent
+    repair calls being handled?
+- niche: roofing_solar
+  keywords:
+  - roof
+  - solar
+  - gutter
+  - siding
+  - remodel
+  - construction
+  - exterior
+  opening_hook: We qualify storm, inspection, and quote calls instantly 24/7 and book
+    estimates straight onto your calendar.
+  roi_anchor: One booked roof or solar job is worth thousands, so speed-to-answer
+    makes a huge difference.
+  diagnostic_question: Do homeowners calling for roof or solar quotes ever hit voicemail
+    when your crew is in the field?
+- niche: legal_law_firm
+  keywords:
+  - law
+  - legal
+  - attorney
+  - lawyer
+  - injury
+  - immigration
+  - family law
+  - defense
+  opening_hook: We run 24/7 client intake for law firms, capturing case details and
+    booking consultations without giving legal advice.
+  roi_anchor: One signed retainer easily covers an entire year of 24/7 AI intake coverage.
+  diagnostic_question: How do you currently handle prospective clients who call after
+    office hours or on weekends?
+- niche: real_estate_mortgage
+  keywords:
+  - real estate
+  - realtor
+  - property
+  - broker
+  - mortgage
+  - lending
+  - home
+  opening_hook: We qualify inbound buyer, seller, and mortgage inquiries in real time
+    while you're in showings.
+  roi_anchor: Responding in seconds instead of hours keeps serious buyers from calling
+    the next agent.
+  diagnostic_question: When you're in a showing and a new lead calls, do they get
+    an instant callback or voicemail?
+- niche: medspa_salon
+  keywords:
+  - medspa
+  - spa
+  - salon
+  - beauty
+  - aesthetic
+  - laser
+  - barber
+  - nail
+  - skin
+  opening_hook: We answer treatment questions and book appointments 24/7 while your
+    team is with clients.
+  roi_anchor: Even two recovered treatment bookings a month pay for the entire AI
+    receptionist.
+  diagnostic_question: Do clients often call while your front desk is checking someone
+    in and end up hanging up?
+- niche: auto_repair
+  keywords:
+  - auto
+  - mechanic
+  - car repair
+  - tire
+  - collision
+  - body shop
+  - towing
+  - detailing
+  - garage
+  opening_hook: We answer service bay calls, quote requests, and drop-off scheduling
+    while your mechanics are under the hood.
+  roi_anchor: One missed brake, engine, or collision job pays for the service several
+    times over.
+  diagnostic_question: When the shop gets loud or busy, how many callers end up hanging
+    up before someone reaches the phone?
+- niche: restaurant_hospitality
+  keywords:
+  - restaurant
+  - cafe
+  - bistro
+  - catering
+  - hotel
+  - bakery
+  - pizza
+  - food
+  opening_hook: We handle reservation, hours, and catering inquiry calls automatically
+    during dinner rush.
+  roi_anchor: Your staff stays focused on in-house guests while zero catering or large-party
+    bookings get missed.
+  diagnostic_question: During peak lunch or dinner rush, do phone calls often go unanswered?
+- niche: insurance_finance
+  keywords:
+  - insurance
+  - accounting
+  - tax
+  - cpa
+  - bookkeep
+  - finance
+  - wealth
+  - credit
+  opening_hook: We qualify quote requests and schedule advisor consultations 24/7
+    with zero hold times.
+  roi_anchor: Capturing even one extra policy or tax client each month delivers immediate
+    ROI.
+  diagnostic_question: During busy tax or renewal seasons, do new prospect calls ever
+    get delayed?
+- niche: general_local_business
+  keywords:
+  - general
+  - local
+  - service
+  - agency
+  - office
+  - business
+  opening_hook: We give local businesses a 24/7 AI voice receptionist that answers
+    in 1 second, qualifies leads, and books appointments.
+  roi_anchor: Capturing just one missed customer a month pays for the entire system.
+  diagnostic_question: Do you ever lose potential customers to voicemail after hours
+    or when the phone lines get busy?

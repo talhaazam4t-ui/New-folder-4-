@@ -1,0 +1,47 @@
+{
+  "generated_at": "2026-12-14T15:42:47.163986+00:00",
+  "sources": {
+    "salesgpt_stages": {
+      "url": "https://raw.githubusercontent.com/filip-michalsky/SalesGPT/main/salesgpt/stages.py",
+      "bytes": 1606
+    },
+    "salesgpt_prompts": {
+      "url": "https://raw.githubusercontent.com/filip-michalsky/SalesGPT/main/salesgpt/prompts.py",
+      "bytes": 7528
+    },
+    "salescopilot_prompts": {
+      "url": "https://raw.githubusercontent.com/e-johnstonn/SalesCopilot/master/prompts.py",
+      "bytes": 2550
+    },
+    "sdr_humanizer": {
+      "url": "https://raw.githubusercontent.com/iPythoning/b2b-sdr-agent-template/main/skills/sdr-humanizer/SKILL.md",
+      "bytes": 2760
+    },
+    "sales_ai_library": {
+      "url": "https://raw.githubusercontent.com/stephancselinger-arch/sales-ai-prompt-library/main/README.md",
+      "bytes": 4801
+    }
+  },
+  "playbooks": [
+    {
+      "id": "salesgpt_7stage_closer",
+      "file_path": "configs/outbound_playbooks/salesgpt_7stage_closer.yaml",
+      "items": 8
+    },
+    {
+      "id": "objection_battlecards",
+      "file_path": "configs/outbound_playbooks/objection_battlecards.yaml",
+      "items": 12
+    },
+    {
+      "id": "bant_meddic_qualifier",
+      "file_path": "configs/outbound_playbooks/bant_meddic_qualifier.yaml",
+      "items": 3
+    },
+    {
+      "id": "niche_pitch_hooks",
+      "file_path": "configs/outbound_playbooks/niche_pitch_hooks.yaml",
+      "items": 10
+    }
+  ]
+}
