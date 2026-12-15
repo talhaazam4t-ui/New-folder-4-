@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Room, RoomEvent, Track } from "livekit-client";
 import {
   Ban,
   BookOpen,
@@ -12,6 +13,8 @@ import {
   Loader2,
   MapPin,
   MessageCircle,
+  Mic,
+  MicOff,
   PhoneCall,
   PhoneForwarded,
   RefreshCw,
@@ -139,6 +142,10 @@ export function VoiceOsLeadDataSection() {
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
   const [ringingLinphone, setRingingLinphone] = useState(false);
+  const [testingCloserPhone, setTestingCloserPhone] = useState(false);
+  const [browserCallState, setBrowserCallState] = useState<"idle" | "connecting" | "live">("idle");
+  const livekitRoomRef = useRef<Room | null>(null);
+  const audioHostRef = useRef<HTMLDivElement | null>(null);
   const [callingId, setCallingId] = useState<string | null>(null);
   const [leads, setLeads] = useState<VosLead[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -282,6 +289,80 @@ export function VoiceOsLeadDataSection() {
       setErrorMsg(err instanceof Error ? err.message : "Failed to ring Linphone extension 1001");
     } finally {
       setRingingLinphone(false);
+    }
+  };
+
+  const handleTestCloserOnLinphone = async () => {
+    setTestingCloserPhone(true);
+    setErrorMsg(null);
+    try {
+      const res = await voiceOsApi.admin.testOutboundCloserLinphone({
+        lead_business_name: `Mock ${niche || "Dental"} Clinic`,
+        lead_category: niche || "Dental Clinics",
+        lead_city: city || "Austin, TX",
+      });
+      setStatusMsg(
+        `Outbound Closer AI is ringing your Linphone (${res.linphone_ext}) for ${res.lead_business_name}! Answer on mobile and test objections ($0 cost).`
+      );
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to start Linphone Outbound Closer test");
+    } finally {
+      setTestingCloserPhone(false);
+    }
+  };
+
+  const stopBrowserCloserTest = useCallback(() => {
+    if (livekitRoomRef.current) {
+      void livekitRoomRef.current.disconnect();
+      livekitRoomRef.current = null;
+    }
+    if (audioHostRef.current) {
+      audioHostRef.current.innerHTML = "";
+    }
+    setBrowserCallState("idle");
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopBrowserCloserTest();
+    };
+  }, [stopBrowserCloserTest]);
+
+  const handleToggleBrowserCloserTest = async () => {
+    if (browserCallState !== "idle") {
+      stopBrowserCloserTest();
+      setStatusMsg("Browser Outbound Closer sandbox call ended.");
+      return;
+    }
+    setBrowserCallState("connecting");
+    setErrorMsg(null);
+    try {
+      const res = await voiceOsApi.admin.testOutboundCloserWeb({
+        lead_business_name: `Mock ${niche || "Dental"} Business`,
+        lead_category: niche || "Dental Clinics",
+        lead_city: city || "Austin, TX",
+      });
+      const room = new Room({ adaptiveStream: true, dynacast: true });
+      livekitRoomRef.current = room;
+      room.on(RoomEvent.TrackSubscribed, (track) => {
+        if (track.kind === Track.Kind.Audio && audioHostRef.current) {
+          const el = track.attach();
+          el.autoplay = true;
+          audioHostRef.current.appendChild(el);
+        }
+      });
+      room.on(RoomEvent.Disconnected, () => {
+        setBrowserCallState("idle");
+      });
+      await room.connect(res.livekit_url, res.token);
+      await room.localParticipant.setMicrophoneEnabled(true);
+      setBrowserCallState("live");
+      setStatusMsg(
+        `Live Browser Sandbox connected (${res.lead_category} in ${city})! Speak into your mic and test any objection ($0 cost).`
+      );
+    } catch (err: unknown) {
+      stopBrowserCloserTest();
+      setErrorMsg(err instanceof Error ? err.message : "Browser mic test failed — allow microphone permission.");
     }
   };
 
@@ -456,6 +537,56 @@ export function VoiceOsLeadDataSection() {
       {/* SUB-VIEW 1: FIND & CALL LEADS */}
       {subView === "leads" && (
         <>
+          {/* $0-Cost Live Agent Testing Sandbox (Client Receptionist + Outbound Closer) */}
+          <div className="rounded-xl border border-sky-500/30 bg-slate-950 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-300 border border-sky-500/30">
+                  $0-Cost Live Testing Sandbox
+                </span>
+                <span className="text-xs font-bold text-white">Test Both AI Agents From Pakistan Before Live US Calls</span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                <strong>Client AI Receptionist:</strong> Dial <code className="text-emerald-300 font-bold">1002</code> from your Linphone mobile app ($0).{" "}
+                <strong>Outbound Closer ({niche}):</strong> Click a button to roleplay as a US owner &amp; test all 12 objection battlecards!
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleTestCloserOnLinphone()}
+                disabled={testingCloserPhone}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-600 hover:text-white disabled:opacity-50"
+              >
+                {testingCloserPhone ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PhoneCall className="h-3.5 w-3.5" />}
+                Ring Linphone (Mock US Lead)
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleToggleBrowserCloserTest()}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  browserCallState === "live"
+                    ? "bg-red-600 text-white hover:bg-red-500"
+                    : "bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-600 hover:text-white"
+                }`}
+              >
+                {browserCallState === "connecting" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : browserCallState === "live" ? (
+                  <MicOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Mic className="h-3.5 w-3.5" />
+                )}
+                {browserCallState === "live"
+                  ? "End Browser Test Call"
+                  : browserCallState === "connecting"
+                  ? "Connecting Mic..."
+                  : "Test Closer in Browser Mic"}
+              </button>
+            </div>
+            <div ref={audioHostRef} className="hidden" />
+          </div>
+
           <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>

@@ -441,3 +441,125 @@ async def test_ring_linphone_mobile(
         "room_name": room_name,
         "sip_participant": sip_res,
     }
+
+
+def _build_mock_outbound_metadata(
+    *,
+    room_name: str,
+    tenant_id: str,
+    lead_business_name: str,
+    lead_category: str,
+    lead_city: str,
+    custom_pitch: str,
+) -> Dict[str, Any]:
+    return {
+        "call_type": "outbound_lead",
+        "tenant_id": tenant_id,
+        "lead_id": f"sandbox-{room_name}",
+        "call_id": f"sandbox-call-{room_name}",
+        "livekit_room_name": room_name,
+        "business_name": "TaloxTech",
+        "lead_business_name": lead_business_name,
+        "lead_category": lead_category,
+        "lead_city": lead_city,
+        "lead_phone_e164": "+15125550199",
+        "lead_website_summary": custom_pitch or f"Sandbox test prospect: {lead_business_name} ({lead_category} in {lead_city}).",
+        "offer_summary": "24/7 AI Voice Receptionist & Appointment Booking Backup",
+        "whatsapp_contact_number": "03238300330 (+92 323 8300330)",
+        "transfer_hot_leads_to_human": True,
+        "allow_in_call_payment_link": False,
+        "payment_links_enabled": False,
+    }
+
+
+@router.post("/test-outbound-closer-linphone")
+async def test_outbound_closer_on_linphone(
+    payload: Dict[str, Any] = Body(default_factory=dict),
+    admin: VosAuthContext = Depends(require_super_admin),
+) -> Dict[str, Any]:
+    """$0-cost Sandbox: Launch real Outbound Closer AI and ring admin's Linphone (1001) as a mock US prospect."""
+    import json as _json
+    import os
+    import uuid as _uuid
+
+    cfg = get_voice_os_settings()
+    linphone_ext = str(os.getenv("LINPHONE_SIP_USER") or "1001").strip()
+    sip_trunk_id = cfg.livekit_sip_outbound_trunk_id
+    if not sip_trunk_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="LIVEKIT_SIP_OUTBOUND_TRUNK_ID is not configured.",
+        )
+
+    lead_biz = str(payload.get("lead_business_name") or "Austin Smile Dental").strip()
+    lead_cat = str(payload.get("lead_category") or "Dental Clinics").strip()
+    lead_city = str(payload.get("lead_city") or "Austin, TX").strip()
+    custom_pitch = str(payload.get("custom_pitch") or "").strip()
+
+    room_name = f"vos-closer-test-{_uuid.uuid4().hex[:8]}"
+    meta = _build_mock_outbound_metadata(
+        room_name=room_name,
+        tenant_id=str(admin.tenant_id or "00000000-0000-0000-0000-000000000000"),
+        lead_business_name=lead_biz,
+        lead_category=lead_cat,
+        lead_city=lead_city,
+        custom_pitch=custom_pitch,
+    )
+    await livekit_service.create_room(name=room_name, metadata=_json.dumps(meta))
+    sip_res = await livekit_service.create_sip_participant(
+        sip_trunk_id=sip_trunk_id,
+        sip_call_to=linphone_ext,
+        room_name=room_name,
+        participant_identity="mock_prospect_linphone",
+        participant_name=lead_biz,
+    )
+    return {
+        "ringing": True,
+        "mode": "linphone_sandbox",
+        "linphone_ext": linphone_ext,
+        "room_name": room_name,
+        "lead_business_name": lead_biz,
+        "lead_category": lead_cat,
+        "sip_participant": sip_res,
+    }
+
+
+@router.post("/test-outbound-closer-web")
+async def test_outbound_closer_in_browser(
+    payload: Dict[str, Any] = Body(default_factory=dict),
+    admin: VosAuthContext = Depends(require_super_admin),
+) -> Dict[str, Any]:
+    """$0-cost Sandbox: Launch real Outbound Closer AI in a LiveKit WebRTC room for browser mic testing."""
+    import json as _json
+    import uuid as _uuid
+
+    cfg = get_voice_os_settings()
+    lead_biz = str(payload.get("lead_business_name") or "Austin Smile Dental").strip()
+    lead_cat = str(payload.get("lead_category") or "Dental Clinics").strip()
+    lead_city = str(payload.get("lead_city") or "Austin, TX").strip()
+    custom_pitch = str(payload.get("custom_pitch") or "").strip()
+
+    room_name = f"vos-closer-web-{_uuid.uuid4().hex[:8]}"
+    meta = _build_mock_outbound_metadata(
+        room_name=room_name,
+        tenant_id=str(admin.tenant_id or "00000000-0000-0000-0000-000000000000"),
+        lead_business_name=lead_biz,
+        lead_category=lead_cat,
+        lead_city=lead_city,
+        custom_pitch=custom_pitch,
+    )
+    await livekit_service.create_room(name=room_name, metadata=_json.dumps(meta))
+    token = livekit_service.mint_access_token(
+        room_name=room_name,
+        identity="mock_prospect_browser",
+        name=lead_biz,
+    )
+    return {
+        "ready": True,
+        "mode": "browser_webrtc_sandbox",
+        "room_name": room_name,
+        "token": token,
+        "livekit_url": cfg.livekit_url,
+        "lead_business_name": lead_biz,
+        "lead_category": lead_cat,
+    }

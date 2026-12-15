@@ -111,7 +111,7 @@ password=${LINPHONE_PASS_ESC}
 type=aor
 max_contacts=2
 remove_existing=yes
-qualify_frequency=30
+qualify_frequency=0
 EOF
 fi
 

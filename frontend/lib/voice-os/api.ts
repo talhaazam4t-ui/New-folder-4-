@@ -179,6 +179,39 @@ export const voiceOsApi = {
       request<{ ringing: boolean; linphone_ext: string; room_name: string }>("/admin/linphone/test-ring", {
         method: "POST",
       }),
+    testOutboundCloserLinphone: (body: {
+      lead_business_name?: string;
+      lead_category?: string;
+      lead_city?: string;
+      custom_pitch?: string;
+    }) =>
+      request<{
+        ringing: boolean;
+        linphone_ext: string;
+        room_name: string;
+        lead_business_name: string;
+        lead_category: string;
+      }>("/admin/test-outbound-closer-linphone", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    testOutboundCloserWeb: (body: {
+      lead_business_name?: string;
+      lead_category?: string;
+      lead_city?: string;
+      custom_pitch?: string;
+    }) =>
+      request<{
+        ready: boolean;
+        room_name: string;
+        token: string;
+        livekit_url: string;
+        lead_business_name: string;
+        lead_category: string;
+      }>("/admin/test-outbound-closer-web", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
   },
   promptTemplates: {
     list: () => request<{ items: VosPromptTemplate[]; count: number }>("/prompt-templates"),
