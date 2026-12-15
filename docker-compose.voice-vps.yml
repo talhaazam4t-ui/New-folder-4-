@@ -338,7 +338,7 @@ services:
       - vos_gmaps_playwright_cache:/opt
 
   # Lightweight Visual Docker Compose Manager (louislam/dockge, MIT, ~30MB RAM)
-  # Bound strictly to 127.0.0.1:5001 (access safely via SSH tunnel: ssh -L 5001:127.0.0.1:5001 root@169.58.15.242)
+  # Exposed securely over HTTPS via Caddy at https://ops.teloxtech.stream (protected by Dockge login)
   dockge:
     image: louislam/dockge:1
     container_name: vos-dockge
@@ -353,6 +353,18 @@ services:
     environment:
       - DOCKGE_STACKS_DIR=/opt/stacks
 
+  # Lightweight 24/7 Uptime Monitor & Client Status Page (louislam/uptime-kuma, MIT, ~60-90MB RAM)
+  # Exposed securely over HTTPS via Caddy at https://status.teloxtech.stream
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: vos-uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    mem_limit: 192m
+    volumes:
+      - vos_uptime_kuma_data:/app/data
+
 volumes:
   vos_redis_data:
   vos_asterisk_logs:
@@ -365,3 +377,4 @@ volumes:
   vos_gmaps_data:
   vos_gmaps_playwright_cache:
   vos_dockge_data:
+  vos_uptime_kuma_data:

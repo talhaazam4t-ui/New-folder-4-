@@ -18,6 +18,9 @@ import {
   Target,
   FileCode2,
   X,
+  Server,
+  HeartPulse,
+  ExternalLink,
 } from "lucide-react";
 import { clearSession, getCurrentUser, UserSession } from "@/lib/auth";
 
@@ -218,6 +221,43 @@ export function AdminSidebar({
                 3. Operations &amp; Voice
               </p>
               {operationsItems.map((item) => renderAdminTabButton(item, isMobile))}
+            </div>
+
+            {/* Section 4: Server & Uptime Ops */}
+            <div className="pt-2 border-t border-slate-800/80 space-y-1">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                4. Server &amp; Uptime Ops
+              </p>
+              <a
+                href="https://ops.teloxtech.stream"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  if (isMobile) closeDrawer();
+                }}
+                className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white transition"
+              >
+                <span className="flex items-center gap-3">
+                  <Server className="h-4 w-4 text-sky-400" />
+                  <span>Ops Control Room</span>
+                </span>
+                <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
+              </a>
+              <a
+                href="https://status.teloxtech.stream"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  if (isMobile) closeDrawer();
+                }}
+                className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white transition"
+              >
+                <span className="flex items-center gap-3">
+                  <HeartPulse className="h-4 w-4 text-emerald-400" />
+                  <span>Live Uptime Status</span>
+                </span>
+                <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
+              </a>
             </div>
           </nav>
         </div>
