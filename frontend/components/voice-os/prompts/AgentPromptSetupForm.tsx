@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Eye, Save, Sparkles } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Eye, Layers, Save, Search, Sparkles } from "lucide-react";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
 import { voiceOsApi } from "@/lib/voice-os/api";
 import type { VosPromptTemplate, VosPromptVariables, VosTenantConfig } from "@/lib/voice-os/types";
@@ -20,10 +20,31 @@ function summarizeBusinessHours(hours: VosTenantConfig["business_hours"] | undef
   return openDays.length > 0 ? openDays.join(", ") : "Monday through Friday 9 AM to 5 PM";
 }
 
+const NICHE_CATEGORIES = [
+  { id: "", label: "All Categories" },
+  { id: "healthcare", label: "Healthcare & Dental" },
+  { id: "local_services", label: "Local & Home Services" },
+  { id: "real_estate", label: "Real Estate & Mortgage" },
+  { id: "legal", label: "Legal & Compliance" },
+  { id: "sales_marketing", label: "Sales & Marketing" },
+  { id: "reception_support", label: "Reception & Support" },
+  { id: "finance_accounting", label: "Finance & Insurance" },
+  { id: "travel_hospitality", label: "Restaurants & Travel" },
+];
+
 export function AgentPromptSetupForm({ tenantConfig, mode, onSaved }: AgentPromptSetupFormProps) {
   const { pushToast } = useVosToast();
   const [templates, setTemplates] = useState<VosPromptTemplate[]>([]);
+  const [pickerTab, setPickerTab] = useState<"core" | "niches">("niches");
+  const [nicheItems, setNicheItems] = useState<
+    Array<{ niche_name: string; slug: string; category: string; file_path: string }>
+  >([]);
+  const [nicheTotal, setNicheTotal] = useState(0);
+  const [nicheQuery, setNicheQuery] = useState("");
+  const [nicheCategory, setNicheCategory] = useState("");
+  const [loadingNiches, setLoadingNiches] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState("general_business");
+  const [selectedLabel, setSelectedLabel] = useState("General Business Receptionist");
   const [variables, setVariables] = useState<VosPromptVariables>({
     business_name: tenantConfig.business_name || "",
     agent_name: "Alex",
@@ -39,6 +60,23 @@ export function AgentPromptSetupForm({ tenantConfig, mode, onSaved }: AgentPromp
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const loadNicheLibrary = useCallback(async (q: string, cat: string) => {
+    setLoadingNiches(true);
+    try {
+      const res = await voiceOsApi.promptTemplates.listNiches({
+        q: q.trim() || undefined,
+        category: cat || undefined,
+        limit: 80,
+      });
+      setNicheItems(res.items || []);
+      setNicheTotal(res.total_available || res.count || 0);
+    } catch {
+      setNicheItems([]);
+    } finally {
+      setLoadingNiches(false);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -47,15 +85,36 @@ export function AgentPromptSetupForm({ tenantConfig, mode, onSaved }: AgentPromp
         if (active && res.items.length > 0) {
           setTemplates(res.items);
           setSelectedSlug(res.items[0].slug);
+          setSelectedLabel(res.items[0].industry_name);
         }
       } catch {
         // Non-fatal; user can still edit prompt text directly
       }
     })();
+    void loadNicheLibrary("", "");
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadNicheLibrary]);
+
+  const handleSelectAndPreview = async (slug: string, label: string) => {
+    setSelectedSlug(slug);
+    setSelectedLabel(label);
+    setPreviewing(true);
+    try {
+      const res = await voiceOsApi.promptTemplates.preview(slug, variables);
+      setCompiledPrompt(res.compiled_prompt);
+      pushToast({ kind: "success", title: `Loaded prompt: ${label}` });
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Preview failed",
+        message: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setPreviewing(false);
+    }
+  };
 
   const handlePreview = async () => {
     setPreviewing(true);
@@ -116,29 +175,129 @@ export function AgentPromptSetupForm({ tenantConfig, mode, onSaved }: AgentPromp
         </div>
       </div>
 
-      {/* Step 1: Select Industry Template */}
-      <div>
-        <p className="text-xs font-semibold text-slate-700 mb-2">1. Select Industry Template</p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((tpl) => {
-            const active = selectedSlug === tpl.slug;
-            return (
-              <button
-                key={tpl.slug}
-                type="button"
-                onClick={() => setSelectedSlug(tpl.slug)}
-                className={`rounded-xl border p-3 text-left transition ${
-                  active
-                    ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
-                    : "border-slate-200 bg-white hover:bg-slate-50"
-                }`}
-              >
-                <p className="text-xs font-bold text-slate-900">{tpl.industry_name}</p>
-                <p className="mt-1 text-[11px] text-slate-500 line-clamp-2">{tpl.description}</p>
-              </button>
-            );
-          })}
+      {/* Step 1: Select Industry Template OR Search 655 Niche Library */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold text-slate-700">
+              1. Pick Template — Selected: <span className="text-emerald-700 font-bold">{selectedLabel}</span>
+            </p>
+          </div>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setPickerTab("niches")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                pickerTab === "niches" ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Layers className="h-3 w-3" />
+              655 Niche Library ({nicheTotal || 655})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPickerTab("core")}
+              className={`rounded-md px-2.5 py-1 transition ${
+                pickerTab === "core" ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              5 Core Templates
+            </button>
+          </div>
         </div>
+
+        {pickerTab === "niches" ? (
+          <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <div className="flex flex-wrap gap-2">
+              <div className="relative flex-1 min-w-[180px]">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  value={nicheQuery}
+                  onChange={(e) => setNicheQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void loadNicheLibrary(nicheQuery, nicheCategory);
+                    }
+                  }}
+                  placeholder="Search 655 niches (e.g. dental, hvac, medspa, roofing, salon)..."
+                  className="w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+              <select
+                value={nicheCategory}
+                onChange={(e) => {
+                  setNicheCategory(e.target.value);
+                  void loadNicheLibrary(nicheQuery, e.target.value);
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+              >
+                {NICHE_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void loadNicheLibrary(nicheQuery, nicheCategory)}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                Search
+              </button>
+            </div>
+
+            {loadingNiches ? (
+              <p className="py-4 text-center text-xs text-slate-500">Loading 655 voice niche templates...</p>
+            ) : nicheItems.length === 0 ? (
+              <p className="py-4 text-center text-xs text-slate-500">No matching niches found. Try another keyword.</p>
+            ) : (
+              <div className="grid max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                {nicheItems.map((item) => {
+                  const active = selectedSlug === item.slug;
+                  return (
+                    <button
+                      key={item.slug}
+                      type="button"
+                      onClick={() => void handleSelectAndPreview(item.slug, item.niche_name)}
+                      className={`rounded-lg border p-2.5 text-left transition ${
+                        active
+                          ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600"
+                          : "border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30"
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-slate-900 line-clamp-2">{item.niche_name}</p>
+                      <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                        {item.category.replace(/_/g, " ")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {templates.map((tpl) => {
+              const active = selectedSlug === tpl.slug;
+              return (
+                <button
+                  key={tpl.slug}
+                  type="button"
+                  onClick={() => void handleSelectAndPreview(tpl.slug, tpl.industry_name)}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    active
+                      ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
+                      : "border-slate-200 bg-white hover:bg-slate-50"
+                  }`}
+                >
+                  <p className="text-xs font-bold text-slate-900">{tpl.industry_name}</p>
+                  <p className="mt-1 text-[11px] text-slate-500 line-clamp-2">{tpl.description}</p>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Step 2: 7 Business Fields */}
