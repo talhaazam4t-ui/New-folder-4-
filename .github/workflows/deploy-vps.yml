@@ -1,0 +1,81 @@
+name: Deploy TeloxTech to Contabo VPS
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+    inputs:
+      rebuild_all:
+        description: "Force rebuild teloxtech-web and voice-worker"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+concurrency:
+  group: teloxtech-vps-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Deploy via SSH to Contabo VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 12m
+          script: |
+            set -euo pipefail
+            cd /opt/teloxtech
+            PREV_SHA=$(git rev-parse HEAD)
+            git fetch origin master
+            git reset --hard origin/master
+            NEW_SHA=$(git rev-parse HEAD)
+            echo "Deploying ${PREV_SHA:0:7} -> ${NEW_SHA:0:7}"
+
+            CHANGED=$(git diff --name-only "$PREV_SHA" "$NEW_SHA" || true)
+            SERVICES=""
+
+            if [ "${{ github.event.inputs.rebuild_all }}" = "true" ]; then
+              SERVICES="teloxtech-web voice-worker"
+            else
+              if echo "$CHANGED" | grep -qE '^(frontend/|backend/app/|configs/|scripts/|Dockerfile|requirements\.txt)'; then
+                SERVICES="$SERVICES teloxtech-web"
+              fi
+              if echo "$CHANGED" | grep -qE '^backend/voice_worker/'; then
+                SERVICES="$SERVICES voice-worker"
+              fi
+              if echo "$CHANGED" | grep -qE '^backend/lead_engine/'; then
+                SERVICES="$SERVICES lead-worker"
+              fi
+            fi
+
+            if [ -n "$SERVICES" ]; then
+              echo "Rebuilding changed services:$SERVICES"
+              docker compose -f docker-compose.voice-vps.yml up -d --build $SERVICES
+            else
+              echo "No container image changes detected — skipping rebuild."
+            fi
+
+            if echo "$CHANGED" | grep -qE '^infra/asterisk/'; then
+              echo "Asterisk config changed — recreating vos-asterisk"
+              docker compose -f docker-compose.voice-vps.yml up -d --force-recreate asterisk
+            fi
+
+            echo "Waiting for /api/v1/health..."
+            for i in $(seq 1 25); do
+              if curl -fsS http://127.0.0.1:10000/api/v1/health >/dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            curl -fsS http://127.0.0.1:10000/api/v1/health
+            echo ""
+            docker image prune -f >/dev/null 2>&1 || true

@@ -337,6 +337,22 @@ services:
       - vos_gmaps_data:/gmapsdata
       - vos_gmaps_playwright_cache:/opt
 
+  # Lightweight Visual Docker Compose Manager (louislam/dockge, MIT, ~30MB RAM)
+  # Bound strictly to 127.0.0.1:5001 (access safely via SSH tunnel: ssh -L 5001:127.0.0.1:5001 root@169.58.15.242)
+  dockge:
+    image: louislam/dockge:1
+    container_name: vos-dockge
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5001:5001"
+    mem_limit: 128m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - vos_dockge_data:/app/data
+      - /opt/teloxtech:/opt/stacks/teloxtech
+    environment:
+      - DOCKGE_STACKS_DIR=/opt/stacks
+
 volumes:
   vos_redis_data:
   vos_asterisk_logs:
@@ -348,3 +364,4 @@ volumes:
   vos_radicale_data:
   vos_gmaps_data:
   vos_gmaps_playwright_cache:
+  vos_dockge_data:
