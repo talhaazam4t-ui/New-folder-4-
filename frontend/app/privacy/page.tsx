@@ -6,8 +6,13 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" updated="November 2026">
       <p>
-        Teloxtech provides managed AI business services (financial tracking, marketing, WhatsApp
-        concierge, lead CRM, analytics). This policy explains what data we handle and why.
+        Teloxtech, operated by <strong>TELOXTECH (SMC-PRIVATE) LIMITED</strong> (
+        <a className="text-emerald-700 underline" href="https://teloxtech.stream">
+          https://teloxtech.stream
+        </a>
+        ), provides managed AI business services (AI voice receptionist, financial tracking,
+        marketing, WhatsApp concierge, lead CRM, analytics). This policy explains what data we
+        handle and why.
       </p>
 
       <h2>Information we collect</h2>
@@ -65,6 +70,21 @@ export default function PrivacyPage() {
 
       <h2>Changes</h2>
       <p>We may update this policy; the date above shows the latest version.</p>
+
+      <h2>Legal Entity &amp; Contact</h2>
+      <p>
+        <strong>Legal Business Name:</strong> TELOXTECH (SMC-PRIVATE) LIMITED
+        <br />
+        <strong>Website:</strong>{" "}
+        <a className="text-emerald-700 underline" href="https://teloxtech.stream">
+          https://teloxtech.stream
+        </a>
+        <br />
+        <strong>Support Email:</strong>{" "}
+        <a className="text-emerald-700 underline" href="mailto:support@teloxtech.stream">
+          support@teloxtech.stream
+        </a>
+      </p>
     </LegalPage>
   );
 }

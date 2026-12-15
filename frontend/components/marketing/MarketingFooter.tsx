@@ -124,7 +124,7 @@ export function MarketingFooter() {
       </div>
 
       <div className="border-t border-slate-900 py-4 px-4 sm:px-8 text-center text-[11px] text-slate-500">
-        &copy; {new Date().getFullYear()} Teloxtech. All rights reserved.
+        &copy; {new Date().getFullYear()} TELOXTECH (SMC-PRIVATE) LIMITED (Teloxtech). All rights reserved.
       </div>
     </footer>
   );
