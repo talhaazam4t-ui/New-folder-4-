@@ -11,9 +11,19 @@ export function MarketingHeader() {
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-8 h-16">
         <a href="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white font-extrabold text-base shadow-md shadow-emerald-900/40 group-hover:bg-emerald-500 transition">
-            T
-          </div>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 64 64"
+            className="h-9 w-9 rounded-xl border border-emerald-500/30 shadow-md shadow-emerald-900/40 group-hover:border-emerald-400 transition"
+            role="img"
+            aria-label="Teloxtech Logo"
+          >
+            <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f172a" />
+            <path d="M20 20L32 44L44 20" stroke="#f8fafc" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <circle cx="20" cy="20" r="3.5" fill="#10b981" />
+            <circle cx="44" cy="20" r="3.5" fill="#10b981" />
+            <circle cx="32" cy="44" r="4" fill="#10b981" />
+          </svg>
           <div className="leading-tight">
             <span className="text-base font-extrabold tracking-tight text-white block">
               Teloxtech

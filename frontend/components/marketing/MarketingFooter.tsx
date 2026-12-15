@@ -7,9 +7,19 @@ export function MarketingFooter() {
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div className="space-y-3">
           <a href="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white font-extrabold text-sm">
-              T
-            </span>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 64 64"
+              className="h-8 w-8 rounded-lg border border-emerald-500/30"
+              role="img"
+              aria-label="Teloxtech Logo"
+            >
+              <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f172a" />
+              <path d="M20 20L32 44L44 20" stroke="#f8fafc" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <circle cx="20" cy="20" r="3.5" fill="#10b981" />
+              <circle cx="44" cy="20" r="3.5" fill="#10b981" />
+              <circle cx="32" cy="44" r="4" fill="#10b981" />
+            </svg>
             <span className="text-sm font-extrabold text-white">Teloxtech</span>
           </a>
           <p className="leading-relaxed text-slate-400">

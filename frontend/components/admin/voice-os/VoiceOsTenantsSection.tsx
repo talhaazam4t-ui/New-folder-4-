@@ -422,6 +422,29 @@ export function VoiceOsTenantsSection() {
                 Silero VAD Barge-in
               </label>
             </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin_human_fallback_phone_e164"
+                className="block text-xs font-semibold text-slate-300"
+              >
+                Emergency / Deal-Done / Human Fallback Phone (E.164)
+              </label>
+              <input
+                id="admin_human_fallback_phone_e164"
+                type="tel"
+                inputMode="tel"
+                placeholder="+15125550199"
+                value={selected.human_fallback_phone_e164 || ""}
+                onChange={(e) =>
+                  setSelected({ ...selected, human_fallback_phone_e164: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+              <p className="text-[11px] text-slate-400">
+                Client ka apna number jahan AI Receptionist emergency, deal done, ya human handoff par call transfer karega (e.g.{" "}
+                <span className="font-mono text-emerald-400">+15125550199</span>).
+              </p>
+            </div>
             <label className="block text-xs font-semibold text-slate-300">
               Custom System Prompt
               <textarea
