@@ -212,6 +212,17 @@ export const voiceOsApi = {
         method: "POST",
         body: JSON.stringify(body),
       }),
+    startTenantWebTestSession: (tenantId: string) =>
+      request<{
+        call_id: string;
+        room_name: string;
+        token: string;
+        livekit_url: string;
+        tenant_id: string;
+        business_name: string;
+      }>(`/admin/tenants/${encodeURIComponent(tenantId)}/web-test-session`, {
+        method: "POST",
+      }),
   },
   promptTemplates: {
     list: () => request<{ items: VosPromptTemplate[]; count: number }>("/prompt-templates"),

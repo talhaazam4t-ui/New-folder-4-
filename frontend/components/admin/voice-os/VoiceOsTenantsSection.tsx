@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Room, RoomEvent, Track } from "livekit-client";
+import { Loader2, Mic, MicOff, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
 import { ConfirmDestructiveModal } from "@/components/voice-os/modals/ConfirmDestructiveModal";
 import { AgentPromptSetupForm } from "@/components/voice-os/prompts/AgentPromptSetupForm";
@@ -16,6 +17,10 @@ export function VoiceOsTenantsSection() {
   const [showCreate, setShowCreate] = useState(false);
   const [selected, setSelected] = useState<VosTenantConfig | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VosTenantConfig | null>(null);
+  const [testingTenantId, setTestingTenantId] = useState<string | null>(null);
+  const [testCallState, setTestCallState] = useState<"idle" | "connecting" | "live">("idle");
+  const livekitRoomRef = useRef<Room | null>(null);
+  const audioHostRef = useRef<HTMLDivElement | null>(null);
 
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
@@ -38,6 +43,66 @@ export function VoiceOsTenantsSection() {
   useEffect(() => {
     void loadTenants();
   }, [loadTenants]);
+
+  const stopTenantMicTest = useCallback(() => {
+    if (livekitRoomRef.current) {
+      void livekitRoomRef.current.disconnect();
+      livekitRoomRef.current = null;
+    }
+    if (audioHostRef.current) {
+      audioHostRef.current.innerHTML = "";
+    }
+    setTestingTenantId(null);
+    setTestCallState("idle");
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopTenantMicTest();
+    };
+  }, [stopTenantMicTest]);
+
+  const handleToggleTenantMicTest = async (tenant: VosTenantConfig) => {
+    if (testingTenantId === tenant.tenant_id && testCallState !== "idle") {
+      stopTenantMicTest();
+      pushToast({ kind: "info", title: `Ended test call for ${tenant.business_name}` });
+      return;
+    }
+    stopTenantMicTest();
+    setTestingTenantId(tenant.tenant_id);
+    setTestCallState("connecting");
+    try {
+      const res = await voiceOsApi.admin.startTenantWebTestSession(tenant.tenant_id);
+      const room = new Room({ adaptiveStream: true, dynacast: true });
+      livekitRoomRef.current = room;
+      room.on(RoomEvent.TrackSubscribed, (track) => {
+        if (track.kind === Track.Kind.Audio && audioHostRef.current) {
+          const el = track.attach();
+          el.autoplay = true;
+          audioHostRef.current.appendChild(el);
+        }
+      });
+      room.on(RoomEvent.Disconnected, () => {
+        setTestingTenantId(null);
+        setTestCallState("idle");
+      });
+      await room.connect(res.livekit_url, res.token);
+      await room.localParticipant.setMicrophoneEnabled(true);
+      setTestCallState("live");
+      pushToast({
+        kind: "success",
+        title: `Live Mic Connected: ${tenant.business_name}`,
+        message: "Speak now as a caller to test this client's exact prompt ($0 cost).",
+      });
+    } catch (err) {
+      stopTenantMicTest();
+      pushToast({
+        kind: "error",
+        title: "Browser Mic Test Failed",
+        message: err instanceof Error ? err.message : "Allow microphone permission and retry.",
+      });
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,6 +245,28 @@ export function VoiceOsTenantsSection() {
                   <td className="px-4 py-3 text-right space-x-2">
                     <button
                       type="button"
+                      onClick={() => void handleToggleTenantMicTest(t)}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                        testingTenantId === t.tenant_id && testCallState === "live"
+                          ? "bg-red-600 text-white hover:bg-red-500"
+                          : "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-600 hover:text-white"
+                      }`}
+                    >
+                      {testingTenantId === t.tenant_id && testCallState === "connecting" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : testingTenantId === t.tenant_id && testCallState === "live" ? (
+                        <MicOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Mic className="h-3.5 w-3.5" />
+                      )}
+                      {testingTenantId === t.tenant_id && testCallState === "live"
+                        ? "End Call"
+                        : testingTenantId === t.tenant_id && testCallState === "connecting"
+                        ? "Connecting..."
+                        : "Test Mic"}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setSelected({ ...t })}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800"
                     >
@@ -199,6 +286,7 @@ export function VoiceOsTenantsSection() {
             )}
           </tbody>
         </table>
+        <div ref={audioHostRef} className="hidden" />
       </div>
 
       {showCreate && (

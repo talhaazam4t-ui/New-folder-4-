@@ -563,3 +563,93 @@ async def test_outbound_closer_in_browser(
         "lead_business_name": lead_biz,
         "lead_category": lead_cat,
     }
+
+
+@router.post("/tenants/{tenant_id}/web-test-session", status_code=status.HTTP_201_CREATED)
+async def start_admin_tenant_web_test_session(
+    tenant_id: str,
+    request: Request,
+    admin: VosAuthContext = Depends(require_super_admin),
+    service_db: SupabaseRestClient = Depends(get_service_db),
+) -> Dict[str, Any]:
+    """Super Admin 1-click Browser Mic test of ANY specific client's live AI Receptionist & custom prompt."""
+    import json as _json
+    import uuid as _uuid
+
+    cfg = get_voice_os_settings()
+    tenant_cfg = await service_db.select_one(
+        "vos_tenant_configs",
+        filters={"tenant_id": tenant_id},
+    )
+    if not tenant_cfg:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant config not found")
+
+    room_name = f"admin-test-{tenant_id[:8]}-{_uuid.uuid4().hex[:8]}"
+    callee = str(tenant_cfg.get("business_phone_e164") or cfg.telnyx_outbound_caller_id or "+12056099466")
+
+    call_row = await service_db.insert(
+        "vos_calls",
+        {
+            "tenant_id": tenant_id,
+            "voice_provider": "open_source",
+            "direction": "inbound",
+            "caller_e164": "admin-web-tester",
+            "callee_e164": callee,
+            "handled_by": "ai_agent",
+            "livekit_room_name": room_name,
+            "status": "in_progress",
+        },
+    )
+    call_id = str(call_row.get("id") or room_name)
+
+    await livekit_service.create_room(
+        name=room_name,
+        metadata=_json.dumps(
+            {
+                "call_type": "inbound",
+                "tenant_id": tenant_id,
+                "call_id": call_id,
+                "livekit_room_name": room_name,
+                "business_name": tenant_cfg.get("business_name"),
+                "stt_engine": tenant_cfg.get("stt_engine"),
+                "tts_engine": tenant_cfg.get("tts_engine"),
+                "voice_id": tenant_cfg.get("voice_id"),
+                "llm_model": tenant_cfg.get("llm_model"),
+                "language": tenant_cfg.get("language"),
+                "timezone": tenant_cfg.get("timezone"),
+                "enable_rnnoise": bool(tenant_cfg.get("enable_rnnoise", True)),
+                "enable_silero_vad": bool(tenant_cfg.get("enable_silero_vad", True)),
+                "greeting_message": tenant_cfg.get("greeting_message"),
+                "custom_system_prompt": tenant_cfg.get("custom_system_prompt"),
+                "business_hours": tenant_cfg.get("business_hours") or {},
+                "services": tenant_cfg.get("services") or [],
+                "faqs": tenant_cfg.get("faqs") or [],
+                "payment_links_enabled": bool(tenant_cfg.get("payment_links_enabled", False)),
+                "human_fallback_phone_e164": tenant_cfg.get("human_fallback_phone_e164"),
+            }
+        ),
+    )
+
+    token = livekit_service.mint_access_token(
+        room_name=room_name,
+        identity=f"admin_tester_{admin.user_id[:8]}",
+        name=admin.email or "Admin Receptionist Tester",
+        ttl_seconds=1800,
+    )
+    await log_vos_audit_event(
+        action="vos_admin_tenant_web_test_started",
+        target_table="vos_calls",
+        target_id=call_id,
+        actor_user_id=admin.user_id,
+        tenant_id=tenant_id,
+        details={"room_name": room_name, "business_name": tenant_cfg.get("business_name")},
+        ip_address=await get_request_ip(request),
+    )
+    return {
+        "call_id": call_id,
+        "room_name": room_name,
+        "token": token,
+        "livekit_url": cfg.livekit_url,
+        "tenant_id": tenant_id,
+        "business_name": tenant_cfg.get("business_name"),
+    }
