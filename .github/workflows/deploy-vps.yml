@@ -69,6 +69,16 @@ jobs:
               docker compose -f docker-compose.voice-vps.yml up -d --force-recreate asterisk
             fi
 
+            if echo "$CHANGED" | grep -qE '^infra/caddy/'; then
+              echo "Caddyfile changed — restarting vos-caddy"
+              docker compose -f docker-compose.voice-vps.yml restart caddy
+            fi
+
+            if echo "$CHANGED" | grep -qE '^docker-compose\.voice-vps\.yml$'; then
+              echo "Compose stack updated — reconciling all services"
+              docker compose -f docker-compose.voice-vps.yml up -d
+            fi
+
             echo "Waiting for /api/v1/health..."
             for i in $(seq 1 25); do
               if curl -fsS http://127.0.0.1:10000/api/v1/health >/dev/null 2>&1; then
