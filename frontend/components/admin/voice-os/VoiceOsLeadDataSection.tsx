@@ -6,6 +6,7 @@ import {
   Ban,
   BookOpen,
   CheckCircle2,
+  Clock,
   Copy,
   Download,
   Globe,
@@ -144,6 +145,8 @@ export function VoiceOsLeadDataSection() {
   const [ringingLinphone, setRingingLinphone] = useState(false);
   const [testingCloserPhone, setTestingCloserPhone] = useState(false);
   const [browserCallState, setBrowserCallState] = useState<"idle" | "connecting" | "live">("idle");
+  const [browserCallMode, setBrowserCallMode] = useState<"closer" | "receptionist" | null>(null);
+  const [usClock, setUsClock] = useState<{ label: string; isPrime: boolean }>({ label: "", isPrime: false });
   const livekitRoomRef = useRef<Room | null>(null);
   const audioHostRef = useRef<HTMLDivElement | null>(null);
   const [callingId, setCallingId] = useState<string | null>(null);
@@ -227,6 +230,39 @@ export function VoiceOsLeadDataSection() {
   useEffect(() => {
     void loadLeadsData();
   }, [loadLeadsData]);
+
+  useEffect(() => {
+    const updateUsClock = () => {
+      try {
+        const now = new Date();
+        const timeStr = new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/New_York",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        }).format(now);
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/New_York",
+          weekday: "short",
+          hour: "2-digit",
+          hour12: false,
+        }).formatToParts(now);
+        const weekday = parts.find((p) => p.type === "weekday")?.value || "";
+        const hourNum = Number(parts.find((p) => p.type === "hour")?.value || "0");
+        const isWeekday = !["Sat", "Sun"].includes(weekday);
+        const isPrime = isWeekday && hourNum >= 9 && hourNum < 17;
+        setUsClock({
+          label: `US EST: ${timeStr} • ${isPrime ? "Prime Calling Window" : "Outside 9-5 US Hours"}`,
+          isPrime,
+        });
+      } catch {
+        setUsClock({ label: "US EST: 9 AM - 5 PM Calling Window", isPrime: false });
+      }
+    };
+    updateUsClock();
+    const timer = window.setInterval(updateUsClock, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (subView === "playbooks" && battlecards.length === 0) {
@@ -320,6 +356,7 @@ export function VoiceOsLeadDataSection() {
       audioHostRef.current.innerHTML = "";
     }
     setBrowserCallState("idle");
+    setBrowserCallMode(null);
   }, []);
 
   useEffect(() => {
@@ -328,20 +365,36 @@ export function VoiceOsLeadDataSection() {
     };
   }, [stopBrowserCloserTest]);
 
-  const handleToggleBrowserCloserTest = async () => {
+  const startBrowserSandboxCall = async (mode: "closer" | "receptionist") => {
     if (browserCallState !== "idle") {
       stopBrowserCloserTest();
-      setStatusMsg("Browser Outbound Closer sandbox call ended.");
+      setStatusMsg("Browser sandbox test call ended.");
       return;
     }
     setBrowserCallState("connecting");
+    setBrowserCallMode(mode);
     setErrorMsg(null);
     try {
-      const res = await voiceOsApi.admin.testOutboundCloserWeb({
-        lead_business_name: `Mock ${niche || "Dental"} Business`,
-        lead_category: niche || "Dental Clinics",
-        lead_city: city || "Austin, TX",
-      });
+      let livekitUrl = "";
+      let token = "";
+      let bannerText = "";
+
+      if (mode === "closer") {
+        const res = await voiceOsApi.admin.testOutboundCloserWeb({
+          lead_business_name: `Mock ${niche || "Dental"} Business`,
+          lead_category: niche || "Dental Clinics",
+          lead_city: city || "Austin, TX",
+        });
+        livekitUrl = res.livekit_url;
+        token = res.token;
+        bannerText = `Live Browser Outbound Closer connected (${res.lead_category} in ${city})! Speak into your mic and test any objection ($0 cost).`;
+      } else {
+        const res = await voiceOsApi.client.startWebTestSession();
+        livekitUrl = res.livekit_url;
+        token = res.token;
+        bannerText = `Live Browser Client AI Receptionist connected (room ${res.room_name})! Speak as a caller to test greeting & booking ($0 cost).`;
+      }
+
       const room = new Room({ adaptiveStream: true, dynacast: true });
       livekitRoomRef.current = room;
       room.on(RoomEvent.TrackSubscribed, (track) => {
@@ -353,13 +406,12 @@ export function VoiceOsLeadDataSection() {
       });
       room.on(RoomEvent.Disconnected, () => {
         setBrowserCallState("idle");
+        setBrowserCallMode(null);
       });
-      await room.connect(res.livekit_url, res.token);
+      await room.connect(livekitUrl, token);
       await room.localParticipant.setMicrophoneEnabled(true);
       setBrowserCallState("live");
-      setStatusMsg(
-        `Live Browser Sandbox connected (${res.lead_category} in ${city})! Speak into your mic and test any objection ($0 cost).`
-      );
+      setStatusMsg(bannerText);
     } catch (err: unknown) {
       stopBrowserCloserTest();
       setErrorMsg(err instanceof Error ? err.message : "Browser mic test failed — allow microphone permission.");
@@ -510,6 +562,18 @@ export function VoiceOsLeadDataSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {usClock.label && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold border ${
+                usClock.isPrime
+                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                  : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+              }`}
+            >
+              <Clock className="h-3 w-3" />
+              {usClock.label}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => void handleTestRingLinphone()}
@@ -563,25 +627,49 @@ export function VoiceOsLeadDataSection() {
               </button>
               <button
                 type="button"
-                onClick={() => void handleToggleBrowserCloserTest()}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  browserCallState === "live"
+                onClick={() => void startBrowserSandboxCall("receptionist")}
+                disabled={browserCallState !== "idle" && browserCallMode !== "receptionist"}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 ${
+                  browserCallState === "live" && browserCallMode === "receptionist"
                     ? "bg-red-600 text-white hover:bg-red-500"
-                    : "bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-600 hover:text-white"
+                    : "bg-indigo-600/20 border border-indigo-500/40 text-indigo-200 hover:bg-indigo-600 hover:text-white"
                 }`}
               >
-                {browserCallState === "connecting" ? (
+                {browserCallState === "connecting" && browserCallMode === "receptionist" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : browserCallState === "live" ? (
+                ) : browserCallState === "live" && browserCallMode === "receptionist" ? (
                   <MicOff className="h-3.5 w-3.5" />
                 ) : (
                   <Mic className="h-3.5 w-3.5" />
                 )}
-                {browserCallState === "live"
-                  ? "End Browser Test Call"
-                  : browserCallState === "connecting"
+                {browserCallState === "live" && browserCallMode === "receptionist"
+                  ? "End Receptionist Call"
+                  : browserCallState === "connecting" && browserCallMode === "receptionist"
                   ? "Connecting Mic..."
-                  : "Test Closer in Browser Mic"}
+                  : "Test Receptionist (Browser Mic)"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void startBrowserSandboxCall("closer")}
+                disabled={browserCallState !== "idle" && browserCallMode !== "closer"}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 ${
+                  browserCallState === "live" && browserCallMode === "closer"
+                    ? "bg-red-600 text-white hover:bg-red-500"
+                    : "bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-600 hover:text-white"
+                }`}
+              >
+                {browserCallState === "connecting" && browserCallMode === "closer" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : browserCallState === "live" && browserCallMode === "closer" ? (
+                  <MicOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Mic className="h-3.5 w-3.5" />
+                )}
+                {browserCallState === "live" && browserCallMode === "closer"
+                  ? "End Closer Call"
+                  : browserCallState === "connecting" && browserCallMode === "closer"
+                  ? "Connecting Mic..."
+                  : "Test Closer (Browser Mic)"}
               </button>
             </div>
             <div ref={audioHostRef} className="hidden" />

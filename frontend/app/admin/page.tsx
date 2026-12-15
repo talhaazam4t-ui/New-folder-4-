@@ -658,7 +658,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Clean 6-Tab Navigation Bar */}
-          <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-slate-900/95 backdrop-blur flex flex-wrap gap-2 border-b border-slate-800">
+          <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-slate-900/95 backdrop-blur flex flex-nowrap overflow-x-auto gap-1.5 border-b border-slate-800">
             {TABS.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.id;
@@ -667,7 +667,7 @@ export default function AdminDashboardPage() {
                   key={t.id}
                   type="button"
                   onClick={() => handleSelectSection(t.id)}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? "bg-emerald-600 text-white shadow-sm"
                       : "bg-slate-950 text-slate-400 hover:text-white border border-slate-800"
