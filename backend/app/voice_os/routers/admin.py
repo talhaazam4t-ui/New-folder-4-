@@ -409,12 +409,12 @@ async def test_ring_linphone_mobile(
 
     cfg = get_voice_os_settings()
     linphone_ext = str(os.getenv("LINPHONE_SIP_USER") or "1001").strip()
-    sip_trunk_id = cfg.livekit_sip_outbound_trunk_id
-    if not sip_trunk_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="LIVEKIT_SIP_OUTBOUND_TRUNK_ID is not configured.",
-        )
+    sip_trunk_id = (
+        getattr(cfg, "telnyx_sip_trunk_id", "")
+        or os.getenv("TELNYX_SIP_TRUNK_ID")
+        or os.getenv("LIVEKIT_SIP_OUTBOUND_TRUNK_ID")
+        or "telnyx-outbound"
+    ).strip()
     room_name = f"vos-linphone-test-{_uuid.uuid4().hex[:8]}"
     await livekit_service.create_room(
         name=room_name,
@@ -484,12 +484,12 @@ async def test_outbound_closer_on_linphone(
 
     cfg = get_voice_os_settings()
     linphone_ext = str(os.getenv("LINPHONE_SIP_USER") or "1001").strip()
-    sip_trunk_id = cfg.livekit_sip_outbound_trunk_id
-    if not sip_trunk_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="LIVEKIT_SIP_OUTBOUND_TRUNK_ID is not configured.",
-        )
+    sip_trunk_id = (
+        getattr(cfg, "telnyx_sip_trunk_id", "")
+        or os.getenv("TELNYX_SIP_TRUNK_ID")
+        or os.getenv("LIVEKIT_SIP_OUTBOUND_TRUNK_ID")
+        or "telnyx-outbound"
+    ).strip()
 
     lead_biz = str(payload.get("lead_business_name") or "Austin Smile Dental").strip()
     lead_cat = str(payload.get("lead_category") or "Dental Clinics").strip()

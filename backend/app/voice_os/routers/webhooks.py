@@ -358,6 +358,9 @@ async def record_lead_call_result(
     service_db: SupabaseRestClient = Depends(get_service_db),
 ) -> Dict[str, Any]:
     """Save AI outbound lead qualification score, outcome, DNC opt-out, and release semaphore."""
+    if str(payload.lead_id or "").startswith("sandbox-"):
+        return {"ok": True, "sandbox": True, "call_outcome": payload.call_outcome}
+
     cfg = get_voice_os_settings()
     lead_updates: Dict[str, Any] = {
         "call_outcome": payload.call_outcome,
@@ -494,7 +497,12 @@ async def warm_transfer_to_linphone(
     if not room_name:
         raise HTTPException(status_code=400, detail="room_name is required for warm transfer")
 
-    sip_trunk_id = cfg.livekit_sip_outbound_trunk_id
+    sip_trunk_id = (
+        getattr(cfg, "telnyx_sip_trunk_id", "")
+        or os.getenv("TELNYX_SIP_TRUNK_ID")
+        or os.getenv("LIVEKIT_SIP_OUTBOUND_TRUNK_ID")
+        or ""
+    ).strip()
     sip_res: Dict[str, Any] = {}
     if sip_trunk_id:
         sip_res = await livekit_service.create_sip_participant(
