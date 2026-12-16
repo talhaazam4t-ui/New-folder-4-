@@ -134,7 +134,7 @@ class GmapsScraperClient:
         depth: int = 1,
         extract_emails: bool = True,
         max_results: int = 20,
-        max_time_sec: int = 120,
+        max_time_sec: int = 75,
     ) -> Dict[str, Any]:
         query = f"{niche.strip()} in {city.strip()}"
         payload = {
@@ -157,9 +157,9 @@ class GmapsScraperClient:
 
             status_val = "pending"
             leads: List[Dict[str, Any]] = []
-            # Keep HTTP response snappy (~55s max) by harvesting incremental CSV results
-            # as soon as gosom reaches max_results or completes.
-            poll_budget = min(float(payload["max_time"]), 55.0)
+            # gosom writes its CSV only once the job reaches 'ok' (often 65-95s with email=true),
+            # so give poll_budget enough headroom past max_time to harvest all discovered leads.
+            poll_budget = min(float(payload["max_time"]) + 40.0, 125.0)
             deadline = asyncio.get_running_loop().time() + poll_budget
             while asyncio.get_running_loop().time() < deadline:
                 poll_resp = await client.get(f"{self.base_url}/api/v1/jobs/{job_id}")
