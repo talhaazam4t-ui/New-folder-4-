@@ -275,8 +275,12 @@ async def entrypoint(ctx: Any) -> None:
                     continue
 
                 raw_pcm = bytes(event.frame.data)
-                denoised = session.denoiser.process_frame(raw_pcm, enabled=prefs["enable_rnnoise"])
-                vad_dec = session.vad.process_frame(denoised, ai_currently_speaking=ai_speaking)
+                denoised = await asyncio.to_thread(
+                    session.denoiser.process_frame, raw_pcm, enabled=prefs["enable_rnnoise"]
+                )
+                vad_dec = await asyncio.to_thread(
+                    session.vad.process_frame, denoised, ai_currently_speaking=ai_speaking
+                )
 
                 if vad_dec.barge_in_triggered and ai_speaking:
                     barge_in_event.set()

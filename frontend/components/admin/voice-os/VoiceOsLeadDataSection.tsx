@@ -1247,6 +1247,13 @@ export function VoiceOsLeadDataSection() {
               />
             </div>
 
+            {!usClock.isPrime && (
+              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <strong>Off-Hours Warning ({usClock.label}):</strong> Abhi USA mein business hours nahi hain.
+                Behtar answer rate ke liye <strong>9:00 AM EST (~7:00 PM PKT)</strong> par dial karein (ya sirf 24/7 emergency line ke liye neeche confirm karein).
+              </div>
+            )}
+
             <label className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 cursor-pointer">
               <input
                 type="checkbox"

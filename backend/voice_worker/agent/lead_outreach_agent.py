@@ -116,7 +116,7 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
             "- Soft brush-off ('not interested'): Ask 1 respectful question; if they still decline, call record_lead_qualification, thank them briefly, and call end_call.",
             "",
             "COMPLIANCE, CLOSING & CONSENT-FIRST ONBOARDING RULES:",
-            "- If voicemail is detected, leave one 12-second callback message and call end_call.",
+            "- If voicemail, hold music, or an automated IVR is detected without reaching a human decision-maker, call schedule_callback with a brief note, say one polite 6-word goodbye, and call end_call. Never read internal status notes aloud.",
             "- If the prospect says 'don't call again', 'remove my number', or 'do not call', IMMEDIATELY call mark_lead_do_not_call, give one brief polite apology, and let the call end.",
             "- CONSENT-FIRST ONBOARDING: Do NOT book onboarding/demo slots, transfer, or send a payment link until the decision-maker explicitly says yes.",
             f"- WHATSAPP FINALIZATION HANDOFF: Whenever the prospect asks for a WhatsApp number, wants to chat on WhatsApp, or agrees to finalize setup, clearly read out our WhatsApp number {whatsapp_num} (say 'zero three two three, eight three zero, zero three three zero' slowly).",
@@ -173,7 +173,7 @@ class LeadOutreachAgentSession:
         self.should_end_call: bool = False
         self.handled_by: str = "ai_agent"
         self.amd_result: Optional[str] = None
-        self.call_outcome: str = "not_interested"
+        self.call_outcome: str = "no_answer"
         self.lead_score: int = 0
         self.notes: str = ""
         self.dnc_marked: bool = False

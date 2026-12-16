@@ -150,7 +150,7 @@ services:
       - ./infra/asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
       - ./infra/asterisk/modules.conf:/etc/asterisk/modules.conf:ro
       - ./infra/asterisk/entrypoint.sh:/usr/local/bin/entrypoint.sh:ro
-      - vos_asterisk_logs:/var/log/asterisk
+      - /var/log/teloxtech-asterisk:/var/log/asterisk
 
   caddy:
     image: caddy:2.8-alpine
