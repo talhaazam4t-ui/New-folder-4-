@@ -214,6 +214,8 @@ class Settings(BaseSettings):
     # Anti-Bot Security (Cloudflare Turnstile) & Transactional Email (Resend)
     turnstile_site_key: Optional[str] = Field(default=None, alias="TURNSTILE_SITE_KEY")
     turnstile_secret_key: Optional[str] = Field(default=None, alias="TURNSTILE_SECRET_KEY")
+    # Master switch: keys stay saved, but Turnstile is OFF unless TURNSTILE_ENABLED=true
+    turnstile_enabled: bool = Field(default=False, alias="TURNSTILE_ENABLED")
     resend_api_key: Optional[str] = Field(default=None, alias="RESEND_API_KEY")
     resend_from_email: str = Field(
         default="Taloxtech <no-reply@teloxtech.stream>",

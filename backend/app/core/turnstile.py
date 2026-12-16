@@ -11,7 +11,9 @@ TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverif
 
 
 def is_turnstile_enabled() -> bool:
-    """Return True when both Turnstile Site Key and Secret Key are configured."""
+    """Return True only when the master switch is ON and both keys are configured."""
+    if not getattr(settings, "turnstile_enabled", False):
+        return False
     site = (settings.turnstile_site_key or "").strip()
     secret = (settings.turnstile_secret_key or "").strip()
     return bool(site and secret and site != "mock" and secret != "mock")
