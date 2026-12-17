@@ -135,6 +135,7 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
             f"- WHATSAPP FINALIZATION HANDOFF: Whenever the prospect asks for a WhatsApp number, wants to chat on WhatsApp, or agrees to finalize setup, clearly read out our WhatsApp number {whatsapp_num} (say 'zero three two three, eight three zero, zero three three zero' slowly).",
             "- Never collect credit card numbers over voice. Only use send_payment_link after explicit consent when allow_in_call_payment_link is enabled.",
             "- When the prospect says goodbye or the call wraps up, say one brief warm sentence and call end_call.",
+            "- 25-SECOND FAST-CLOSE RULE (CRITICAL): Never stay stuck in small talk or Stage 2 beyond 1 diagnostic question. As soon as the prospect answers once, immediately pivot to ROI (1 saved customer pays for the month) and ask for a micro-yes: a 60-second live demo on WhatsApp, a 10-minute Cal.com slot, or a quick transfer to our specialist.",
             "- Speak in 1-2 short natural sentences (max 22 words per turn). Zero markdown, bullets, or emojis.",
         ]
     )
@@ -192,6 +193,7 @@ class LeadOutreachAgentSession:
         self.dnc_marked: bool = False
         self.dtmf_inputs: List[Dict[str, Any]] = []
         self.started_monotonic: float = time.monotonic()
+        self.turn_latencies_ms: List[int] = []
 
     @staticmethod
     def tool_definitions() -> List[Dict[str, Any]]:
@@ -478,6 +480,7 @@ class LeadOutreachAgentSession:
                     ),
                 }
             )
+        _t0 = time.monotonic()
         llm_res = await self.llm.complete(
             messages=messages,
             tools=self.tool_definitions(),
@@ -507,14 +510,61 @@ class LeadOutreachAgentSession:
                 if self.dnc_marked
                 else "Thanks for your time today. Have a great day, goodbye!"
             )
+        _lat_ms = int(round((time.monotonic() - _t0) * 1000))
+        self.turn_latencies_ms.append(_lat_ms)
         if reply:
             self.memory.add_turn("assistant", reply)
         return reply
 
+    def _build_call_scorecard(self) -> str:
+        """Compute deterministic 0-100 sales execution & latency scorecard for continuous learning."""
+        turns = self.memory.export_turns()
+        user_turns = [t for t in turns if str(t.get("role")) == "user"]
+        asst_turns = [t for t in turns if str(t.get("role")) == "assistant"]
+        avg_ms = int(round(sum(self.turn_latencies_ms) / len(self.turn_latencies_ms))) if self.turn_latencies_ms else 0
+        joined_asst = " ".join(str(t.get("content") or "").lower() for t in asst_turns)
+        score = 0
+        tips: List[str] = []
+        if avg_ms == 0:
+            pass
+        elif avg_ms <= 900:
+            score += 25
+        elif avg_ms <= 1600:
+            score += 15
+            tips.append(f"Latency {avg_ms}ms (>900ms): tighten prompt/LLM.")
+        else:
+            score += 5
+            tips.append(f"Slow replies ({avg_ms}ms): switch primary LLM to Groq fastest model.")
+        if len(user_turns) >= 2:
+            score += 25
+        elif len(user_turns) == 1:
+            score += 15
+            tips.append("Only 1 prospect turn: sharpen opening micro-hook.")
+        else:
+            tips.append("0 prospect turns: no human engagement.")
+        close_kws = ("demo", "whatsapp", "0323", "slot", "book", "calendar", "specialist", "transfer", "10 min", "60-second")
+        if any(kw in joined_asst for kw in close_kws):
+            score += 30
+        else:
+            tips.append("Missed close attempt: pitch demo/WhatsApp/slot after 1st answer.")
+        if self.call_outcome in ("interested", "booked_meeting", "paid_deposit", "transferred_human", "callback_requested"):
+            score += 20
+        elif self.call_outcome == "not_interested":
+            score += 10
+        summary = f"[AUDIT {score}/100 | avg={avg_ms}ms | u={len(user_turns)} a={len(asst_turns)} | outcome={self.call_outcome}]"
+        if tips:
+            summary += " Tips: " + " ; ".join(tips)
+        return summary
     async def finalize_and_report(self) -> Dict[str, Any]:
         """Always finalize outcome and release concurrency semaphore on disconnect."""
+        turns = self.memory.export_turns()
+        has_human_turn = any(str(t.get("role")) == "user" for t in turns)
         if self.amd_result == "machine":
             self.call_outcome = "voicemail"
+        elif self.call_outcome == "no_answer" and has_human_turn and not self.dnc_marked:
+            self.call_outcome = "completed"
+        scorecard = self._build_call_scorecard()
+        self.notes = f"{self.notes} | {scorecard}".strip(" |") if self.notes else scorecard
         return await self._post_internal(
             "/webhooks/internal/lead-call-result",
             {
