@@ -11,9 +11,11 @@ import {
   PhoneCall,
   Radio,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { voiceOsApi } from "@/lib/voice-os/api";
 import type {
+  VosAdminCallLog,
   VosAdminCallMonitoringResponse,
   VosSystemHealth,
   VosTenantConfig,
@@ -33,6 +35,7 @@ export function VoiceOsOverviewSection({
   const [pendingHandoffs, setPendingHandoffs] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [selectedCall, setSelectedCall] = useState<VosAdminCallLog | null>(null);
 
   const loadOverview = useCallback(async () => {
     setRefreshing(true);
@@ -314,7 +317,7 @@ export function VoiceOsOverviewSection({
               </thead>
               <tbody className="divide-y divide-slate-800/70">
                 {callLogs.map((call) => (
-                  <tr key={call.id} className="hover:bg-slate-900/40">
+                  <tr key={call.id} onClick={() => setSelectedCall(call)} className="hover:bg-slate-900/60 cursor-pointer transition">
                     <td className="px-3 py-2.5">
                       <p className="font-semibold text-white">{call.tenant_name}</p>
                       <p className="text-[11px] text-slate-400">{call.direction}</p>
@@ -401,6 +404,57 @@ export function VoiceOsOverviewSection({
           </div>
         )}
       </div>
+      {selectedCall && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={() => setSelectedCall(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4 max-h-[80vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h4 className="text-sm font-bold text-white">
+                  {selectedCall.tenant_name} ? {selectedCall.caller_e164} &rarr; {selectedCall.callee_e164}
+                </h4>
+                <p className="text-xs text-slate-400">
+                  {selectedCall.status.toUpperCase()} ? {selectedCall.duration_seconds}s
+                  {selectedCall.amd_result ? ` ? AMD: ${selectedCall.amd_result}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCall(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto space-y-2.5 pr-1 text-xs">
+              {(selectedCall.transcript || []).length === 0 ? (
+                <p className="text-slate-400">No transcript turns recorded for this call.</p>
+              ) : (
+                selectedCall.transcript.map((turn, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-xl p-3 ${
+                      turn.role === "assistant"
+                        ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-100"
+                        : "bg-slate-900 border border-slate-800 text-slate-200"
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                      {turn.role}
+                    </p>
+                    <p>{turn.content}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

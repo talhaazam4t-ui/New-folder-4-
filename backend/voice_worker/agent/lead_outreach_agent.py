@@ -56,6 +56,19 @@ def match_worker_niche_hook(lead_category: str) -> Dict[str, Any]:
     return best or fallback
 
 
+_VOICEMAIL_IVR_PHRASES = (
+    "leave a message",
+    "at the tone",
+    "after the tone",
+    "after the beep",
+    "voicemail",
+    "voice mail",
+    "not available",
+    "mailbox is full",
+    "record your message",
+    "press 1",
+    "press one",
+)
 def detect_worker_objection(utterance: str) -> Optional[Dict[str, Any]]:
     """Fast 0ms keyword detector (SalesCopilot-inspired) returning the matching objection battlecard."""
     text = (utterance or "").strip().lower()
@@ -439,6 +452,16 @@ class LeadOutreachAgentSession:
         """Respond to a prospect utterance and run qualification/DNC tools when triggered."""
         if self.ai_muted or self.human_takeover_active:
             return ""
+        lowered = (transcript or "").strip().lower()
+        if any(phrase in lowered for phrase in _VOICEMAIL_IVR_PHRASES):
+            self.amd_result = "machine"
+            self.call_outcome = "voicemail"
+            self.notes = "Auto-detected voicemail/IVR greeting"
+            self.should_end_call = True
+            self.memory.add_turn("user", transcript)
+            reply = "I'll try you again another time. Have a great day!"
+            self.memory.add_turn("assistant", reply)
+            return reply
         if is_farewell_utterance(transcript):
             self.should_end_call = True
         self.memory.add_turn("user", transcript)

@@ -398,6 +398,8 @@ async def record_lead_call_result(
         lead_updates["status"] = "converted" if payload.call_outcome in ("booked_meeting", "paid_deposit") else "interested"
     elif payload.call_outcome == "not_interested":
         lead_updates["status"] = "not_interested"
+    else:
+        lead_updates["status"] = "approved_for_call"
 
     await service_db.update(
         "vos_leads",
