@@ -1008,6 +1008,14 @@ export function VoiceOsLeadDataSection() {
                             {lead.call_outcome && (
                               <div className="text-[10px] text-slate-500 mt-0.5">{lead.call_outcome}</div>
                             )}
+                            {lead.notes && (
+                              <div
+                                className="text-[10px] text-emerald-300/90 mt-0.5 max-w-[190px] truncate"
+                                title={lead.notes}
+                              >
+                                {lead.notes}
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="inline-flex items-center gap-1.5">

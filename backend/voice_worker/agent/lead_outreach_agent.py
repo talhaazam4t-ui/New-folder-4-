@@ -56,6 +56,19 @@ def match_worker_niche_hook(lead_category: str) -> Dict[str, Any]:
     return best or fallback
 
 
+_INTERNAL_NARRATION_BLOCKLIST = (
+    "the call has ended",
+    "call has ended",
+    "no decision-maker engagement",
+    "no demo or callback was scheduled",
+    "no callback was scheduled",
+    "no demo was scheduled",
+    "ending the call now",
+    "internal note",
+    "status note",
+    "record_lead_qualification",
+    "mark_lead_do_not_call",
+)
 _VOICEMAIL_IVR_PHRASES = (
     "leave a message",
     "at the tone",
@@ -504,6 +517,9 @@ class LeadOutreachAgentSession:
         else:
             reply = llm_res["content"]
 
+        if reply and any(p in reply.lower() for p in _INTERNAL_NARRATION_BLOCKLIST):
+            reply = ""
+            self.should_end_call = True
         if self.should_end_call and not reply:
             reply = (
                 "Understood, I've removed your number and won't call again. Goodbye!"
