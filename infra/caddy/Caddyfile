@@ -5,6 +5,16 @@
 {$APP_DOMAIN:teloxtech.stream} {
     encode gzip zstd
 
+    # Stereo Call Recorder playback-url endpoint (JWT + RLS verified by recorder service)
+    handle /recordings/* {
+        reverse_proxy 127.0.0.1:8085 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
     reverse_proxy 127.0.0.1:10000 {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
