@@ -152,9 +152,10 @@ class LiveKitService:
         participant_identity: str,
         participant_name: Optional[str] = None,
         play_ringtone: bool = True,
+        headers: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         """Trigger an outbound SIP call bridging into a LiveKit room."""
-        payload = {
+        payload: Dict[str, Any] = {
             "sip_trunk_id": sip_trunk_id,
             "sip_call_to": sip_call_to,
             "room_name": room_name,
@@ -162,6 +163,8 @@ class LiveKitService:
             "participant_name": participant_name or sip_call_to,
             "play_ringtone": play_ringtone,
         }
+        if headers:
+            payload["headers"] = headers
         return await self._twirp_post("SIP", "CreateSIPParticipant", payload)
 
     async def sip_trunk_health_check(self) -> Dict[str, Any]:

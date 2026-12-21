@@ -325,6 +325,11 @@ async def manual_dial_call(
                 room_name=room_name,
                 participant_identity=f"pstn_{call_id}",
                 participant_name=to_number,
+                headers={
+                    "X-Telox-Tenant-ID": tenant_id,
+                    "X-Telox-Call-ID": call_id,
+                    "X-Telox-Source-Mode": "manual_browser",
+                },
             )
         else:
             # Fallback to Asterisk ARI outbound leg into [to-signalwire-outbound] with stereo MixMonitor
@@ -355,12 +360,15 @@ async def manual_dial_call(
             can_subscribe=True,
         )
         return {
-            "dry_run": False,
-            "call_id": call_id,
-            "room_name": room_name,
-            "dial_mode": "manual_browser",
-            "livekit_url": os.getenv("LIVEKIT_URL", ""),
-            "operator_token": token,
+            "success": True,
+            "data": {
+                "dry_run": False,
+                "call_id": call_id,
+                "room_name": room_name,
+                "dial_mode": "manual_browser",
+                "livekit_url": os.getenv("LIVEKIT_URL", ""),
+                "operator_token": token,
+            },
         }
 
     # manual_bridge: Asterisk ARI rings OPERATOR_PJSIP_ENDPOINT (Linphone) and bridges into [to-signalwire-outbound]
@@ -383,7 +391,10 @@ async def manual_dial_call(
         )
         if ari_resp.status_code not in (200, 201):
             raise HTTPException(status_code=502, detail="Asterisk ARI bridge failed")
-    return {"dry_run": False, "call_id": call_id, "dial_mode": "manual_bridge", "bridged_to": op_endpoint}
+    return {
+        "success": True,
+        "data": {"dry_run": False, "call_id": call_id, "dial_mode": "manual_bridge", "bridged_to": op_endpoint},
+    }
 
 
 @router.post("/calls/{call_id}/control")
