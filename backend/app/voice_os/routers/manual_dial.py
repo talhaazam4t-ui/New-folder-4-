@@ -241,6 +241,45 @@ async def get_dialer_workspace_data(
     }
 
 
+@router.get("/recordings/{call_id}/playback-url")
+async def get_recording_playback_url(
+    call_id: str,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    """Generate a 300s signed Supabase Storage playback URL scoped to the authenticated tenant."""
+    rec = await _assert_call_ownership(call_id, auth["tenant_id"])
+    bucket = str(rec.get("storage_bucket") or os.getenv("STORAGE_BUCKET", "call-recordings")).strip()
+    path = str(rec.get("storage_path") or "").strip().lstrip("/")
+    if not path or path.startswith("pending/"):
+        raise HTTPException(status_code=404, detail="Recording audio is still pending or unavailable")
+
+    sb_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        sign_resp = await client.post(
+            f"{sb_url}/storage/v1/object/sign/{bucket}/{path}",
+            headers=_sb_headers(),
+            json={"expiresIn": 300},
+        )
+    if sign_resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to sign recording playback URL")
+    signed_rel = str(sign_resp.json().get("signedURL") or sign_resp.json().get("signedUrl") or "").strip()
+    if not signed_rel:
+        raise HTTPException(status_code=502, detail="Empty signed playback URL")
+    if signed_rel.startswith("http://") or signed_rel.startswith("https://"):
+        full_url = signed_rel
+    else:
+        prefix = "/storage/v1" if not signed_rel.startswith("/storage/v1") else ""
+        full_url = f"{sb_url}{prefix}{signed_rel if signed_rel.startswith('/') else '/' + signed_rel}"
+    return {
+        "success": True,
+        "data": {
+            "call_id": call_id,
+            "signed_url": full_url,
+            "duration_sec": rec.get("duration_sec"),
+        },
+    }
+
+
 @router.post("/calls/manual/dial")
 async def manual_dial_call(
     payload: ManualDialRequest,

@@ -821,7 +821,9 @@ export function VoiceOsDialerQaWorkspace() {
               <button
                 type="button"
                 onClick={async () => {
-                  const res = await apiRequest<{ signed_url?: string }>(`/recordings/${encodeURIComponent(selectedRec.call_id)}/playback-url`);
+                  const res = await apiRequest<{ signed_url?: string }>(
+                    `/api/v1/voice-os/recordings/${encodeURIComponent(selectedRec.call_id)}/playback-url`
+                  );
                   if (res.success && res.data?.signed_url) setSignedUrl(res.data.signed_url);
                   else setStatusBanner("Recorder playback URL ready only after Phase 8 rollout & non-dry-run recording.");
                 }}
