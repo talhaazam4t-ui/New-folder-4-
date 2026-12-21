@@ -355,7 +355,19 @@ async def manual_dial_call(
             "lead_phone_e164": to_number,
         }
         if is_ai:
+            room_meta["business_name"] = "TeloxTech"
             room_meta["lead_id"] = payload.lead_id or call_id
+            room_meta["offer_summary"] = (
+                "24/7 AI Call Receptionist — answers every call in under 1 second, "
+                "qualifies callers, and books appointments automatically"
+            )
+            room_meta["allowed_fact_sheet"] = {
+                "service": "TeloxTech 24/7 AI Call Receptionist",
+                "starter_price": "$199/month",
+                "pro_price": "$299/month",
+                "setup_fee": "$0 setup fee",
+                "trial_offer": "7-day risk-free live test",
+            }
             if payload.lead_id:
                 try:
                     lead_rows = await _sb_select(
@@ -369,9 +381,11 @@ async def manual_dial_call(
                     )
                     if lead_rows:
                         lr = lead_rows[0]
-                        room_meta["business_name"] = lr.get("business_name") or "your business"
-                        room_meta["city"] = lr.get("city") or ""
-                        room_meta["industry"] = lr.get("category") or ""
+                        room_meta["lead_business_name"] = lr.get("business_name") or "your business"
+                        room_meta["lead_city"] = lr.get("city") or "your area"
+                        room_meta["lead_category"] = lr.get("category") or "local service"
+                        if lr.get("website_summary"):
+                            room_meta["lead_website_summary"] = lr.get("website_summary")
                 except Exception:
                     pass
 

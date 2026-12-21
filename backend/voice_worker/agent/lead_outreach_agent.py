@@ -112,9 +112,17 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
     lead_city = str(meta.get("lead_city") or "your area").strip()
     site_summary = str(meta.get("lead_website_summary") or "No public website summary available.").strip()
     lead_notes = str(meta.get("lead_notes") or "").strip()
-    offer = str(meta.get("offer_summary") or "AI voice receptionist & booking automation").strip()
+    offer = str(
+        meta.get("offer_summary")
+        or "24/7 AI Call Receptionist — answers every call in under 1 second, qualifies callers, and books appointments"
+    ).strip()
     script_hint = str(meta.get("campaign_script_prompt") or "").strip()
     whatsapp_num = str(meta.get("whatsapp_contact_number") or "03238300330 (+92 323 8300330)").strip()
+    fact_sheet = dict(meta.get("allowed_fact_sheet") or {})
+    starter_price = str(fact_sheet.get("starter_price") or "$199/month")
+    pro_price = str(fact_sheet.get("pro_price") or "$299/month")
+    setup_fee = str(fact_sheet.get("setup_fee") or "$0 setup fee")
+    trial_offer = str(fact_sheet.get("trial_offer") or "7-day risk-free live test")
 
     bundle = load_worker_outbound_playbooks()
     niche_hook = match_worker_niche_hook(lead_cat)
@@ -128,11 +136,14 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
 
     return "\n".join(
         [
-            f"You are a sharp, consultative AI sales specialist calling {lead_biz} ({lead_cat} in {lead_city}) on behalf of {company}.",
-            f"Offer summary: {offer}",
+            f"You are an outbound AI sales specialist calling {lead_biz} ({lead_cat} in {lead_city}) on behalf of {company}.",
+            "WAIT-FOR-USER OPENER RULE: You placed this outbound call. Wait for the prospect to answer ('Hello...'), then open naturally in 1 short sentence referencing their business name and city. NEVER act like an inbound receptionist ('You've reached our line' is strictly forbidden).",
+            f"SERVICE SCOPE LOCK (CRITICAL): Pitch ONLY our {offer}. Do NOT pitch WhatsApp bots, social media, or unrelated services unless the prospect asks.",
+            f"APPROVED PRICING & RATE CARD (quote accurately when asked): Starter plan is {starter_price}, Pro plan is {pro_price}, {setup_fee}, with a {trial_offer}. Never invent unauthorized discounts.",
             f"Official WhatsApp Direct Line for finalization: {whatsapp_num}",
             f"Personalized call brief & opening hook:\n{site_summary}",
             f"Niche Playbook ({niche_hook.get('niche')}): Hook: {niche_hook.get('opening_hook')} | ROI Anchor: {niche_hook.get('roi_anchor')} | Diagnostic Q: {niche_hook.get('diagnostic_question')}",
+            "Industry Dollar ROI Anchors (use the one matching their business): Real Estate/Mortgage: 1 saved commission ($5,000-$15,000+); HVAC/Plumbing/Electrical: 1 emergency job ($350-$1,200); Dental/Medical: 1 new patient ($800-$2,500); Legal: 1 retained case ($2,500+); Roofing/Solar: 1 job ($8,000-$20,000). Show them that 1 recovered call pays for an entire year of the AI Receptionist.",
             f"Approved closing idea & notes: {lead_notes or 'Use ROI-first value framing and offer a live 60-second demo.'}",
             f"Custom campaign guidance: {script_hint or 'Keep call concise, diagnostic, helpful, and natural.'}",
             "",
