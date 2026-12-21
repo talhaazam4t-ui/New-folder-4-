@@ -115,4 +115,25 @@ qualify_frequency=0
 EOF
 fi
 
+# Enable Asterisk HTTP + ARI on 127.0.0.1:8089 (avoiding 8088 used by gmaps-scraper) when ASTERISK_ARI_PASS is set
+if [ -n "${ASTERISK_ARI_PASS:-}" ]; then
+  ARI_USER="${ASTERISK_ARI_USER:-telox_ari}"
+  cat <<EOF > /etc/asterisk/http.conf
+[general]
+enabled=yes
+bindaddr=127.0.0.1
+bindport=8089
+EOF
+  cat <<EOF > /etc/asterisk/ari.conf
+[general]
+enabled=yes
+pretty=yes
+
+[${ARI_USER}]
+type=user
+read_only=no
+password=${ASTERISK_ARI_PASS}
+EOF
+fi
+
 exec asterisk -f -vvv

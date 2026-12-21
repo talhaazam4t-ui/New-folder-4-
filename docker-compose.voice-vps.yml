@@ -150,6 +150,8 @@ services:
       - ./infra/asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
       - ./infra/asterisk/modules.conf:/etc/asterisk/modules.conf:ro
       - ./infra/asterisk/entrypoint.sh:/usr/local/bin/entrypoint.sh:ro
+      - ./infra/asterisk/notify_recording.py:/usr/local/bin/notify_recording.py:ro
+      - /var/spool/asterisk/monitor:/var/spool/asterisk/monitor
       - /var/log/teloxtech-asterisk:/var/log/asterisk
 
   caddy:
