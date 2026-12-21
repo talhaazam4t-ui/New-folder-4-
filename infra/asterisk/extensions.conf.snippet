@@ -1,0 +1,68 @@
+; =============================================================================
+; TeloxTech Voice OS — Asterisk Stereo MixMonitor & SignalWire Dialplan Snippet
+; Deployment target: append/include into /etc/asterisk/extensions.conf (Phase 8)
+; NOTE: Do NOT edit live /etc/asterisk directly without explicit rollout approval.
+; =============================================================================
+
+[sub-stereo-record]
+; Arg1: direction ("inbound" | "outbound")
+; Arg2: source_mode ("ai_agent" | "manual_browser" | "manual_bridge")
+; Arg3: remote_number (normalized E.164 or caller ID)
+; Arg4: local_number (DID or caller ID)
+; Polarity: Left channel = remote PSTN leg (r), Right channel = internal AI/operator leg (t)
+; NOTE: Remove 'b' flag from MixMonitor options below if pre-bridge IVR/ringback capture is needed.
+exten => s,1,NoOp(Start stereo MixMonitor for call=${__TELOX_CALL_ID} tenant=${__TELOX_TENANT_ID})
+ same => n,Set(SAFE_TENANT=${FILTER(A-Za-z0-9_-,${IF($["${__TELOX_TENANT_ID}" != ""]?${__TELOX_TENANT_ID}:unassigned)})})
+ same => n,Set(SAFE_CALL_ID=${FILTER(A-Za-z0-9_-,${IF($["${__TELOX_CALL_ID}" != ""]?${__TELOX_CALL_ID}:${UNIQUEID})})})
+ same => n,Set(SAFE_DIR=${FILTER(a-z,${IF($["${ARG1}" != ""]?${ARG1}:inbound)})})
+ same => n,Set(SAFE_MODE=${FILTER(a-z_,${IF($["${ARG2}" != ""]?${ARG2}:ai_agent)})})
+ same => n,Set(SAFE_REMOTE=${FILTER(+0-9,${ARG3})})
+ same => n,Set(SAFE_LOCAL=${FILTER(+0-9,${ARG4})})
+ same => n,Set(REC_DIR=/var/spool/asterisk/monitor/${SAFE_TENANT}/${SAFE_DIR})
+ same => n,System(mkdir -p ${REC_DIR})
+ same => n,Set(REC_RX=${REC_DIR}/${SAFE_CALL_ID}_rx.wav)
+ same => n,Set(REC_TX=${REC_DIR}/${SAFE_CALL_ID}_tx.wav)
+ same => n,Set(REC_MIX=${REC_DIR}/${SAFE_CALL_ID}_mix.wav)
+ same => n,MixMonitor(${REC_MIX},br(${REC_RX})t(${REC_TX}),/usr/local/bin/notify_recording.py --tenant "${SAFE_TENANT}" --call-id "${SAFE_CALL_ID}" --direction "${SAFE_DIR}" --source-mode "${SAFE_MODE}" --remote-number "${SAFE_REMOTE}" --local-number "${SAFE_LOCAL}" --rx-path "${REC_RX}" --tx-path "${REC_TX}" --mix-path "${REC_MIX}")
+ same => n,Return()
+
+[sub-outbound-predial]
+; Invoked via Dial(..., b(sub-outbound-predial^s^1)) on outbound SignalWire PJSIP leg
+exten => s,1,NoOp(Arming outbound stereo MixMonitor for call=${__TELOX_CALL_ID})
+ same => n,Gosub(sub-stereo-record,s,1(outbound,${__TELOX_SOURCE_MODE},${__TELOX_REMOTE_NUM},${__TELOX_LOCAL_NUM}))
+ same => n,Return()
+
+[from-signalwire-inbound]
+exten => _+X.,1,NoOp(Inbound SignalWire DID=${EXTEN} Caller=${CALLERID(num)})
+ same => n,Set(NORMALIZED_DID=${FILTER(+0-9,${EXTEN})})
+ same => n,Set(CALLER_NORM=${FILTER(+0-9,${CALLERID(num)})})
+ same => n,Set(DB_TENANT=${DB(tenant_did/${NORMALIZED_DID})})
+ same => n,Set(__TELOX_TENANT_ID=${IF($["${DB_TENANT}" != ""]?${DB_TENANT}:unassigned)})
+ same => n,Set(__TELOX_CALL_ID=${FILTER(A-Za-z0-9_-,${UNIQUEID})})
+ same => n,Set(__TELOX_SOURCE_MODE=ai_agent)
+ same => n,Set(CONSENT_FLAG=${DB(tenant_consent/${__TELOX_TENANT_ID})})
+ same => n,ExecIf($["${CONSENT_FLAG}" = "1"]?Playback(this-call-may-be-recorded))
+ same => n,Gosub(sub-stereo-record,s,1(inbound,ai_agent,${CALLER_NORM},${NORMALIZED_DID}))
+ same => n,Set(PJSIP_HEADER(add,X-Telox-Tenant-ID)=${__TELOX_TENANT_ID})
+ same => n,Set(PJSIP_HEADER(add,X-Telox-Call-ID)=${__TELOX_CALL_ID})
+ same => n,Dial(PJSIP/${NORMALIZED_DID}@livekit-sip,45,g)
+ same => n,Hangup()
+
+exten => _1NXXNXXXXXX,1,Goto(from-signalwire-inbound,+${EXTEN},1)
+exten => _NXXNXXXXXX,1,Goto(from-signalwire-inbound,+1${EXTEN},1)
+
+[to-signalwire-outbound]
+exten => _+X.,1,NoOp(Outbound SignalWire Dest=${EXTEN})
+ same => n,Set(HDR_TENANT=${PJSIP_HEADER(read,X-Telox-Tenant-ID)})
+ same => n,Set(HDR_CALL=${PJSIP_HEADER(read,X-Telox-Call-ID)})
+ same => n,Set(HDR_MODE=${PJSIP_HEADER(read,X-Telox-Source-Mode)})
+ same => n,Set(__TELOX_TENANT_ID=${FILTER(A-Za-z0-9_-,${IF($["${TENANT_ID}" != ""]?${TENANT_ID}:${IF($["${HDR_TENANT}" != ""]?${HDR_TENANT}:unassigned)})})})
+ same => n,Set(__TELOX_CALL_ID=${FILTER(A-Za-z0-9_-,${IF($["${CALL_ID}" != ""]?${CALL_ID}:${IF($["${HDR_CALL}" != ""]?${HDR_CALL}:${UNIQUEID})})})})
+ same => n,Set(__TELOX_SOURCE_MODE=${FILTER(a-z_,${IF($["${SOURCE_MODE}" != ""]?${SOURCE_MODE}:${IF($["${HDR_MODE}" != ""]?${HDR_MODE}:ai_agent)})})})
+ same => n,Set(__TELOX_REMOTE_NUM=${FILTER(+0-9,${EXTEN})})
+ same => n,Set(__TELOX_LOCAL_NUM=${FILTER(+0-9,${CALLERID(num)})})
+ same => n,Dial(PJSIP/${__TELOX_REMOTE_NUM}@signalwire-trunk,60,gb(sub-outbound-predial^s^1))
+ same => n,Hangup()
+
+exten => _NXXNXXXXXX,1,Goto(to-signalwire-outbound,+1${EXTEN},1)
+exten => _1NXXNXXXXXX,1,Goto(to-signalwire-outbound,+${EXTEN},1)

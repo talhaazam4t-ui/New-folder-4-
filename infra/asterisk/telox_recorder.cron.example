@@ -1,0 +1,4 @@
+# Sample cron (install on VPS in /etc/cron.d/telox-recorder)
+# Replay failed recording webhooks every 5 minutes and check spool disk usage every 15 minutes
+*/5 * * * * asterisk /usr/bin/python3 /usr/local/bin/replay_failed_webhooks.py >/dev/null 2>&1
+*/15 * * * * root /usr/bin/python3 /usr/local/bin/disk_alert.py >/dev/null 2>&1

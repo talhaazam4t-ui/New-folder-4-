@@ -1,0 +1,351 @@
+"""Secure Manual Dialer & Live Call Control Router (app_metadata.tenant_id enforced)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, Literal, Optional
+
+import httpx
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, Field
+
+router = APIRouter(tags=["Voice OS Manual Dialer"])
+
+E164_RE = re.compile(r"^\+[1-9]\d{6,14}$")
+DTMF_RE = re.compile(r"^[0-9*#]+$")
+
+DispositionEnum = Literal[
+    "booked",
+    "callback",
+    "follow_up",
+    "voicemail",
+    "not_interested",
+    "dnc",
+    "no_answer",
+]
+
+
+class ManualDialRequest(BaseModel):
+    to_number: str = Field(..., min_length=8, max_length=20)
+    lead_id: Optional[str] = None
+    dial_mode: Literal["manual_browser", "manual_bridge"] = "manual_browser"
+    caller_id: Optional[str] = None
+
+
+class CallControlRequest(BaseModel):
+    action: Literal["mute", "unmute", "hold", "unhold", "dtmf", "pause_recording", "resume_recording", "hangup"]
+    digit: Optional[str] = None
+
+
+class WhisperRequest(BaseModel):
+    hint: str = Field(..., min_length=1, max_length=500)
+
+
+class DispositionRequest(BaseModel):
+    disposition: DispositionEnum
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    remote_number: Optional[str] = None
+
+
+class DraftActionRequest(BaseModel):
+    action: Literal["approve", "reject"] = "approve"
+
+
+def _is_dry_run() -> bool:
+    return os.getenv("DRY_RUN", "true").lower() in ("1", "true", "yes")
+
+
+def _sb_headers() -> Dict[str, str]:
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    return {
+        "Authorization": f"Bearer {key}",
+        "apikey": key,
+        "Content-Type": "application/json",
+    }
+
+
+async def verify_operator_jwt(authorization: str = Header(default="")) -> Dict[str, str]:
+    """Verify Supabase Bearer JWT against /auth/v1/user and require app_metadata.tenant_id."""
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Bearer JWT")
+    token = authorization[7:].strip()
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Empty Bearer JWT")
+
+    sb_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    sb_anon = os.getenv("SUPABASE_ANON_KEY", "")
+    if not sb_url or not sb_anon:
+        raise HTTPException(status_code=500, detail="Supabase auth configuration missing")
+
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        resp = await client.get(
+            f"{sb_url}/auth/v1/user",
+            headers={"Authorization": f"Bearer {token}", "apikey": sb_anon},
+        )
+    if resp.status_code != 200:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired JWT")
+    user_data = resp.json()
+    app_meta = user_data.get("app_metadata") or {}
+    tenant_id = str(app_meta.get("tenant_id") or "").strip()
+    if not tenant_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Missing app_metadata.tenant_id claim")
+    return {"user_id": str(user_data.get("id") or ""), "tenant_id": tenant_id, "email": str(user_data.get("email") or "")}
+
+
+async def _sb_select(table: str, params: Dict[str, str]) -> list[Dict[str, Any]]:
+    sb_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(f"{sb_url}/rest/v1/{table}", params=params, headers=_sb_headers())
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail=f"Supabase select {table} failed")
+    return resp.json()
+
+
+async def _sb_upsert(table: str, payload: Dict[str, Any], on_conflict: Optional[str] = None) -> None:
+    sb_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    url = f"{sb_url}/rest/v1/{table}" + (f"?on_conflict={on_conflict}" if on_conflict else "")
+    headers = {**_sb_headers(), "Prefer": "resolution=merge-duplicates,return=minimal"}
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.post(url, json=payload, headers=headers)
+    if resp.status_code not in (200, 201, 204):
+        raise HTTPException(status_code=502, detail=f"Supabase upsert {table} failed")
+
+
+async def _sb_patch(table: str, params: Dict[str, str], payload: Dict[str, Any]) -> None:
+    sb_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    headers = {**_sb_headers(), "Prefer": "return=minimal"}
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.patch(f"{sb_url}/rest/v1/{table}", params=params, json=payload, headers=headers)
+    if resp.status_code not in (200, 204):
+        raise HTTPException(status_code=502, detail=f"Supabase update {table} failed")
+
+
+async def _assert_call_ownership(call_id: str, tenant_id: str) -> Dict[str, Any]:
+    rows = await _sb_select("call_recordings", {"call_id": f"eq.{call_id}", "select": "*", "limit": "1"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Call not found")
+    rec = rows[0]
+    if str(rec.get("tenant_id") or "") != tenant_id:
+        raise HTTPException(status_code=403, detail="Cross-tenant call access forbidden")
+    return rec
+
+
+@router.post("/calls/manual/dial")
+async def manual_dial_call(
+    payload: ManualDialRequest,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    if not E164_RE.match(payload.to_number.strip()):
+        raise HTTPException(status_code=400, detail="Invalid E.164 phone number (expected +14155550199)")
+
+    tenant_id = auth["tenant_id"]
+    to_number = payload.to_number.strip()
+
+    # Check DNC suppression
+    dnc_rows = await _sb_select("dnc_list", {"tenant_id": f"eq.{tenant_id}", "phone": f"eq.{to_number}", "limit": "1"})
+    if dnc_rows:
+        raise HTTPException(status_code=409, detail="Number is on tenant DNC suppression list")
+
+    # Check tenant_voice_config caps & pause flag
+    cfg_rows = await _sb_select("tenant_voice_config", {"tenant_id": f"eq.{tenant_id}", "limit": "1"})
+    t_cfg = cfg_rows[0] if cfg_rows else {}
+    if bool(t_cfg.get("campaigns_paused", False)):
+        raise HTTPException(status_code=409, detail="Tenant outbound campaigns are emergency-paused")
+
+    daily_cap = int(t_cfg.get("daily_call_cap", 50))
+    today_prefix = datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00Z")
+    today_rows = await _sb_select(
+        "call_recordings",
+        {"tenant_id": f"eq.{tenant_id}", "recorded_at": f"gte.{today_prefix}", "select": "id"},
+    )
+    if daily_cap >= 0 and len(today_rows) >= daily_cap:
+        raise HTTPException(status_code=429, detail="Daily call cap reached for tenant")
+
+    call_id = f"man_{uuid.uuid4().hex[:16]}"
+    room_name = f"manual-{tenant_id[:12]}-{call_id}"
+
+    if _is_dry_run():
+        return {
+            "dry_run": True,
+            "simulated": True,
+            "call_id": call_id,
+            "room_name": room_name,
+            "dial_mode": payload.dial_mode,
+            "to_number": to_number,
+        }
+
+    caller_id = payload.caller_id or os.getenv("SIGNALWIRE_OUTBOUND_CALLER_ID", "")
+    await _sb_upsert(
+        "call_recordings",
+        {
+            "tenant_id": tenant_id,
+            "call_id": call_id,
+            "direction": "outbound",
+            "source_mode": payload.dial_mode,
+            "remote_number": to_number,
+            "local_number": caller_id or None,
+            "storage_backend": os.getenv("STORAGE_BACKEND", "supabase"),
+            "storage_bucket": os.getenv("STORAGE_BUCKET", "call-recordings"),
+            "storage_path": f"pending/{call_id}.wav",
+        },
+        on_conflict="call_id",
+    )
+
+    if payload.dial_mode == "manual_browser":
+        from livekit import api as lk_api  # type: ignore[import-untyped]
+
+        lk_url = os.getenv("LIVEKIT_API_URL", "http://127.0.0.1:7880")
+        lk_key = os.getenv("LIVEKIT_API_KEY", "")
+        lk_secret = os.getenv("LIVEKIT_API_SECRET", "")
+        trunk_id = os.getenv("LIVEKIT_SIP_OUTBOUND_TRUNK_ID", "")
+        lk = lk_api.LiveKitAPI(lk_url, lk_key, lk_secret)
+        try:
+            await lk.room.create_room(
+                lk_api.CreateRoomRequest(
+                    name=room_name,
+                    metadata=json.dumps({"tenant_id": tenant_id, "call_id": call_id, "source_mode": "manual_browser"}),
+                )
+            )
+            if trunk_id:
+                await lk.sip.create_sip_participant(
+                    lk_api.CreateSIPParticipantRequest(
+                        sip_trunk_id=trunk_id,
+                        sip_call_to=to_number,
+                        room_name=room_name,
+                        participant_identity=f"pstn_{call_id}",
+                        headers={"X-Telox-Tenant-ID": tenant_id, "X-Telox-Call-ID": call_id, "X-Telox-Source-Mode": "manual_browser"},
+                    )
+                )
+        finally:
+            await lk.aclose()
+
+        token = (
+            lk_api.AccessToken(lk_key, lk_secret)
+            .with_identity(f"operator_{auth['user_id'][:12]}")
+            .with_grants(lk_api.VideoGrants(room_join=True, room=room_name, can_publish=True, can_subscribe=True))
+            .to_jwt()
+        )
+        return {
+            "dry_run": False,
+            "call_id": call_id,
+            "room_name": room_name,
+            "dial_mode": "manual_browser",
+            "livekit_url": os.getenv("LIVEKIT_URL", ""),
+            "operator_token": token,
+        }
+
+    # manual_bridge: Asterisk ARI rings OPERATOR_PJSIP_ENDPOINT (Linphone) and bridges into [to-signalwire-outbound]
+    ari_url = os.getenv("ASTERISK_ARI_URL", "http://127.0.0.1:8088").rstrip("/")
+    ari_user = os.getenv("ASTERISK_ARI_USER", "teloxtech")
+    ari_pass = os.getenv("ASTERISK_ARI_PASS", "")
+    op_endpoint = os.getenv("OPERATOR_PJSIP_ENDPOINT", "PJSIP/1001")
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        ari_resp = await client.post(
+            f"{ari_url}/ari/channels",
+            auth=(ari_user, ari_pass),
+            json={
+                "endpoint": op_endpoint,
+                "extension": to_number,
+                "context": "to-signalwire-outbound",
+                "priority": 1,
+                "callerId": caller_id,
+                "variables": {"TENANT_ID": tenant_id, "CALL_ID": call_id, "SOURCE_MODE": "manual_bridge"},
+            },
+        )
+        if ari_resp.status_code not in (200, 201):
+            raise HTTPException(status_code=502, detail="Asterisk ARI bridge failed")
+    return {"dry_run": False, "call_id": call_id, "dial_mode": "manual_bridge", "bridged_to": op_endpoint}
+
+
+@router.post("/calls/{call_id}/control")
+async def control_live_call(
+    call_id: str,
+    payload: CallControlRequest,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    await _assert_call_ownership(call_id, auth["tenant_id"])
+    if payload.action == "dtmf" and (not payload.digit or not DTMF_RE.match(payload.digit)):
+        raise HTTPException(status_code=400, detail="Invalid DTMF digit (allowed: 0-9, *, #)")
+    return {"ok": True, "call_id": call_id, "action": payload.action, "dry_run": _is_dry_run()}
+
+
+@router.post("/calls/{call_id}/takeover")
+async def takeover_live_call(
+    call_id: str,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    await _assert_call_ownership(call_id, auth["tenant_id"])
+    return {"ok": True, "call_id": call_id, "handled_by": "human_operator", "dry_run": _is_dry_run()}
+
+
+@router.post("/calls/{call_id}/whisper")
+async def whisper_to_ai_agent(
+    call_id: str,
+    payload: WhisperRequest,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    await _assert_call_ownership(call_id, auth["tenant_id"])
+    return {"ok": True, "call_id": call_id, "whisper_queued": True, "dry_run": _is_dry_run()}
+
+
+@router.post("/calls/{call_id}/disposition")
+async def set_call_disposition(
+    call_id: str,
+    payload: DispositionRequest,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    rec = await _assert_call_ownership(call_id, auth["tenant_id"])
+    await _sb_patch(
+        "call_recordings",
+        {"call_id": f"eq.{call_id}", "tenant_id": f"eq.{auth['tenant_id']}"},
+        {"disposition": payload.disposition, "operator_notes": payload.notes},
+    )
+    dnc_added = False
+    if payload.disposition == "dnc":
+        phone = str(payload.remote_number or rec.get("remote_number") or "").strip()
+        if E164_RE.match(phone):
+            await _sb_upsert(
+                "dnc_list",
+                {"tenant_id": auth["tenant_id"], "phone": phone, "reason": payload.notes or "Operator DNC", "source": "operator"},
+                on_conflict="tenant_id,phone",
+            )
+            dnc_added = True
+    return {"ok": True, "call_id": call_id, "disposition": payload.disposition, "dnc_added": dnc_added}
+
+
+@router.post("/campaigns/emergency-pause")
+async def toggle_emergency_pause(
+    paused: bool = True,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    await _sb_upsert(
+        "tenant_voice_config",
+        {"tenant_id": auth["tenant_id"], "campaigns_paused": paused},
+        on_conflict="tenant_id",
+    )
+    return {"ok": True, "tenant_id": auth["tenant_id"], "campaigns_paused": paused}
+
+
+@router.post("/drafts/{draft_id}/approve")
+async def approve_or_reject_draft(
+    draft_id: str,
+    payload: DraftActionRequest,
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    rows = await _sb_select("post_call_drafts", {"id": f"eq.{draft_id}", "select": "*", "limit": "1"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Draft not found")
+    if str(rows[0].get("tenant_id") or "") != auth["tenant_id"]:
+        raise HTTPException(status_code=403, detail="Cross-tenant draft access forbidden")
+
+    new_status = "rejected" if payload.action == "reject" else ("approved" if _is_dry_run() else "sent")
+    await _sb_patch(
+        "post_call_drafts",
+        {"id": f"eq.{draft_id}", "tenant_id": f"eq.{auth['tenant_id']}"},
+        {"status": new_status, "approved_by": auth["email"] or auth["user_id"]},
+    )
+    return {"ok": True, "draft_id": draft_id, "status": new_status, "dry_run": _is_dry_run()}

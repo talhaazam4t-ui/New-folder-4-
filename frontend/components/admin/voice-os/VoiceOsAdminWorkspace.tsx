@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Activity, Building2, Headphones, MapPin, Radio, Shield } from "lucide-react";
+import { Activity, Building2, Headphones, MapPin, PhoneCall, Radio, Shield } from "lucide-react";
 import { ToastProvider } from "@/components/voice-os/ui/ToastProvider";
 import { VoiceOsOverviewSection, type VoiceOsSection } from "./VoiceOsOverviewSection";
 import { VoiceOsTenantsSection } from "./VoiceOsTenantsSection";
 import { VoiceOsNumbersSection } from "./VoiceOsNumbersSection";
 import { VoiceOsHandoffSection } from "./VoiceOsHandoffSection";
 import { VoiceOsLeadDataSection } from "./VoiceOsLeadDataSection";
+import { VoiceOsDialerQaWorkspace } from "./VoiceOsDialerQaWorkspace";
 import { VoiceOsAuditSection } from "./VoiceOsAuditSection";
 
 export type { VoiceOsSection };
@@ -18,6 +19,7 @@ const SECTIONS: { id: VoiceOsSection; label: string; icon: React.ComponentType<{
   { id: "numbers", label: "SIP Number Pool", icon: Radio },
   { id: "handoff", label: "Live Handoff Queue", icon: Headphones },
   { id: "lead_data", label: "Lead Data (Google Maps)", icon: MapPin },
+  { id: "dialer_qa", label: "Dialer & QA (4-Zone)", icon: PhoneCall },
   { id: "audit", label: "Audit Logs", icon: Shield },
 ];
 
@@ -75,6 +77,7 @@ export function VoiceOsAdminWorkspace({
         {section === "numbers" && <VoiceOsNumbersSection />}
         {section === "handoff" && <VoiceOsHandoffSection />}
         {section === "lead_data" && <VoiceOsLeadDataSection />}
+        {section === "dialer_qa" && <VoiceOsDialerQaWorkspace />}
         {section === "audit" && <VoiceOsAuditSection />}
       </div>
     </ToastProvider>

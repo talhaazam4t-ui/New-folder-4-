@@ -9,6 +9,13 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
+from voice_worker.guardrails_and_audio import (
+    check_safety_breakers,
+    is_negative_sentiment_exit,
+    sanitize_and_guard_tts,
+)
+from voice_worker.memory_manager import ThreeLayerMemoryManager
+from voice_worker.outbound_state_machine import OutboundStateMachine
 from voice_worker.pipeline.amd_dsp import AnsweringMachineDetector
 from voice_worker.pipeline.audio_denoise import AudioDenoiser
 from voice_worker.pipeline.llm import VoiceLlmEngine, is_farewell_utterance
@@ -16,6 +23,7 @@ from voice_worker.pipeline.memory import ConversationMemory
 from voice_worker.pipeline.stt import VoiceSttEngine
 from voice_worker.pipeline.tts import VoiceTtsEngine
 from voice_worker.pipeline.vad import SileroVadEngine
+from voice_worker.tts_normalizer import normalize_for_tts
 
 _PLAYBOOKS_JSON_PATH = Path(__file__).resolve().with_name("outbound_playbooks.json")
 
@@ -191,6 +199,15 @@ class LeadOutreachAgentSession:
         self.llm = VoiceLlmEngine(self.settings)
         self.tts = VoiceTtsEngine(self.settings)
         self.memory = ConversationMemory(tenant_id=self.tenant_id, call_id=self.call_id or self.lead_id)
+        self.three_layer_memory = ThreeLayerMemoryManager(
+            tenant_id=self.tenant_id,
+            phone=self.lead_phone_e164,
+            lead_id=self.lead_id,
+        )
+        self.state_machine = OutboundStateMachine("OPENER")
+        self.current_stage: str = self.state_machine.stage
+        self.allowed_fact_sheet: Dict[str, Any] = dict(meta.get("allowed_fact_sheet") or {})
+        self.max_call_duration_sec: int = int(meta.get("max_call_duration_sec") or 360)
         self.system_prompt = build_lead_outreach_prompt(self.meta)
 
         self.tcpa_disclosure_played: bool = False
@@ -477,6 +494,19 @@ class LeadOutreachAgentSession:
             reply = "I'll try you again another time. Have a great day!"
             self.memory.add_turn("assistant", reply)
             return reply
+        if is_negative_sentiment_exit(transcript):
+            await self.execute_tool("mark_lead_do_not_call", {"reason": "Caller requested opt-out"})
+            return "Understood, I have removed your number right away. Apologies for the interruption."
+        breaker = check_safety_breakers(
+            elapsed_sec=time.monotonic() - self.started_monotonic,
+            max_duration_sec=self.max_call_duration_sec,
+        )
+        if breaker:
+            self.should_end_call = True
+            return "Thanks so much for your time today. Have a great rest of your day!"
+        self.current_stage = self.state_machine.advance_from_transcript(transcript)
+        self.three_layer_memory.live_state.stage = self.current_stage
+        self.three_layer_memory.add_turn("user", transcript)
         if is_farewell_utterance(transcript):
             self.should_end_call = True
         self.memory.add_turn("user", transcript)
@@ -529,6 +559,10 @@ class LeadOutreachAgentSession:
         _lat_ms = int(round((time.monotonic() - _t0) * 1000))
         self.turn_latencies_ms.append(_lat_ms)
         if reply:
+            reply = sanitize_and_guard_tts(reply, allowed_fact_sheet=self.allowed_fact_sheet)
+            reply = OutboundStateMachine.enforce_short_turn(reply, max_words=30)
+            reply = normalize_for_tts(reply)
+            self.three_layer_memory.add_turn("assistant", reply)
             self.memory.add_turn("assistant", reply)
         return reply
 

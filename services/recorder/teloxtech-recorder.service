@@ -1,0 +1,19 @@
+[Unit]
+Description=TeloxTech Stereo Call Recorder & Storage Uploader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asterisk
+Group=asterisk
+WorkingDirectory=/opt/teloxtech/services/recorder
+EnvironmentFile=/opt/teloxtech/services/recorder/.env
+ExecStart=/opt/teloxtech/services/recorder/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8085 --workers 1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

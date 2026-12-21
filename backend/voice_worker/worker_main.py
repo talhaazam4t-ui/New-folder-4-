@@ -7,6 +7,7 @@ import logging
 import re
 import signal
 import sys
+import time
 from typing import Any, Deque, Dict, Iterable, Optional
 
 import httpx
@@ -14,6 +15,7 @@ import httpx
 from voice_worker.agent.lead_outreach_agent import LeadOutreachAgentSession
 from voice_worker.agent.onboarding_agent import OnboardingAgentSession
 from voice_worker.agent.receptionist import ReceptionistSession
+from voice_worker.call_turn_logger import CallTurnLogger, estimate_spoken_prefix
 from voice_worker.config import VoiceWorkerSettings, get_worker_settings
 from voice_worker.pipeline.tts import prewarm_kokoro, prewarm_piper
 from voice_worker.pipeline.vad import SileroVadEngine
@@ -173,6 +175,10 @@ async def entrypoint(ctx: Any) -> None:
     )
 
     prefs = _session_audio_prefs(session, cfg)
+    turn_logger = CallTurnLogger(
+        tenant_id=str(getattr(session, "tenant_id", "") or "unknown"),
+        call_id=str(getattr(session, "call_id", "") or getattr(ctx.room, "name", "") or "unknown"),
+    )
     speak_lock = asyncio.Lock()
     barge_in_event = asyncio.Event()
     disconnect_event = asyncio.Event()
@@ -201,10 +207,14 @@ async def entrypoint(ctx: Any) -> None:
             finally:
                 ai_speaking = False
 
-    async def _speak_text(text: str) -> None:
+    async def _speak_text(text: str) -> tuple[str, bool, Optional[int]]:
         nonlocal ai_speaking
         if not text.strip() or session.ai_muted or disconnect_event.is_set():
-            return
+            return "", False, None
+        spoken_frames = 0
+        expected_frames = 0
+        interrupted = False
+        first_frame_ns: Optional[int] = None
         async with speak_lock:
             barge_in_event.clear()
             ai_speaking = True
@@ -216,33 +226,65 @@ async def entrypoint(ctx: Any) -> None:
                     tts_engine=prefs["tts_engine"],
                     sample_rate=24000,
                 ):
+                    expected_frames += 1
                     if session.ai_muted or barge_in_event.is_set() or disconnect_event.is_set():
+                        interrupted = barge_in_event.is_set()
                         audio_source.clear_queue()
                         break
                     samples = len(frame) // 2
                     if samples > 0:
+                        if first_frame_ns is None:
+                            first_frame_ns = time.monotonic_ns()
                         await audio_source.capture_frame(rtc.AudioFrame(frame, 24000, 1, samples))
+                        spoken_frames += 1
             finally:
                 ai_speaking = False
+        if interrupted:
+            spoken_txt = estimate_spoken_prefix(text, spoken_frames, max(expected_frames, spoken_frames + 1))
+            if hasattr(session, "memory") and getattr(session.memory, "turns", None):
+                last_turn = session.memory.turns[-1]
+                if getattr(last_turn, "role", None) == "assistant":
+                    last_turn.content = spoken_txt
+            return spoken_txt, True, first_frame_ns
+        return text, False, first_frame_ns
 
     async def _handle_utterance(pcm_16k: bytes) -> None:
         if session.ai_muted or disconnect_event.is_set():
             return
         try:
+            eou_ns = time.monotonic_ns()
             transcript = await session.stt.transcribe_pcm(
                 pcm_16k,
                 sample_rate=16000,
                 language=prefs["language"],
                 provider_override=prefs["stt_engine"],
             )
+            stt_done_ns = time.monotonic_ns()
             cleaned = transcript.strip()
             if not cleaned or len(cleaned) < 2:
                 return
             logger.info("Caller STT [%s]: %s", session.tenant_id, cleaned)
             reply = await session.process_user_utterance(cleaned)
+            llm_done_ns = time.monotonic_ns()
+            spoken_text = ""
+            was_interrupted = False
+            first_frame_ns: Optional[int] = None
             if reply and not session.ai_muted:
                 logger.info("Agent Reply [%s]: %s", session.tenant_id, reply)
-                await _speak_text(reply)
+                spoken_text, was_interrupted, first_frame_ns = await _speak_text(reply)
+            turn_logger.record_turn(
+                user_transcript=cleaned,
+                agent_generated_text=reply or "",
+                agent_spoken_text=spoken_text,
+                was_interrupted=was_interrupted,
+                eou_ns=eou_ns,
+                stt_done_ns=stt_done_ns,
+                llm_first_token_ns=llm_done_ns,
+                tts_first_frame_ns=first_frame_ns,
+                llm_provider_model=prefs.get("llm_model"),
+                conversation_stage=getattr(session, "current_stage", None),
+                context_message_count=len(getattr(getattr(session, "memory", None), "turns", []) or []),
+            )
             if getattr(session, "should_end_call", False):
                 logger.info("Auto-ending call for tenant %s after farewell.", session.tenant_id)
                 await asyncio.sleep(0.45)
@@ -400,6 +442,13 @@ async def entrypoint(ctx: Any) -> None:
             await session.finalize_and_report()
         else:
             await session.finalize_and_report_call()
+
+        await turn_logger.flush_at_call_end(
+            supabase_url=cfg.supabase_url,
+            service_role_key=cfg.supabase_service_role_key,
+            qa_base_url=cfg.backend_api_url,
+            internal_secret=cfg.internal_webhook_secret,
+        )
 
 
 def _install_sigterm_handler() -> None:

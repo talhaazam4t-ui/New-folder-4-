@@ -1,0 +1,9 @@
+; Asterisk ARI user snippet (place password in /etc/asterisk/ari.conf on VPS, never commit secrets)
+[general]
+enabled=yes
+pretty=yes
+
+[teloxtech]
+type=user
+read_only=no
+password=replace_with_strong_ari_password
