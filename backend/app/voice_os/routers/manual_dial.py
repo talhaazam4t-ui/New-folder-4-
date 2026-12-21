@@ -32,7 +32,7 @@ DispositionEnum = Literal[
 class ManualDialRequest(BaseModel):
     to_number: str = Field(..., min_length=8, max_length=20)
     lead_id: Optional[str] = None
-    dial_mode: Literal["manual_browser", "manual_bridge"] = "manual_browser"
+    dial_mode: Literal["manual_browser", "manual_bridge", "ai_agent"] = "manual_browser"
     caller_id: Optional[str] = None
 
 
@@ -341,12 +341,43 @@ async def manual_dial_call(
         on_conflict="call_id",
     )
 
-    if payload.dial_mode == "manual_browser":
+    if payload.dial_mode in ("manual_browser", "ai_agent"):
         from app.voice_os.services.livekit_service import livekit_service
 
+        is_ai = payload.dial_mode == "ai_agent"
+        target_room = f"ai-{tenant_id[:12]}-{call_id}" if is_ai else room_name
+        room_meta: Dict[str, Any] = {
+            "tenant_id": tenant_id,
+            "call_id": call_id,
+            "source_mode": payload.dial_mode,
+            "direction": "outbound",
+            "call_type": "outbound_lead" if is_ai else "manual",
+            "lead_phone_e164": to_number,
+        }
+        if is_ai:
+            room_meta["lead_id"] = payload.lead_id or call_id
+            if payload.lead_id:
+                try:
+                    lead_rows = await _sb_select(
+                        "vos_leads",
+                        {
+                            "id": f"eq.{payload.lead_id}",
+                            "tenant_id": f"eq.{tenant_id}",
+                            "select": "business_name,city,category,website_summary",
+                            "limit": "1",
+                        },
+                    )
+                    if lead_rows:
+                        lr = lead_rows[0]
+                        room_meta["business_name"] = lr.get("business_name") or "your business"
+                        room_meta["city"] = lr.get("city") or ""
+                        room_meta["industry"] = lr.get("category") or ""
+                except Exception:
+                    pass
+
         await livekit_service.create_room(
-            name=room_name,
-            metadata=json.dumps({"tenant_id": tenant_id, "call_id": call_id, "source_mode": "manual_browser"}),
+            name=target_room,
+            metadata=json.dumps(room_meta),
         )
         trunk_id = os.getenv("LIVEKIT_SIP_OUTBOUND_TRUNK_ID", "").strip()
         if not trunk_id:
@@ -361,13 +392,13 @@ async def manual_dial_call(
             await livekit_service.create_sip_participant(
                 sip_trunk_id=trunk_id,
                 sip_call_to=to_number,
-                room_name=room_name,
+                room_name=target_room,
                 participant_identity=f"pstn_{call_id}",
                 participant_name=to_number,
                 headers={
                     "X-Telox-Tenant-ID": tenant_id,
                     "X-Telox-Call-ID": call_id,
-                    "X-Telox-Source-Mode": "manual_browser",
+                    "X-Telox-Source-Mode": payload.dial_mode,
                 },
             )
         else:
@@ -386,16 +417,16 @@ async def manual_dial_call(
                             "context": "to-signalwire-outbound",
                             "priority": 1,
                             "callerId": caller_id or os.getenv("SIGNALWIRE_OUTBOUND_CALLER_ID", "+12056099466"),
-                            "variables": {"TENANT_ID": tenant_id, "CALL_ID": call_id, "SOURCE_MODE": "manual_browser"},
+                            "variables": {"TENANT_ID": tenant_id, "CALL_ID": call_id, "SOURCE_MODE": payload.dial_mode},
                         },
                     )
                     if ari_resp.status_code not in (200, 201):
                         raise HTTPException(status_code=502, detail=f"Asterisk ARI outbound dial failed ({ari_resp.status_code})")
 
         token = livekit_service.mint_access_token(
-            room_name=room_name,
+            room_name=target_room,
             identity=f"operator_{auth['user_id'][:12]}",
-            can_publish=True,
+            can_publish=not is_ai,
             can_subscribe=True,
         )
         return {
@@ -403,8 +434,8 @@ async def manual_dial_call(
             "data": {
                 "dry_run": False,
                 "call_id": call_id,
-                "room_name": room_name,
-                "dial_mode": "manual_browser",
+                "room_name": target_room,
+                "dial_mode": payload.dial_mode,
                 "livekit_url": os.getenv("LIVEKIT_URL", ""),
                 "operator_token": token,
             },

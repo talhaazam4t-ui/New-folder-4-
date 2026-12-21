@@ -330,7 +330,12 @@ export function VoiceOsDialerQaWorkspace() {
     setStatusBanner(null);
     setCallState("dialing");
     setActiveLead(lead);
-    const modeParam = forcedBridge || !isSecureOrigin ? "manual_bridge" : "manual_browser";
+    const modeParam =
+      forcedBridge || (!isSecureOrigin && dialMode === "manual")
+        ? "manual_bridge"
+        : dialMode === "ai"
+          ? "ai_agent"
+          : "manual_browser";
 
     const res = await apiRequest<{
       dry_run?: boolean;
@@ -365,15 +370,21 @@ export function VoiceOsDialerQaWorkspace() {
     }
 
     setIsDryRun(false);
-    if (modeParam === "manual_browser" && res.data.livekit_url && res.data.operator_token) {
+    if ((modeParam === "manual_browser" || modeParam === "ai_agent") && res.data.livekit_url && res.data.operator_token) {
       const room = new Room();
       room.on(RoomEvent.Disconnected, () => setCallState("idle"));
       await room.connect(res.data.livekit_url, res.data.operator_token);
-      await room.localParticipant.setMicrophoneEnabled(true);
+      if (modeParam === "manual_browser") {
+        await room.localParticipant.setMicrophoneEnabled(true);
+      }
       roomRef.current = room;
     }
     setCallState("connected");
-    setStatusBanner(`Live ${modeParam} call connected (${cid}).`);
+    setStatusBanner(
+      modeParam === "ai_agent"
+        ? `AI Outbound Closer calling ${lead?.business_name || cleanPhone} (${cid}).`
+        : `Manual call connected — mic active, no AI (${cid}).`
+    );
   };
 
   const handleCallControl = async (action: string, digit?: string) => {

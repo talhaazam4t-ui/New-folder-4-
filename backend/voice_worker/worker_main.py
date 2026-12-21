@@ -36,14 +36,31 @@ except Exception:
 _E164_RE = re.compile(r"\+?[1-9]\d{9,14}")
 
 
+def is_manual_dial_room(room_metadata: Dict[str, Any] | str, room_name: str = "") -> bool:
+    """Return True when a room is a human-only manual dial (browser or Linphone bridge)."""
+    meta = json.loads(room_metadata) if isinstance(room_metadata, str) else dict(room_metadata or {})
+    source_mode = str(meta.get("source_mode") or "").strip().lower()
+    call_type = str(meta.get("call_type") or "").strip().lower()
+    rname = str(room_name or meta.get("livekit_room_name") or "").strip().lower()
+    return (
+        source_mode in ("manual_browser", "manual_bridge")
+        or call_type == "manual"
+        or rname.startswith("manual-")
+    )
+
+
 def create_session_for_room(room_metadata: Dict[str, Any] | str) -> Any:
     """Instantiate the correct Voice OS agent session based on room_metadata['call_type']."""
     meta = json.loads(room_metadata) if isinstance(room_metadata, str) else dict(room_metadata or {})
     call_type = str(meta.get("call_type") or "inbound").strip().lower()
+    direction = str(meta.get("direction") or "").strip().lower()
+    source_mode = str(meta.get("source_mode") or "").strip().lower()
 
     if call_type == "outbound_onboarding":
         return OnboardingAgentSession(room_metadata=meta)
-    if call_type == "outbound_lead":
+    if call_type == "outbound_lead" or direction == "outbound" or source_mode == "ai_agent":
+        if not meta.get("lead_id"):
+            meta["lead_id"] = str(meta.get("call_id") or "outbound_lead")
         return LeadOutreachAgentSession(room_metadata=meta)
     return ReceptionistSession(room_metadata=meta)
 
@@ -148,6 +165,10 @@ async def entrypoint(ctx: Any) -> None:
     cfg = get_worker_settings()
     await ctx.connect()
     room_meta = await _resolve_room_metadata(ctx, cfg)
+    room_name = str(getattr(ctx.room, "name", "") or "")
+    if is_manual_dial_room(room_meta, room_name):
+        logger.info("Manual dial room %s — AI worker standing down", room_name)
+        return
     session = create_session_for_room(room_meta)
 
     loop = asyncio.get_running_loop()
