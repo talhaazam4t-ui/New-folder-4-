@@ -143,7 +143,7 @@ async def verify_operator_jwt(
 
     if not tenant_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Missing app_metadata.tenant_id claim")
-    return {"user_id": str(app_payload.get("sub") or ""), "tenant_id": tenant_id, "email": email}
+    return {"user_id": str(app_payload.get("sub") or ""), "tenant_id": tenant_id, "email": email, "is_super_admin": "true" if is_super_admin else "false"}
 
 
 async def _sb_select(table: str, params: Dict[str, str]) -> list[Dict[str, Any]]:
@@ -174,12 +174,13 @@ async def _sb_patch(table: str, params: Dict[str, str], payload: Dict[str, Any])
         raise HTTPException(status_code=502, detail=f"Supabase update {table} failed")
 
 
-async def _assert_call_ownership(call_id: str, tenant_id: str) -> Dict[str, Any]:
+async def _assert_call_ownership(call_id: str, tenant_id: str, *, allow_unassigned: bool = False) -> Dict[str, Any]:
     rows = await _sb_select("call_recordings", {"call_id": f"eq.{call_id}", "select": "*", "limit": "1"})
     if not rows:
         raise HTTPException(status_code=404, detail="Call not found")
     rec = rows[0]
-    if str(rec.get("tenant_id") or "") != tenant_id:
+    rec_tenant = str(rec.get("tenant_id") or "")
+    if rec_tenant != tenant_id and not (allow_unassigned and rec_tenant == "unassigned"):
         raise HTTPException(status_code=403, detail="Cross-tenant call access forbidden")
     return rec
 
@@ -206,11 +207,28 @@ async def get_dialer_workspace_data(
         "call_recordings",
         {
             "tenant_id": f"eq.{tenant_id}",
+            "storage_path": "not.like.pending/%",
             "order": "recorded_at.desc",
             "limit": "20",
             "select": "call_id,source_mode,direction,remote_number,duration_sec,disposition,recorded_at",
         },
     )
+    unassigned_recs = await _sb_select(
+        "call_recordings",
+        {
+            "tenant_id": "eq.unassigned",
+            "storage_path": "not.like.pending/%",
+            "order": "recorded_at.desc",
+            "limit": "15",
+            "select": "call_id,source_mode,direction,remote_number,duration_sec,disposition,recorded_at",
+        },
+    )
+    seen_ids = {r.get("call_id") for r in recordings}
+    for ur in unassigned_recs:
+        if ur.get("call_id") not in seen_ids:
+            recordings.append(ur)
+    recordings.sort(key=lambda r: str(r.get("recorded_at") or ""), reverse=True)
+    recordings = recordings[:25]
     drafts = await _sb_select(
         "post_call_drafts",
         {
@@ -247,7 +265,11 @@ async def get_recording_playback_url(
     auth: Dict[str, str] = Depends(verify_operator_jwt),
 ) -> Dict[str, Any]:
     """Generate a 300s signed Supabase Storage playback URL scoped to the authenticated tenant."""
-    rec = await _assert_call_ownership(call_id, auth["tenant_id"])
+    rec = await _assert_call_ownership(
+        call_id,
+        auth["tenant_id"],
+        allow_unassigned=(auth.get("is_super_admin") == "true"),
+    )
     bucket = str(rec.get("storage_bucket") or os.getenv("STORAGE_BUCKET", "call-recordings")).strip()
     path = str(rec.get("storage_path") or "").strip().lstrip("/")
     if not path or path.startswith("pending/"):
@@ -518,7 +540,11 @@ async def set_call_disposition(
     payload: DispositionRequest,
     auth: Dict[str, str] = Depends(verify_operator_jwt),
 ) -> Dict[str, Any]:
-    rec = await _assert_call_ownership(call_id, auth["tenant_id"])
+    rec = await _assert_call_ownership(
+        call_id,
+        auth["tenant_id"],
+        allow_unassigned=(auth.get("is_super_admin") == "true"),
+    )
     await _sb_patch(
         "call_recordings",
         {"call_id": f"eq.{call_id}", "tenant_id": f"eq.{auth['tenant_id']}"},

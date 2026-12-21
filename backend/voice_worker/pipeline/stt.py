@@ -133,7 +133,7 @@ class VoiceSttEngine:
             try:
                 return await self._transcribe_via_groq(wav_bytes, language)
             except Exception:
-                if WhisperModel is None or provider_override == "groq_whisper":
+                if WhisperModel is None:
                     raise
 
         loop = asyncio.get_running_loop()

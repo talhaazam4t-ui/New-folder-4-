@@ -42,6 +42,10 @@ def sanitize_and_guard_tts(
     cleaned = (text or "").strip()
     if not cleaned:
         return ""
+    # Strip DeepSeek DSML tool-call tag leaks before TTS
+    cleaned = re.sub(r"<\s*[|｜]+DSML[|｜]+.*$", "", cleaned, flags=re.DOTALL).strip()
+    if not cleaned:
+        return ""
     # Block raw JSON / code fence / markdown artifacts
     if cleaned.startswith("{") or "```" in cleaned:
         return "I can help schedule a quick demo or answer any questions about our service."
