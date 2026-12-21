@@ -22,7 +22,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Deploy via SSH to Contabo VPS
         uses: appleboy/ssh-action@v1.2.0
@@ -30,7 +30,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY || secrets.VPS_SSH_KE }}
-          command_timeout: 12m
+          command_timeout: 25m
           script: |
             set -euo pipefail
             cd /opt/teloxtech
@@ -58,8 +58,11 @@ jobs:
             fi
 
             if [ -n "$SERVICES" ]; then
-              echo "Rebuilding changed services:$SERVICES"
-              docker compose -f docker-compose.voice-vps.yml up -d --build $SERVICES
+              echo "Rebuilding changed services sequentially:$SERVICES"
+              for svc in $SERVICES; do
+                echo "--- Building & starting $svc ---"
+                docker compose -f docker-compose.voice-vps.yml up -d --build "$svc"
+              done
             else
               echo "No container image changes detected — skipping rebuild."
             fi
