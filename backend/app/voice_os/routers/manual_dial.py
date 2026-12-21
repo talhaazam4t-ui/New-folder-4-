@@ -68,8 +68,11 @@ def _sb_headers() -> Dict[str, str]:
     }
 
 
-async def verify_operator_jwt(authorization: str = Header(default="")) -> Dict[str, str]:
-    """Verify Supabase Bearer JWT against /auth/v1/user and require app_metadata.tenant_id."""
+async def verify_operator_jwt(
+    authorization: str = Header(default=""),
+    x_tenant_id: Optional[str] = Header(default=None, alias="X-Tenant-ID"),
+) -> Dict[str, str]:
+    """Verify Supabase Bearer JWT (/auth/v1/user) or TaloxTech app JWT with tenant_id resolution."""
     if not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Bearer JWT")
     token = authorization[7:].strip()
@@ -86,14 +89,54 @@ async def verify_operator_jwt(authorization: str = Header(default="")) -> Dict[s
             f"{sb_url}/auth/v1/user",
             headers={"Authorization": f"Bearer {token}", "apikey": sb_anon},
         )
-    if resp.status_code != 200:
+    if resp.status_code == 200:
+        user_data = resp.json()
+        app_meta = user_data.get("app_metadata") or {}
+        tenant_id = str(app_meta.get("tenant_id") or "").strip()
+        if not tenant_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Missing app_metadata.tenant_id claim")
+        return {"user_id": str(user_data.get("id") or ""), "tenant_id": tenant_id, "email": str(user_data.get("email") or "")}
+
+    # Fallback: verify native TaloxTech /api/v1/auth/login JWT
+    try:
+        from app.config import settings as app_settings
+        from app.core.security import decode_access_token
+        app_payload = decode_access_token(token)
+    except Exception:
+        app_payload = None
+
+    if not app_payload:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired JWT")
-    user_data = resp.json()
-    app_meta = user_data.get("app_metadata") or {}
-    tenant_id = str(app_meta.get("tenant_id") or "").strip()
+
+    email = str(app_payload.get("email") or "").strip().lower()
+    sole_admins = {e.strip().lower() for e in getattr(app_settings, "super_admin_emails", [])}
+    is_super_admin = bool(app_payload.get("is_super_admin")) or (email in sole_admins)
+    app_meta = app_payload.get("app_metadata") or {}
+    tenant_id = str(
+        (x_tenant_id if (is_super_admin and x_tenant_id) else "")
+        or app_payload.get("tenant_id")
+        or app_meta.get("tenant_id")
+        or ""
+    ).strip()
+
+    if not tenant_id and is_super_admin:
+        try:
+            rows = await _sb_select("vos_tenants", {"select": "id", "order": "created_at.asc", "limit": "1"})
+            if rows:
+                tenant_id = str(rows[0].get("id") or "").strip()
+        except Exception:
+            tenant_id = ""
+        if not tenant_id:
+            try:
+                rows = await _sb_select("tenants", {"select": "id", "order": "created_at.asc", "limit": "1"})
+                if rows:
+                    tenant_id = str(rows[0].get("id") or "").strip()
+            except Exception:
+                tenant_id = ""
+
     if not tenant_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Missing app_metadata.tenant_id claim")
-    return {"user_id": str(user_data.get("id") or ""), "tenant_id": tenant_id, "email": str(user_data.get("email") or "")}
+    return {"user_id": str(app_payload.get("sub") or ""), "tenant_id": tenant_id, "email": email}
 
 
 async def _sb_select(table: str, params: Dict[str, str]) -> list[Dict[str, Any]]:
