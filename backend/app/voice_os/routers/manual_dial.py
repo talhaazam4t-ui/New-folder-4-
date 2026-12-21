@@ -121,11 +121,18 @@ async def verify_operator_jwt(
 
     if not tenant_id and is_super_admin:
         try:
-            rows = await _sb_select("vos_tenants", {"select": "id", "order": "created_at.asc", "limit": "1"})
-            if rows:
-                tenant_id = str(rows[0].get("id") or "").strip()
+            lead_rows = await _sb_select("vos_leads", {"select": "tenant_id", "limit": "1"})
+            if lead_rows:
+                tenant_id = str(lead_rows[0].get("tenant_id") or "").strip()
         except Exception:
             tenant_id = ""
+        if not tenant_id:
+            try:
+                rows = await _sb_select("vos_tenants", {"select": "id", "order": "created_at.asc", "limit": "1"})
+                if rows:
+                    tenant_id = str(rows[0].get("id") or "").strip()
+            except Exception:
+                tenant_id = ""
         if not tenant_id:
             try:
                 rows = await _sb_select("tenants", {"select": "id", "order": "created_at.asc", "limit": "1"})
@@ -218,16 +225,19 @@ async def get_dialer_workspace_data(
         {"tenant_id": f"eq.{tenant_id}", "order": "call_date.desc", "limit": "1"},
     )
     return {
-        "dry_run": _is_dry_run(),
-        "config": {
-            "campaigns_paused": bool(t_cfg.get("campaigns_paused", False)),
-            "daily_call_cap": int(t_cfg.get("daily_call_cap", 50)),
-            "caller_id_numbers": t_cfg.get("caller_id_numbers") or [],
+        "success": True,
+        "data": {
+            "dry_run": _is_dry_run(),
+            "config": {
+                "campaigns_paused": bool(t_cfg.get("campaigns_paused", False)),
+                "daily_call_cap": int(t_cfg.get("daily_call_cap", 50)),
+                "caller_id_numbers": t_cfg.get("caller_id_numbers") or [],
+            },
+            "leads": leads,
+            "recordings": recordings,
+            "drafts": drafts,
+            "funnel": funnel[0] if funnel else None,
         },
-        "leads": leads,
-        "recordings": recordings,
-        "drafts": drafts,
-        "funnel": funnel[0] if funnel else None,
     }
 
 
@@ -293,38 +303,56 @@ async def manual_dial_call(
     )
 
     if payload.dial_mode == "manual_browser":
-        from livekit import api as lk_api  # type: ignore[import-untyped]
+        from app.voice_os.services.livekit_service import livekit_service
 
-        lk_url = os.getenv("LIVEKIT_API_URL", "http://127.0.0.1:7880")
-        lk_key = os.getenv("LIVEKIT_API_KEY", "")
-        lk_secret = os.getenv("LIVEKIT_API_SECRET", "")
-        trunk_id = os.getenv("LIVEKIT_SIP_OUTBOUND_TRUNK_ID", "")
-        lk = lk_api.LiveKitAPI(lk_url, lk_key, lk_secret)
-        try:
-            await lk.room.create_room(
-                lk_api.CreateRoomRequest(
-                    name=room_name,
-                    metadata=json.dumps({"tenant_id": tenant_id, "call_id": call_id, "source_mode": "manual_browser"}),
-                )
+        await livekit_service.create_room(
+            name=room_name,
+            metadata=json.dumps({"tenant_id": tenant_id, "call_id": call_id, "source_mode": "manual_browser"}),
+        )
+        trunk_id = os.getenv("LIVEKIT_SIP_OUTBOUND_TRUNK_ID", "").strip()
+        if not trunk_id:
+            try:
+                out_trunks = await livekit_service._twirp_post("SIP", "ListSIPOutboundTrunk", {})
+                items = list(out_trunks.get("items") or [])
+                if items:
+                    trunk_id = str(items[0].get("sip_trunk_id") or items[0].get("sipTrunkId") or "").strip()
+            except Exception:
+                trunk_id = ""
+        if trunk_id:
+            await livekit_service.create_sip_participant(
+                sip_trunk_id=trunk_id,
+                sip_call_to=to_number,
+                room_name=room_name,
+                participant_identity=f"pstn_{call_id}",
+                participant_name=to_number,
             )
-            if trunk_id:
-                await lk.sip.create_sip_participant(
-                    lk_api.CreateSIPParticipantRequest(
-                        sip_trunk_id=trunk_id,
-                        sip_call_to=to_number,
-                        room_name=room_name,
-                        participant_identity=f"pstn_{call_id}",
-                        headers={"X-Telox-Tenant-ID": tenant_id, "X-Telox-Call-ID": call_id, "X-Telox-Source-Mode": "manual_browser"},
+        else:
+            # Fallback to Asterisk ARI outbound leg into [to-signalwire-outbound] with stereo MixMonitor
+            ari_url = os.getenv("ASTERISK_ARI_URL", "http://127.0.0.1:8089").rstrip("/")
+            ari_user = os.getenv("ASTERISK_ARI_USER", "telox_ari")
+            ari_pass = os.getenv("ASTERISK_ARI_PASS", "")
+            if ari_pass:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    ari_resp = await client.post(
+                        f"{ari_url}/ari/channels",
+                        auth=(ari_user, ari_pass),
+                        json={
+                            "endpoint": f"PJSIP/{to_number}@signalwire-endpoint",
+                            "extension": to_number,
+                            "context": "to-signalwire-outbound",
+                            "priority": 1,
+                            "callerId": caller_id or os.getenv("SIGNALWIRE_OUTBOUND_CALLER_ID", "+12056099466"),
+                            "variables": {"TENANT_ID": tenant_id, "CALL_ID": call_id, "SOURCE_MODE": "manual_browser"},
+                        },
                     )
-                )
-        finally:
-            await lk.aclose()
+                    if ari_resp.status_code not in (200, 201):
+                        raise HTTPException(status_code=502, detail=f"Asterisk ARI outbound dial failed ({ari_resp.status_code})")
 
-        token = (
-            lk_api.AccessToken(lk_key, lk_secret)
-            .with_identity(f"operator_{auth['user_id'][:12]}")
-            .with_grants(lk_api.VideoGrants(room_join=True, room=room_name, can_publish=True, can_subscribe=True))
-            .to_jwt()
+        token = livekit_service.mint_access_token(
+            room_name=room_name,
+            identity=f"operator_{auth['user_id'][:12]}",
+            can_publish=True,
+            can_subscribe=True,
         )
         return {
             "dry_run": False,
