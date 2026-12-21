@@ -4,6 +4,7 @@ import asyncio
 from collections import deque
 import json
 import logging
+import os
 import re
 import signal
 import sys
@@ -465,8 +466,8 @@ async def entrypoint(ctx: Any) -> None:
             await session.finalize_and_report_call()
 
         await turn_logger.flush_at_call_end(
-            supabase_url=cfg.supabase_url,
-            service_role_key=cfg.supabase_service_role_key,
+            supabase_url=getattr(cfg, "supabase_url", "") or os.getenv("SUPABASE_URL", ""),
+            service_role_key=getattr(cfg, "supabase_service_role_key", "") or os.getenv("SUPABASE_SERVICE_ROLE_KEY", ""),
             qa_base_url=cfg.backend_api_url,
             internal_secret=cfg.internal_webhook_secret,
         )
