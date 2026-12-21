@@ -197,7 +197,7 @@ export function VoiceOsDialerQaWorkspace() {
   const [isSecureOrigin, setIsSecureOrigin] = useState<boolean>(true);
 
   // Zone B state
-  const [queue] = useState<QueueLeadItem[]>(SAMPLE_QUEUE);
+  const [queue, setQueue] = useState<QueueLeadItem[]>(SAMPLE_QUEUE);
   const [memoryLead, setMemoryLead] = useState<QueueLeadItem | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -214,7 +214,7 @@ export function VoiceOsDialerQaWorkspace() {
   const roomRef = useRef<Room | null>(null);
 
   // Zone D recordings, wavesurfer & QA state
-  const [recordings] = useState<RecordingItem[]>(SAMPLE_RECORDINGS);
+  const [recordings, setRecordings] = useState<RecordingItem[]>(SAMPLE_RECORDINGS);
   const [recFilter, setRecFilter] = useState<RecordingFilter>("all");
   const [selectedRec, setSelectedRec] = useState<RecordingItem>(SAMPLE_RECORDINGS[0]);
   const [playbackSpeed, setPlaybackSpeed] = useState<1 | 1.5 | 2>(1);
@@ -254,6 +254,39 @@ export function VoiceOsDialerQaWorkspace() {
 
   useEffect(() => {
     void checkAudioReadiness();
+    void (async () => {
+      const res = await apiRequest<{
+        dry_run?: boolean;
+        config?: { campaigns_paused?: boolean; daily_call_cap?: number };
+        leads?: Array<{ id: string; business_name: string; phone_e164: string; city?: string; category?: string; website_summary?: string; attempt_count?: number }>;
+        recordings?: Array<RecordingItem>;
+        drafts?: Array<HitlDraftItem>;
+      }>("/api/v1/voice-os/dialer/workspace");
+      if (!res.success || !res.data) return;
+      if (typeof res.data.dry_run === "boolean") setIsDryRun(res.data.dry_run);
+      if (typeof res.data.config?.campaigns_paused === "boolean") setCampaignsPaused(res.data.config.campaigns_paused);
+      if (Array.isArray(res.data.leads) && res.data.leads.length > 0) {
+        setQueue(
+          res.data.leads.map((l) => ({
+            id: l.id,
+            business_name: l.business_name,
+            phone: l.phone_e164,
+            city: l.city || "US",
+            pain_point: l.category || "Missed calls & after-hours coverage",
+            attempt: Number(l.attempt_count || 1),
+            summary_3lines: l.website_summary || "Synced from live Voice OS queue.",
+            objections_raised: [],
+          }))
+        );
+      }
+      if (Array.isArray(res.data.recordings) && res.data.recordings.length > 0) {
+        setRecordings(res.data.recordings);
+        setSelectedRec(res.data.recordings[0]);
+      }
+      if (Array.isArray(res.data.drafts) && res.data.drafts.length > 0) {
+        setDrafts(res.data.drafts);
+      }
+    })();
   }, [checkAudioReadiness]);
 
   // Initialize WaveSurfer split-channel stereo player when signedUrl is loaded
@@ -421,8 +454,8 @@ export function VoiceOsDialerQaWorkspace() {
       if (recFilter === "manual") return r.source_mode !== "ai_agent";
       if (recFilter === "ai") return r.source_mode === "ai_agent";
       if (recFilter === "booked") return r.disposition === "booked";
-      if (recFilter === "high_latency") return r.turns.some((t) => t.total_perceived_latency_ms > 1500);
-      if (recFilter === "topic_reset") return r.turns.some((t) => t.did_reset_topic);
+      if (recFilter === "high_latency") return (r.turns || []).some((t) => t.total_perceived_latency_ms > 1500);
+      if (recFilter === "topic_reset") return (r.turns || []).some((t) => t.did_reset_topic);
       return true;
     });
   }, [recordings, recFilter]);

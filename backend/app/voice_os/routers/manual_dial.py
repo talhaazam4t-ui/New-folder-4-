@@ -134,6 +134,60 @@ async def _assert_call_ownership(call_id: str, tenant_id: str) -> Dict[str, Any]
     return rec
 
 
+@router.get("/dialer/workspace")
+async def get_dialer_workspace_data(
+    auth: Dict[str, str] = Depends(verify_operator_jwt),
+) -> Dict[str, Any]:
+    """Load live tenant leads, recordings, turns, HITL drafts, config & funnel metrics for 4-Zone UI."""
+    tenant_id = auth["tenant_id"]
+    cfg_rows = await _sb_select("tenant_voice_config", {"tenant_id": f"eq.{tenant_id}", "limit": "1"})
+    t_cfg = cfg_rows[0] if cfg_rows else {}
+
+    leads = await _sb_select(
+        "vos_leads",
+        {
+            "tenant_id": f"eq.{tenant_id}",
+            "order": "created_at.desc",
+            "limit": "25",
+            "select": "id,business_name,phone_e164,city,category,website_summary,status,attempt_count",
+        },
+    )
+    recordings = await _sb_select(
+        "call_recordings",
+        {
+            "tenant_id": f"eq.{tenant_id}",
+            "order": "recorded_at.desc",
+            "limit": "20",
+            "select": "call_id,source_mode,direction,remote_number,duration_sec,disposition,recorded_at",
+        },
+    )
+    drafts = await _sb_select(
+        "post_call_drafts",
+        {
+            "tenant_id": f"eq.{tenant_id}",
+            "order": "created_at.desc",
+            "limit": "20",
+            "select": "id,call_id,channel,recipient,subject,body,status",
+        },
+    )
+    funnel = await _sb_select(
+        "v_outbound_funnel_metrics",
+        {"tenant_id": f"eq.{tenant_id}", "order": "call_date.desc", "limit": "1"},
+    )
+    return {
+        "dry_run": _is_dry_run(),
+        "config": {
+            "campaigns_paused": bool(t_cfg.get("campaigns_paused", False)),
+            "daily_call_cap": int(t_cfg.get("daily_call_cap", 50)),
+            "caller_id_numbers": t_cfg.get("caller_id_numbers") or [],
+        },
+        "leads": leads,
+        "recordings": recordings,
+        "drafts": drafts,
+        "funnel": funnel[0] if funnel else None,
+    }
+
+
 @router.post("/calls/manual/dial")
 async def manual_dial_call(
     payload: ManualDialRequest,
