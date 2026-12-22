@@ -21,15 +21,15 @@ MODEL_ROUTES: Dict[str, Dict[str, str]] = {
     },
     "agent-fast": {
         "url": "https://api.groq.com/openai/v1/chat/completions",
-        "upstream_model": "llama-3.3-70b-versatile",
+        "upstream_model": "openai/gpt-oss-120b",
         "key_env": "GROQ_API_KEY",
         "owned_by": "groq",
     },
     "agent-vision": {
         "url": "https://api.groq.com/openai/v1/chat/completions",
-        "upstream_model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "upstream_model": "qwen/qwen3.8-27b",
         "key_env": "GROQ_API_KEY",
-        "owned_by": "groq-vision",
+        "owned_by": "groq-qwen",
     },
     "agent-reasoning": {
         "url": "https://api.deepseek.com/v1/chat/completions",
