@@ -68,10 +68,24 @@ async def list_models(authorization: str = Header(default="")) -> Dict[str, Any]
     }
 
 
+_STRIP_MSG_KEYS = ("reasoning_content", "reasoning", "refusal", "annotations")
+
+
 @app.post("/v1/chat/completions")
 async def chat_completions(request: Request, authorization: str = Header(default="")) -> Any:
     _check_auth(authorization)
     body: Dict[str, Any] = await request.json()
+    if isinstance(body.get("messages"), list):
+        cleaned_msgs = []
+        for msg in body["messages"]:
+            if isinstance(msg, dict):
+                cleaned = {k: v for k, v in msg.items() if k not in _STRIP_MSG_KEYS}
+                if cleaned.get("role") == "assistant" and cleaned.get("content") is None:
+                    cleaned["content"] = ""
+                cleaned_msgs.append(cleaned)
+            else:
+                cleaned_msgs.append(msg)
+        body["messages"] = cleaned_msgs
     requested_model = str(body.get("model") or "agent-fast").strip()
     route = MODEL_ROUTES.get(requested_model) or MODEL_ROUTES["agent-fast"]
     body["model"] = route["upstream_model"]
