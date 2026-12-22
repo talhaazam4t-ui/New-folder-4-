@@ -23,7 +23,7 @@ services:
     container_name: vos-ai-gateway
     restart: unless-stopped
     network_mode: host
-    mem_limit: 256m
+    mem_limit: 512m
     cpus: "0.5"
     oom_score_adj: 500
     depends_on:
