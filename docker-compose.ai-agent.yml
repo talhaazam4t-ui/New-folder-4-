@@ -1,4 +1,4 @@
-# Isolated AI Agent Stack (Ollama Qwen2.5-3B + LiteLLM OpenAI-Compatible Gateway)
+# Isolated AI Agent Stack (Ollama Qwen2.5-3B + Lightweight FastAPI OpenAI-Compatible Gateway)
 # Strictly capped so TeloxTech Voice OS (vos-voice-worker, vos-asterisk, vos-teloxtech-web) is never overloaded.
 
 services:
@@ -19,11 +19,11 @@ services:
       - vos_ai_ollama_data:/root/.ollama
 
   ai-gateway:
-    image: ghcr.io/berriai/litellm:main-stable
+    image: python:3.12-slim
     container_name: vos-ai-gateway
     restart: unless-stopped
     network_mode: host
-    mem_limit: 512m
+    mem_limit: 192m
     cpus: "0.5"
     oom_score_adj: 500
     depends_on:
@@ -33,9 +33,11 @@ services:
         required: false
       - path: .env.ai-agent
         required: false
-    command: ["--config", "/app/config.yaml", "--host", "127.0.0.1", "--port", "4000"]
+    command: >
+      sh -c "pip install --no-cache-dir -q fastapi uvicorn httpx &&
+             uvicorn gateway:app --app-dir /app --host 127.0.0.1 --port 4000 --workers 1"
     volumes:
-      - ./infra/ai-agent/litellm_config.yaml:/app/config.yaml:ro
+      - ./infra/ai-agent/gateway.py:/app/gateway.py:ro
 
 volumes:
   vos_ai_ollama_data:
