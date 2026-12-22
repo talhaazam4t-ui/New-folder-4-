@@ -15,6 +15,16 @@
         }
     }
 
+    # Isolated AI Agent / Browser-Use OpenAI-compatible Gateway (LiteLLM + local Qwen2.5-3B)
+    handle_path /ai-api/* {
+        reverse_proxy 127.0.0.1:4000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
     @html_pages {
         path / /admin* /onboarding* /login* /voice-os* *.html
     }
