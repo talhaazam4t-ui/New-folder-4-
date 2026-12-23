@@ -820,6 +820,54 @@ export function VoiceOsDialerQaWorkspace() {
           ))}
         </div>
 
+        {/* Clickable Saved Recordings List */}
+        <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-white">Saved Stereo Recordings ({filteredRecordings.length})</span>
+            <span className="text-[11px] text-slate-400">Click any recording to load &amp; play</span>
+          </div>
+          <div className="max-h-48 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {filteredRecordings.map((rec) => {
+              const active = selectedRec.call_id === rec.call_id;
+              return (
+                <button
+                  key={rec.call_id}
+                  type="button"
+                  onClick={async () => {
+                    setSelectedRec(rec);
+                    setSignedUrl(null);
+                    setIsPlaying(false);
+                    const res = await apiRequest<{ signed_url?: string }>(
+                      `/api/v1/voice-os/recordings/${encodeURIComponent(rec.call_id)}/playback-url`
+                    );
+                    if (res.success && res.data?.signed_url) {
+                      setSignedUrl(res.data.signed_url);
+                    } else {
+                      setStatusBanner("Could not load signed playback URL for " + rec.call_id);
+                    }
+                  }}
+                  className={`text-left rounded-lg border px-3 py-2 text-xs transition ${
+                    active
+                      ? "border-emerald-500/70 bg-emerald-500/15 text-white"
+                      : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:bg-slate-900"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold truncate">{rec.call_id}</span>
+                    <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                      {rec.duration_sec ? `${Number(rec.duration_sec).toFixed(1)}s` : "WAV"}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>{rec.source_mode === "ai_agent" ? "AI Agent" : "Manual"} • {rec.remote_number || "Outbound"}</span>
+                    <span>{rec.recorded_at ? new Date(rec.recorded_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Split-channel WaveSurfer stereo player */}
         <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
