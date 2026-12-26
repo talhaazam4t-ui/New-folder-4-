@@ -14,9 +14,23 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-ROOT = Path(__file__).resolve().parents[4]
-PRESETS_PATH = ROOT / "configs" / "industry_prompt_boxes.json"
-NICHES_DIR = ROOT / "configs" / "niches"
+def _resolve_configs_dir() -> Path:
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parents[3] / "configs",
+        here.parents[4] / "configs",
+        Path("/app/configs"),
+        Path.cwd() / "configs",
+    ]
+    for cand in candidates:
+        if (cand / "industry_prompt_boxes.json").is_file():
+            return cand
+    return candidates[0]
+
+
+CONFIGS_DIR = _resolve_configs_dir()
+PRESETS_PATH = CONFIGS_DIR / "industry_prompt_boxes.json"
+NICHES_DIR = CONFIGS_DIR / "niches"
 SAFE_SLUG_RE = re.compile(r"^[a-z0-9_-]{2,80}$")
 
 

@@ -52,8 +52,8 @@ async def _load_tenant_prompt_boxes(
 ) -> Dict[str, Any]:
     rows = await service_db.select(
         "vos_tenant_configs",
+        columns="tenant_id,business_name,greeting_message,custom_system_prompt,prompt_blocks_json",
         filters={"tenant_id": f"eq.{tenant_id}"},
-        select="tenant_id,business_name,greeting_text,custom_system_prompt,prompt_blocks_json",
         limit=1,
     )
     row = rows[0] if rows else {}
@@ -62,8 +62,8 @@ async def _load_tenant_prompt_boxes(
         blocks = InboundPromptBlocks.model_validate(raw_blocks)
     else:
         blocks = _default_inbound_blocks_for_industry("general_local_business")
-        if row.get("greeting_text"):
-            blocks.custom_greeting = str(row["greeting_text"])
+        if row.get("greeting_message"):
+            blocks.custom_greeting = str(row["greeting_message"])
     biz_name = str(row.get("business_name") or "our business")
     compiled = str(row.get("custom_system_prompt") or "") or compile_inbound_prompt(blocks, business_name=biz_name)
     return {
@@ -81,8 +81,8 @@ async def _save_tenant_prompt_boxes(
 ) -> Dict[str, Any]:
     rows = await service_db.select(
         "vos_tenant_configs",
+        columns="tenant_id,business_name",
         filters={"tenant_id": f"eq.{tenant_id}"},
-        select="tenant_id,business_name",
         limit=1,
     )
     if not rows:
@@ -95,12 +95,12 @@ async def _save_tenant_prompt_boxes(
         "custom_system_prompt": compiled,
     }
     if blocks.custom_greeting.strip():
-        patch_body["greeting_text"] = blocks.custom_greeting.strip()
+        patch_body["greeting_message"] = blocks.custom_greeting.strip()
 
     await service_db.update(
         "vos_tenant_configs",
+        patch_body,
         filters={"tenant_id": f"eq.{tenant_id}"},
-        payload=patch_body,
     )
     return {
         "tenant_id": tenant_id,
@@ -227,11 +227,19 @@ async def admin_upsert_outbound_playbook(
 
     normalized = payload.model_copy(update={"niche_slug": slug})
     compiled = compile_outbound_playbook(normalized)
-    await service_db.upsert(
+    existing = await service_db.select_one(
         "outbound_playbook_boxes",
-        normalized.model_dump(),
-        on_conflict="niche_slug",
+        columns="niche_slug",
+        filters={"niche_slug": f"eq.{slug}"},
     )
+    if existing:
+        await service_db.update(
+            "outbound_playbook_boxes",
+            normalized.model_dump(),
+            filters={"niche_slug": f"eq.{slug}"},
+        )
+    else:
+        await service_db.insert("outbound_playbook_boxes", normalized.model_dump())
     return {
         "success": True,
         "data": {
