@@ -241,7 +241,7 @@ export default function AdminDashboardPage() {
       const oauthError = urlParams.get("error");
       if (
         sectionParam &&
-        (["overview", "tenants", "numbers", "handoff", "lead_data", "dialer_qa", "audit"] as const).includes(
+        (["overview", "tenants", "prompt_boxes", "numbers", "handoff", "lead_data", "dialer_qa", "audit"] as const).includes(
           sectionParam as VoiceOsSection
         )
       ) {

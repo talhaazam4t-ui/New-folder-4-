@@ -7,6 +7,7 @@ import { BusinessHoursEditor } from "@/components/voice-os/forms/BusinessHoursEd
 import { FaqsEditor } from "@/components/voice-os/forms/FaqsEditor";
 import { ServicesEditor } from "@/components/voice-os/forms/ServicesEditor";
 import { AgentPromptSetupForm } from "@/components/voice-os/prompts/AgentPromptSetupForm";
+import { InboundPromptBoxBuilder } from "@/components/voice-os/InboundPromptBoxBuilder";
 import { useVosToast } from "@/components/voice-os/ui/ToastProvider";
 import { voiceOsApi } from "@/lib/voice-os/api";
 import type { VosTenantConfig } from "@/lib/voice-os/types";
@@ -102,14 +103,17 @@ export default function VoiceOsClientSettingsPage() {
       </div>
 
       {tab === "prompt" ? (
-        <AgentPromptSetupForm
-          tenantConfig={draft}
-          mode="client"
-          onSaved={async (compiledPrompt, updatedConfig) => {
-            setDraft({ ...updatedConfig, custom_system_prompt: compiledPrompt });
-            await refresh();
-          }}
-        />
+        <div className="space-y-6">
+          <InboundPromptBoxBuilder mode="client" />
+          <AgentPromptSetupForm
+            tenantConfig={draft}
+            mode="client"
+            onSaved={async (compiledPrompt, updatedConfig) => {
+              setDraft({ ...updatedConfig, custom_system_prompt: compiledPrompt });
+              await refresh();
+            }}
+          />
+        </div>
       ) : (
         <form onSubmit={handleSave} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-5">
         {tab === "business" && (

@@ -410,6 +410,36 @@ async def manual_dial_call(
                             room_meta["lead_website_summary"] = lr.get("website_summary")
                 except Exception:
                     pass
+            # Attach live Admin-saved Outbound Playbook Box override (matching lead_category) if configured
+            try:
+                from app.voice_os.services.prompt_compiler import (
+                    OutboundPlaybookBoxes,
+                    compile_outbound_playbook,
+                )
+
+                cat_q = str(room_meta.get("lead_category") or "").lower()
+                pb_rows = await _sb_select("outbound_playbook_boxes", {"active": "eq.true", "limit": "50"})
+                best_row = None
+                best_score = 0
+                for pb in pb_rows:
+                    kws = [str(k).lower() for k in (pb.get("keywords") or [])]
+                    slug_l = str(pb.get("niche_slug") or "").lower()
+                    score = sum(2 for kw in kws if kw and kw in cat_q)
+                    if slug_l and slug_l.replace("_", " ") in cat_q:
+                        score += 3
+                    if score > best_score:
+                        best_score = score
+                        best_row = pb
+                if best_row is not None:
+                    compiled_pb = compile_outbound_playbook(OutboundPlaybookBoxes.model_validate(best_row))
+                    room_meta["outbound_playbook_override"] = compiled_pb
+                    if compiled_pb.get("rate_card"):
+                        room_meta["allowed_fact_sheet"] = {
+                            "service": "TeloxTech 24/7 AI Call Receptionist",
+                            **compiled_pb["rate_card"],
+                        }
+            except Exception:
+                pass
 
         await livekit_service.create_room(
             name=target_room,

@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Activity, Building2, Headphones, MapPin, PhoneCall, Radio, Shield } from "lucide-react";
+import { Activity, Building2, Headphones, MapPin, PhoneCall, Radio, Shield, SlidersHorizontal } from "lucide-react";
 import { ToastProvider } from "@/components/voice-os/ui/ToastProvider";
 import { VoiceOsOverviewSection, type VoiceOsSection } from "./VoiceOsOverviewSection";
 import { VoiceOsTenantsSection } from "./VoiceOsTenantsSection";
+import { VoiceOsPromptBoxesSection } from "./VoiceOsPromptBoxesSection";
 import { VoiceOsNumbersSection } from "./VoiceOsNumbersSection";
 import { VoiceOsHandoffSection } from "./VoiceOsHandoffSection";
 import { VoiceOsLeadDataSection } from "./VoiceOsLeadDataSection";
@@ -16,6 +17,7 @@ export type { VoiceOsSection };
 const SECTIONS: { id: VoiceOsSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "overview", label: "Overview & Monitoring", icon: Activity },
   { id: "tenants", label: "Tenants & Prompts", icon: Building2 },
+  { id: "prompt_boxes", label: "1-Click Prompt Boxes", icon: SlidersHorizontal },
   { id: "numbers", label: "SIP Number Pool", icon: Radio },
   { id: "handoff", label: "Live Handoff Queue", icon: Headphones },
   { id: "lead_data", label: "Lead Data (Google Maps)", icon: MapPin },
@@ -74,6 +76,7 @@ export function VoiceOsAdminWorkspace({
 
         {section === "overview" && <VoiceOsOverviewSection onNavigateSection={setSection} />}
         {section === "tenants" && <VoiceOsTenantsSection />}
+        {section === "prompt_boxes" && <VoiceOsPromptBoxesSection />}
         {section === "numbers" && <VoiceOsNumbersSection />}
         {section === "handoff" && <VoiceOsHandoffSection />}
         {section === "lead_data" && <VoiceOsLeadDataSection />}

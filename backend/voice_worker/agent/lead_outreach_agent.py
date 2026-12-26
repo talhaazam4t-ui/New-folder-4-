@@ -125,7 +125,24 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
     trial_offer = str(fact_sheet.get("trial_offer") or "7-day risk-free live test")
 
     bundle = load_worker_outbound_playbooks()
-    niche_hook = match_worker_niche_hook(lead_cat)
+    override_pb = meta.get("outbound_playbook_override")
+    override = override_pb if isinstance(override_pb, dict) else {}
+
+    if override:
+        niche_hook = {
+            "niche": override.get("niche_slug") or lead_cat,
+            "opening_hook": override.get("opening_hook") or "",
+            "roi_anchor": override.get("roi_anchor") or "",
+            "diagnostic_question": override.get("diagnostic_question") or "",
+        }
+        ov_rc = override.get("rate_card") or {}
+        starter_price = str(ov_rc.get("starter_price") or starter_price)
+        pro_price = str(ov_rc.get("pro_price") or pro_price)
+        setup_fee = str(ov_rc.get("setup_fee") or setup_fee)
+        trial_offer = str(ov_rc.get("trial_offer") or trial_offer)
+    else:
+        niche_hook = match_worker_niche_hook(lead_cat)
+
     closer_doc = bundle.get("salesgpt_7stage_closer") or {}
     gatekeeper_rule = str(
         closer_doc.get("gatekeeper_protocol")
@@ -133,6 +150,21 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
     )
     humanizer_rules = closer_doc.get("sdr_humanizer_rules") or []
     humanizer_line = " ".join(str(r) for r in humanizer_rules[:3])
+
+    override_sections: List[str] = []
+    if override:
+        ov_tricks = override.get("closing_tricks") or []
+        if ov_tricks:
+            override_sections.append("ACTIVE CLOSING TRICKS (ADMIN-CONFIGURED):")
+            for tr in ov_tricks:
+                override_sections.append(f"- [{tr.get('label', 'Trick')}] {tr.get('instruction', '')}")
+        ov_objs = override.get("objection_cards") or []
+        if ov_objs:
+            override_sections.append("ACTIVE OBJECTION REBUTTALS (ADMIN-CONFIGURED):")
+            for ob in ov_objs:
+                override_sections.append(f"- {ob.get('label', 'Objection')}: {ob.get('rebuttal', '')}")
+        if str(override.get("custom_instructions") or "").strip():
+            override_sections.append(f"CUSTOM ADMIN INSTRUCTIONS:\n{str(override['custom_instructions']).strip()}")
 
     return "\n".join(
         [
@@ -143,6 +175,7 @@ def build_lead_outreach_prompt(meta: Dict[str, Any]) -> str:
             f"Official WhatsApp Direct Line for finalization: {whatsapp_num}",
             f"Personalized call brief & opening hook:\n{site_summary}",
             f"Niche Playbook ({niche_hook.get('niche')}): Hook: {niche_hook.get('opening_hook')} | ROI Anchor: {niche_hook.get('roi_anchor')} | Diagnostic Q: {niche_hook.get('diagnostic_question')}",
+            *override_sections,
             "Industry Dollar ROI Anchors (use the one matching their business): Real Estate/Mortgage: 1 saved commission ($5,000-$15,000+); HVAC/Plumbing/Electrical: 1 emergency job ($350-$1,200); Dental/Medical: 1 new patient ($800-$2,500); Legal: 1 retained case ($2,500+); Roofing/Solar: 1 job ($8,000-$20,000). Show them that 1 recovered call pays for an entire year of the AI Receptionist.",
             f"Approved closing idea & notes: {lead_notes or 'Use ROI-first value framing and offer a live 60-second demo.'}",
             f"Custom campaign guidance: {script_hint or 'Keep call concise, diagnostic, helpful, and natural.'}",

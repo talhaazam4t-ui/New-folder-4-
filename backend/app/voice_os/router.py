@@ -16,6 +16,7 @@ from app.voice_os.routers import (
     manual_dial,
     onboarding,
     payments,
+    prompt_boxes,
     prompt_templates,
     qa,
     webhooks,
@@ -31,6 +32,7 @@ router.include_router(human_handoff.router)
 router.include_router(leads.router)
 router.include_router(onboarding.router)
 router.include_router(payments.router)
+router.include_router(prompt_boxes.router)
 router.include_router(prompt_templates.router)
 router.include_router(campaigns.router)
 router.include_router(manual_dial.router)
